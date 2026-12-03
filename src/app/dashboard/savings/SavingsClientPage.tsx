@@ -85,122 +85,102 @@ export default function SavingsClientPage({ totalSavingsPool, unallocatedSavings
 
   return (
     <div className="space-y-6 md:space-y-10 animate-fade-in text-left pb-10">
-      {/* Header Breadcrumb */}
-      <div className="pb-3 border-b border-gray-100 dark:border-gray-800/60">
+      {/* Header Breadcrumb (Desktop) */}
+      <div className="hidden md:block pb-3 border-b border-[#E4EFEF] dark:border-[#1B3134]">
         <div className="text-left">
-          <h2 className="text-2xl md:text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight leading-tight">Tabungan & Goals 🏆</h2>
-          <p className="text-xs md:text-sm font-bold text-gray-400 dark:text-gray-500 mt-1">Satu saldo untuk berbagai tujuan masa depan Anda.</p>
+          <h2 className="text-2xl md:text-3xl font-black text-[#0F2324] dark:text-[#EAF3F3] tracking-tight leading-tight">Tabungan & Goals</h2>
+          <p className="text-xs md:text-sm font-medium text-[#6B8586] dark:text-[#86A4A5] mt-1">Satu saldo untuk berbagai tujuan masa depan Anda.</p>
         </div>
       </div>
 
-      {/* Control Action Panel */}
-      <div className="flex flex-col lg:flex-row justify-between items-center gap-4 pb-4 border-b border-gray-100 dark:border-gray-800/60">
-        <div className="flex items-center gap-2 md:gap-3 bg-gray-50/50 dark:bg-gray-900/50 p-1.5 rounded-[20px] md:rounded-[24px] border border-gray-100 dark:border-gray-800 shadow-sm w-full sm:w-auto justify-center">
-            <button onClick={() => changePeriod(-1)} className="p-1.5 md:p-2 hover:bg-white dark:hover:bg-gray-800 rounded-xl transition-all active:scale-90"><ChevronLeft className="w-3.5 h-3.5 md:w-4 h-4 text-gray-600" /></button>
-            <div className="px-3 md:px-4 min-w-[100px] md:min-w-[140px] text-center flex items-center justify-center gap-2">
-              <span className="font-bold text-[10px] md:text-xs text-gray-900 dark:text-white tracking-tight uppercase whitespace-nowrap">
-                {format(currentDate, "MMMM yyyy", { locale: id })}
-              </span>
-              <Calendar className="w-3.5 h-3.5 text-gray-400" />
+      {/* 1. Summary Card FIRST — Clean Smooth Deep Teal with Integrated Actions */}
+      <div className="p-5 md:p-6 rounded-[24px] bg-gradient-to-br from-[#0B6A6D] to-[#128684] dark:from-[#0A4D50] dark:to-[#0E6466] text-white shadow-[0_14px_32px_-14px_rgba(9,91,94,0.38)]">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <p className="text-white/75 text-[10px] font-bold uppercase tracking-[0.15em]">Total Tabungan</p>
+              <button 
+                onClick={() => setShowBalances(!showBalances)} 
+                className="p-1 bg-white/14 hover:bg-white/24 rounded-full transition-all cursor-pointer flex items-center justify-center active:scale-95 border border-white/15"
+                title={showBalances ? "Sembunyikan Saldo" : "Tampilkan Saldo"}
+              >
+                {showBalances ? <Eye className="w-3 h-3 text-white" /> : <EyeOff className="w-3 h-3 text-white" />}
+              </button>
             </div>
-            <button onClick={() => changePeriod(1)} className="p-1.5 md:p-2 hover:bg-white dark:hover:bg-gray-800 rounded-xl transition-all active:scale-90"><ChevronRight className="w-3.5 h-3.5 md:w-4 h-4 text-gray-600" /></button>
+            <h3 className="text-2xl md:text-3xl font-black tracking-tight mt-1 tabular-nums leading-none">
+              {renderBalance(totalSavingsPool)}
+            </h3>
           </div>
-          
-          <div className="flex flex-wrap items-center justify-center gap-2 md:gap-4 w-full sm:w-auto">
-              <button 
-                  onClick={() => { setActionModalMode("SAVING"); setIsActionModalOpen(true); }}
-                  className="flex-1 sm:flex-none bg-white dark:bg-[#1E1E2D] text-amber-600 border border-amber-200 dark:border-amber-800 px-4 md:px-6 py-3 md:py-4 rounded-2xl md:rounded-[24px] text-xs md:text-sm font-black shadow-sm hover:bg-amber-50 dark:hover:bg-amber-900/10 transition-all flex items-center justify-center gap-2 active:scale-95 whitespace-nowrap"
-              >
-                  <ArrowUpCircle className="w-4 h-4 md:w-5 md:h-5" />
-                  <span>Menabung</span>
-              </button>
-              <button 
-                  onClick={() => { setActionModalMode("WITHDRAWAL"); setIsActionModalOpen(true); }}
-                  className="flex-1 sm:flex-none bg-white dark:bg-[#1E1E2D] text-blue-600 border border-blue-200 dark:border-blue-800 px-4 md:px-6 py-3 md:py-4 rounded-2xl md:rounded-[24px] text-xs md:text-sm font-black shadow-sm hover:bg-blue-50 dark:hover:bg-blue-900/10 transition-all flex items-center justify-center gap-2 active:scale-95 whitespace-nowrap"
-              >
-                  <ArrowDownCircle className="w-4 h-4 md:w-5 md:h-5" />
-                  <span>Tarik</span>
-              </button>
-              {/* Goal Baru: hidden on mobile, shown on desktop in header */}
-              <button 
-                  onClick={() => setIsGoalModalOpen(true)}
-                  className="hidden md:flex w-full sm:w-auto bg-gradient-to-r from-amber-500 to-yellow-500 text-white px-6 py-3 md:py-4 rounded-2xl md:rounded-[24px] text-xs md:text-sm font-black shadow-xl shadow-amber-500/20 hover:opacity-90 transition-all items-center justify-center gap-2 active:scale-95 whitespace-nowrap"
-              >
-                  <Plus className="w-4 h-4 md:w-5 md:h-5" />
-              </button>
-          </div>
+          <span className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full border shrink-0 ${periodStats.totalActivity >= 0 ? 'bg-white/14 border-white/20 text-[#CCF669]' : 'bg-rose-400/25 border-rose-300/35 text-rose-100'}`}>
+            {periodStats.totalActivity >= 0 ? '+' : ''}{renderBalance(periodStats.totalActivity)}
+          </span>
+        </div>
+
+        {/* Integrated 3-Action Bar Inside Card */}
+        <div className="mt-4 pt-3.5 border-t border-white/15 grid grid-cols-3 sm:flex sm:items-center gap-2">
+          <button 
+            onClick={() => { setActionModalMode("SAVING"); setIsActionModalOpen(true); }}
+            className="bg-white hover:bg-[#F2FAFA] text-[#0B6A6D] px-3 sm:px-5 py-2.5 rounded-2xl text-[11px] sm:text-xs font-black shadow-sm transition-all flex items-center justify-center gap-1.5 active:scale-95 whitespace-nowrap cursor-pointer"
+          >
+            <ArrowUpCircle className="w-3.5 h-3.5 shrink-0" />
+            <span>Nabung</span>
+          </button>
+          <button 
+            onClick={() => { setActionModalMode("WITHDRAWAL"); setIsActionModalOpen(true); }}
+            className="bg-white/14 hover:bg-white/22 text-white border border-white/20 px-3 sm:px-5 py-2.5 rounded-2xl text-[11px] sm:text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 active:scale-95 whitespace-nowrap cursor-pointer"
+          >
+            <ArrowDownCircle className="w-3.5 h-3.5 text-[#CCF669] shrink-0" />
+            <span>Tarik</span>
+          </button>
+          <button 
+            onClick={() => setIsGoalModalOpen(true)}
+            className="bg-white/14 hover:bg-white/22 text-white border border-white/20 px-3 sm:px-5 py-2.5 rounded-2xl text-[11px] sm:text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 active:scale-95 whitespace-nowrap cursor-pointer"
+            title="Buat Goal Baru"
+          >
+            <Plus className="w-3.5 h-3.5 text-[#CCF669] stroke-[2.5] shrink-0" />
+            <span>Goal Baru</span>
+          </button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8">
-        {/* Gold Summary Card */}
-        <GlassCard className="lg:col-span-4 p-8 md:p-10 bg-gradient-to-br from-amber-500 via-yellow-600 to-amber-700 text-white border-none shadow-[0_20px_50px_rgba(245,158,11,0.3)] flex flex-col justify-between relative overflow-hidden group text-center md:text-left">
-           <div className="absolute top-0 right-0 p-4 md:p-6 opacity-10 group-hover:scale-110 transition-transform duration-500">
-              <Trophy className="w-32 md:w-40 h-32 md:h-40 rotate-12" />
-           </div>
-            <div className="relative z-10">
-               <div className="flex items-center justify-between md:justify-start gap-3 mb-2">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-white/20 rounded-xl backdrop-blur-md">
-                        <Star className="w-4 h-4 md:w-5 md:h-5 text-yellow-200 fill-yellow-200" />
-                    </div>
-                    <p className="text-amber-100 text-[10px] md:text-[11px] font-black uppercase tracking-[0.2em] opacity-90">Total Tabungan</p>
-                  </div>
-                  <button 
-                    onClick={() => setShowBalances(!showBalances)} 
-                    className="p-1.5 bg-white/10 hover:bg-white/20 rounded-xl transition-all cursor-pointer flex items-center justify-center active:scale-95 border border-white/5"
-                    title={showBalances ? "Sembunyikan Saldo" : "Tampilkan Saldo"}
-                  >
-                    {showBalances ? <Eye className="w-3.5 h-3.5 text-white" /> : <EyeOff className="w-3.5 h-3.5 text-white" />}
-                  </button>
-                </div>
-               <h3 className="text-3xl md:text-5xl font-black tracking-tighter">{renderBalance(totalSavingsPool)}</h3>
-               <div className="mt-3 md:mt-4 flex items-center justify-center md:justify-start gap-2">
-                 <span className={`text-[9px] md:text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full backdrop-blur-md border border-white/10 ${periodStats.totalActivity >= 0 ? 'bg-emerald-500/30 text-emerald-100' : 'bg-rose-500/30 text-rose-100'}`}>
-                    {periodStats.totalActivity >= 0 ? '+' : ''} {renderBalance(periodStats.totalActivity)} ({viewMode === 'monthly' ? 'Bulan Ini' : 'Tahun Ini'})
-                 </span>
-               </div>
-            </div>
-           <div className="mt-8 md:mt-12 relative z-10 flex justify-center md:justify-start">
-              <div className="flex items-center gap-2 text-amber-100/80 text-[9px] md:text-[10px] font-black uppercase tracking-wider bg-black/10 w-fit px-4 md:px-5 py-2.5 rounded-full backdrop-blur-md border border-white/5">
-                 <ArrowRightLeft className="w-3.5 h-3.5 md:w-4 h-4 text-amber-300" />
-                 Dana Terpisah
-              </div>
-           </div>
-        </GlassCard>
+      {/* 2. Compact Period Filter Bar BELOW Card */}
+      <div className="flex items-center justify-between gap-2.5">
+        <div className="flex items-center gap-1 bg-white dark:bg-[#101E20] p-1 rounded-[18px] border border-[#E4EFEF] dark:border-[#1B3134] shadow-xs flex-1 sm:flex-none justify-between">
+          <button onClick={() => changePeriod(-1)} className="p-2 hover:bg-[#ECF5F5] dark:hover:bg-[#172C2E] rounded-xl transition-all active:scale-90 cursor-pointer"><ChevronLeft className="w-4 h-4 text-[#0B6A6D] dark:text-[#55E3A8]" /></button>
+          <div className="px-2 sm:px-3 text-center flex items-center justify-center gap-1.5">
+            <Calendar className="w-3.5 h-3.5 text-[#0E787B] dark:text-[#55E3A8]" />
+            <span className="font-extrabold text-[11px] sm:text-xs text-[#0F2324] dark:text-[#EAF3F3] tracking-tight uppercase whitespace-nowrap">
+              {format(currentDate, "MMMM yyyy", { locale: id })}
+            </span>
+          </div>
+          <button onClick={() => changePeriod(1)} className="p-2 hover:bg-[#ECF5F5] dark:hover:bg-[#172C2E] rounded-xl transition-all active:scale-90 cursor-pointer"><ChevronRight className="w-4 h-4 text-[#0B6A6D] dark:text-[#55E3A8]" /></button>
+        </div>
 
-        {/* Goals List */}
-        <div className="lg:col-span-8 space-y-4 md:space-y-6">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 px-2">
-                <h3 className="font-black text-lg md:text-xl text-gray-900 dark:text-white flex items-center gap-3">
-                    <Target className="w-5 h-5 md:w-6 md:h-6 text-amber-500" />
+        <span className="px-3 py-1.5 rounded-full bg-white dark:bg-[#101E20] border border-[#E4EFEF] dark:border-[#1B3134] text-[10.5px] font-extrabold text-[#5C7677] dark:text-[#86A4A5] shrink-0">
+          {goals.length} Goals
+        </span>
+      </div>
+
+      {/* 3. Goals List */}
+      <div className="space-y-4">
+            <div className="flex items-center justify-between gap-3 px-1">
+                <h3 className="font-black text-base md:text-lg text-[#0F2324] dark:text-[#EAF3F3] flex items-center gap-2">
+                    <div className="p-1.5 rounded-xl bg-[#E9F7F5] dark:bg-[#132E30]">
+                      <Target className="w-4 h-4 text-[#0B6A6D] dark:text-[#55E3A8]" />
+                    </div>
                     Tujuan Tabungan
                 </h3>
-                <div className="flex items-center justify-between sm:justify-end gap-3">
-                    {/* Goal Baru: only visible on mobile here */}
-                    <button 
-                        onClick={() => setIsGoalModalOpen(true)}
-                        className="md:hidden flex items-center gap-1.5 bg-gradient-to-r from-amber-500 to-yellow-500 text-white px-4 py-2 rounded-xl text-[10px] font-black shadow-md shadow-amber-500/20 hover:opacity-90 transition-all active:scale-95 whitespace-nowrap"
-                    >
-                        <Plus className="w-3.5 h-3.5" />
-                        <span>Goal Baru</span>
-                    </button>
-                    <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-800/50 rounded-xl">
-                        <Star className="w-2.5 h-2.5 text-amber-500 fill-amber-500" />
-                        <span className="text-[9px] font-black text-amber-600 dark:text-amber-400 uppercase tracking-widest">Set Utama</span>
-                    </div>
-                    <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">{goals.length} Goals Aktif</span>
-                </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 md:gap-4">
                 {/* Tabungan Umum Card */}
-                <GlassCard className="p-6 md:p-8 border-dashed border-2 border-amber-200 dark:border-amber-900/50 hover:border-amber-500/50 transition-all group relative overflow-hidden bg-amber-50/10 dark:bg-amber-900/5">
-                    <div className="flex justify-between items-start mb-4 md:mb-6">
-                        <div className="space-y-1">
-                            <h4 className="font-black text-lg md:text-xl text-gray-900 dark:text-white group-hover:text-amber-500 transition-colors">Tabungan Umum</h4>
-                            <p className="text-[9px] md:text-[10px] font-black text-gray-400 uppercase tracking-widest">Total Seluruh Dana Tabungan</p>
+                <GlassCard className="p-5 md:p-6 border-dashed border-2 border-[#BFE0E0] dark:border-[#24474B] hover:border-[#0B6A6D]/60 dark:hover:border-[#55E3A8]/50 transition-all group relative overflow-hidden bg-[#F7FBFB] dark:bg-[#101E20]">
+                    <div className="flex justify-between items-start mb-4">
+                        <div className="space-y-0.5">
+                            <h4 className="font-black text-base md:text-lg text-[#0F2324] dark:text-[#EAF3F3] group-hover:text-[#0B6A6D] dark:group-hover:text-[#55E3A8] transition-colors">Tabungan Umum</h4>
+                            <p className="text-[10px] font-bold text-[#7A9596] uppercase tracking-wider">Total Seluruh Dana Tabungan</p>
                         </div>
-                        <div className="p-2.5 md:p-3 rounded-2xl bg-amber-100 dark:bg-amber-900/40 text-amber-600">
+                        <div className="p-2.5 rounded-2xl bg-[#E9F7F5] dark:bg-[#143032] text-[#0B6A6D] dark:text-[#55E3A8]">
                             <Wallet className="w-4 h-4 md:w-5 md:h-5" />
                         </div>
                     </div>
@@ -208,10 +188,10 @@ export default function SavingsClientPage({ totalSavingsPool, unallocatedSavings
                     <div className="space-y-4">
                         <div className="flex justify-between items-end">
                             <div className="space-y-1">
-                                <span className="text-[10px] md:text-xs font-black text-gray-500 uppercase tracking-widest block">Total Tersedia</span>
-                                <div className="flex items-center gap-2">
-                                    <span className="text-xl md:text-2xl font-black text-amber-600 tracking-tight">{renderBalance(totalSavingsPool)}</span>
-                                    <span className={`text-[8px] font-black px-1.5 py-0.5 rounded-md ${periodStats.totalActivity >= 0 ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}`}>
+                                <span className="text-[10px] font-extrabold text-[#6B8586] dark:text-[#86A4A5] uppercase tracking-wider block">Total Tersedia</span>
+                                <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="text-xl md:text-2xl font-black text-[#0B6A6D] dark:text-[#55E3A8] tracking-tight tabular-nums">{renderBalance(totalSavingsPool)}</span>
+                                    <span className={`text-[9px] font-extrabold px-2 py-0.5 rounded-full ${periodStats.totalActivity >= 0 ? 'bg-[#E9F7F5] dark:bg-[#143032] text-[#0B6A6D] dark:text-[#55E3A8]' : 'bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400'}`}>
                                         {periodStats.totalActivity >= 0 ? '+' : ''} {renderBalance(periodStats.totalActivity, "")}
                                     </span>
                                 </div>
@@ -219,30 +199,30 @@ export default function SavingsClientPage({ totalSavingsPool, unallocatedSavings
                         </div>
 
                         {/* Allocations breakdown */}
-                        <div className="pt-3 border-t border-gray-100 dark:border-gray-800/80">
+                        <div className="pt-3 border-t border-[#E4EFEF] dark:border-[#1B3134]">
                           {goals.filter(g => Number(g.balance || 0) > 0).length > 0 ? (
                             <div className="space-y-2">
-                              <span className="text-[8px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest block">Pembagian Alokasi:</span>
+                              <span className="text-[9px] font-extrabold text-[#7A9596] uppercase tracking-wider block">Pembagian Alokasi:</span>
                               <div className="flex flex-wrap gap-1.5">
                                 {goals.filter(g => Number(g.balance || 0) > 0).map(g => (
-                                  <div key={g.id} className="text-[9px] font-bold bg-amber-500/10 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 px-2.5 py-1 rounded-lg">
+                                  <div key={g.id} className="text-[10px] font-bold bg-[#E9F7F5] dark:bg-[#143032] text-[#0B6A6D] dark:text-[#55E3A8] px-2.5 py-1 rounded-lg">
                                     {g.name}: {renderBalance(Number(g.balance))}
                                   </div>
                                 ))}
                                 {unallocatedSavings > 0 && (
-                                  <div className="text-[9px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 px-2.5 py-1 rounded-lg">
+                                  <div className="text-[10px] font-bold bg-[#EEF5F5] dark:bg-[#182B2D] text-[#5C7677] dark:text-[#86A4A5] px-2.5 py-1 rounded-lg">
                                     Belum Dialokasikan: {renderBalance(unallocatedSavings)}
                                   </div>
                                 )}
                               </div>
                             </div>
                           ) : (
-                            <p className="text-[9px] text-gray-400 dark:text-gray-500 italic">Belum ada dana yang dialokasikan ke goal spesifik.</p>
+                            <p className="text-[10px] text-[#7A9596] italic">Belum ada dana yang dialokasikan ke goal spesifik.</p>
                           )}
                         </div>
 
-                        <div className="p-3 bg-gray-50 dark:bg-gray-800/50 rounded-2xl border border-gray-100 dark:border-gray-700/50 flex items-center justify-between gap-3">
-                            <p className="text-[9px] md:text-[10px] font-bold text-gray-400 italic leading-tight">
+                        <div className="p-3 bg-white dark:bg-[#0D1A1C] rounded-2xl border border-[#E4EFEF] dark:border-[#1B3134] flex items-center justify-between gap-3">
+                            <p className="text-[10px] font-semibold text-[#6B8586] dark:text-[#86A4A5] leading-tight">
                                 Alokasikan dana ke goal tertentu kapan saja.
                             </p>
                             <button 
@@ -250,7 +230,7 @@ export default function SavingsClientPage({ totalSavingsPool, unallocatedSavings
                                     setActionModalMode("ALLOCATE");
                                     setIsActionModalOpen(true);
                                 }}
-                                className="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white text-[9px] font-black uppercase tracking-widest rounded-lg transition-colors shrink-0 active:scale-95"
+                                className="px-3.5 py-2 bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] hover:opacity-95 text-white text-[10px] font-black uppercase tracking-wider rounded-xl transition-all shrink-0 active:scale-95 cursor-pointer"
                             >
                                 Alokasi
                             </button>
@@ -266,19 +246,19 @@ export default function SavingsClientPage({ totalSavingsPool, unallocatedSavings
                     const isMain = goal.isMain;
                     
                     return (
-                        <GlassCard key={goal.id} className={`p-6 md:p-8 hover:border-amber-500/50 transition-all group relative overflow-hidden ${isMain ? 'border-amber-500 ring-2 ring-amber-500/20 shadow-xl shadow-amber-500/10' : ''}`}>
+                        <GlassCard key={goal.id} className={`p-5 md:p-6 hover:border-[#0E787B]/50 transition-all group relative overflow-hidden ${isMain ? 'border-[#0B6A6D] dark:border-[#55E3A8] ring-2 ring-[#0B6A6D]/15 dark:ring-[#55E3A8]/15' : ''}`}>
                             {isMain && (
                                 <div className="absolute top-0 right-0">
-                                    <div className="bg-amber-500 text-white text-[7px] md:text-[8px] font-black uppercase tracking-widest px-2 md:px-3 py-1 rounded-bl-xl shadow-lg flex items-center gap-1">
-                                        <Star className="w-2 h-2 fill-white" />
+                                    <div className="bg-[#0B6A6D] text-[#CCF669] text-[8px] font-black uppercase tracking-widest px-2.5 py-1 rounded-bl-xl flex items-center gap-1">
+                                        <Star className="w-2.5 h-2.5 fill-[#CCF669]" />
                                         Utama
                                     </div>
                                 </div>
                             )}
-                            <div className="flex justify-between items-start mb-4 md:mb-6 gap-3">
-                                <div className="space-y-1 min-w-0 flex-1 text-left">
+                            <div className="flex justify-between items-start mb-4 gap-3">
+                                <div className="space-y-0.5 min-w-0 flex-1 text-left">
                                     <div className="flex items-center gap-2 flex-wrap">
-                                        <h4 className="font-black text-lg md:text-xl text-gray-900 dark:text-white group-hover:text-amber-500 transition-colors leading-snug">{goal.name}</h4>
+                                        <h4 className="font-black text-base md:text-lg text-[#0F2324] dark:text-[#EAF3F3] group-hover:text-[#0B6A6D] dark:group-hover:text-[#55E3A8] transition-colors leading-snug">{goal.name}</h4>
                                         <button 
                                             onClick={(e) => {
                                                 e.stopPropagation();
@@ -288,17 +268,17 @@ export default function SavingsClientPage({ totalSavingsPool, unallocatedSavings
                                                     else toast.success(isMain ? "Berhasil menghapus goals utama" : `"${goal.name}" dipilih sebagai goals utama!`);
                                                 });
                                             }}
-                                            className={`p-1.5 md:p-2 rounded-xl transition-all shrink-0 ${isMain ? 'text-amber-500 bg-amber-50 dark:bg-amber-900/30' : 'text-gray-300 hover:text-amber-500 hover:bg-gray-50 dark:hover:bg-gray-800'}`}
+                                            className={`p-1.5 rounded-xl transition-all shrink-0 cursor-pointer ${isMain ? 'text-amber-500 bg-amber-50 dark:bg-amber-900/25' : 'text-[#A0B8B9] hover:text-amber-500 hover:bg-[#F3F8F8] dark:hover:bg-[#172B2D]'}`}
                                             title={isMain ? "Hapus dari Utama" : "Set sebagai Utama"}
                                         >
-                                            <Star className={`w-3.5 h-3.5 md:w-4 h-4 ${isMain ? 'fill-amber-500' : ''}`} />
+                                            <Star className={`w-3.5 h-3.5 ${isMain ? 'fill-amber-500' : ''}`} />
                                         </button>
                                     </div>
-                                    <p className="text-[9px] md:text-[10px] font-black text-gray-400 uppercase tracking-widest">Target: Rp {targetAmount.toLocaleString("id-ID")}</p>
+                                    <p className="text-[10px] font-bold text-[#7A9596] uppercase tracking-wider">Target: Rp {targetAmount.toLocaleString("id-ID")}</p>
                                 </div>
-                                <div className="flex gap-1.5 md:gap-2 shrink-0">
-                                    <div className={`p-2 md:p-3 rounded-2xl transition-all ${progress >= 100 ? 'bg-amber-500 text-white shadow-lg shadow-amber-500/20' : 'bg-gray-50 dark:bg-gray-800 text-gray-400'}`}>
-                                        <Trophy className="w-4 h-4 md:w-5 md:h-5" />
+                                <div className="flex gap-1.5 shrink-0">
+                                    <div className={`p-2 rounded-2xl transition-all ${progress >= 100 ? 'bg-[#0B6A6D] text-[#CCF669]' : 'bg-[#EEF6F6] dark:bg-[#152B2D] text-[#0B6A6D] dark:text-[#55E3A8]'}`}>
+                                        <Trophy className="w-4 h-4" />
                                     </div>
                                     <GoalActionMenu 
                                         goal={goal} 
@@ -310,23 +290,23 @@ export default function SavingsClientPage({ totalSavingsPool, unallocatedSavings
                                 </div>
                             </div>
 
-                            <div className="space-y-4 md:space-y-5">
-                                <div className="space-y-1 text-left">
-                                    <span className="text-[9px] md:text-[10px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-widest block">Terkumpul</span>
-                                    <div className="flex flex-wrap items-baseline gap-1 md:gap-2">
-                                        <span className="text-xl md:text-2xl font-black text-amber-600 dark:text-amber-500 tracking-tight">{renderBalance(goalBalance)}</span>
-                                        <span className="text-[9px] md:text-[10px] font-bold text-gray-400">/ Rp {targetAmount.toLocaleString("id-ID")}</span>
+                            <div className="space-y-4">
+                                <div className="space-y-0.5 text-left">
+                                    <span className="text-[10px] font-extrabold text-[#6B8586] dark:text-[#86A4A5] uppercase tracking-wider block">Terkumpul</span>
+                                    <div className="flex flex-wrap items-baseline gap-1.5">
+                                        <span className="text-xl md:text-2xl font-black text-[#0B6A6D] dark:text-[#55E3A8] tracking-tight tabular-nums">{renderBalance(goalBalance)}</span>
+                                        <span className="text-[10px] font-bold text-[#7A9596]">/ Rp {targetAmount.toLocaleString("id-ID")}</span>
                                     </div>
                                 </div>
 
-                                <div className="space-y-1.5 md:space-y-2">
+                                <div className="space-y-1.5">
                                     <div className="flex justify-between items-end">
-                                        <span className="text-[9px] md:text-[10px] font-black text-gray-400 uppercase tracking-widest">Pencapaian</span>
-                                        <span className="text-xs md:text-sm font-black text-amber-500">{actualProgress.toFixed(1)}%</span>
+                                        <span className="text-[10px] font-extrabold text-[#7A9596] uppercase tracking-wider">Pencapaian</span>
+                                        <span className="text-xs font-black text-[#0B6A6D] dark:text-[#55E3A8] tabular-nums">{actualProgress.toFixed(1)}%</span>
                                     </div>
-                                    <div className="h-2.5 md:h-3 bg-gray-50 dark:bg-gray-800/50 rounded-full overflow-hidden border border-gray-100 dark:border-gray-700 p-0.5">
+                                    <div className="h-2.5 bg-[#EAF2F2] dark:bg-[#16292B] rounded-full overflow-hidden p-0.5">
                                         <div 
-                                            className="h-full bg-gradient-to-r from-amber-400 to-yellow-500 rounded-full transition-all duration-1000 ease-out shadow-[0_0_10px_rgba(245,158,11,0.3)]"
+                                            className="h-full bg-gradient-to-r from-[#0B6A6D] to-[#2BB59D] dark:from-[#169C98] dark:to-[#55E3A8] rounded-full transition-all duration-1000 ease-out"
                                             style={{ width: `${progress}%` }}
                                         />
                                     </div>
@@ -337,104 +317,94 @@ export default function SavingsClientPage({ totalSavingsPool, unallocatedSavings
                 })}
 
                 {goals.length === 0 && (
-                    <div className="flex flex-col items-center justify-center p-8 md:p-10 border-2 border-dashed border-gray-100 dark:border-gray-800 rounded-[24px] md:rounded-[32px] bg-gray-50/50 dark:bg-gray-900/50">
-                        <Target className="w-6 md:w-8 h-6 md:h-8 text-gray-300 mb-3" />
-                        <p className="text-[10px] md:text-xs font-black text-gray-400 uppercase tracking-widest">Belum ada Goal Spesifik</p>
+                    <div className="flex flex-col items-center justify-center p-8 md:p-10 border-2 border-dashed border-[#D3E5E5] dark:border-[#1F373A] rounded-[24px] bg-[#F7FAFA] dark:bg-[#0D1A1C]">
+                        <Target className="w-7 h-7 text-[#9BB4B5] mb-3" />
+                        <p className="text-xs font-extrabold text-[#7A9596] uppercase tracking-wider">Belum ada Goal Spesifik</p>
                     </div>
                 )}
             </div>
-        </div>
       </div>
 
       {/* Transaction History */}
-      <div className="space-y-4 md:space-y-6">
-        <div className="flex items-center justify-between gap-3 px-2">
-          <h3 className="font-black text-lg md:text-xl text-gray-900 dark:text-white flex items-center gap-3">
-              <History className="w-5 h-5 md:w-6 md:h-6 text-amber-500" />
+      <div className="space-y-4">
+        <div className="flex items-center justify-between gap-3 px-1">
+          <h3 className="font-black text-lg md:text-xl text-[#0F2324] dark:text-[#EAF3F3] flex items-center gap-2.5">
+              <div className="p-2 rounded-xl bg-[#E9F7F5] dark:bg-[#132E30]">
+                <History className="w-4 h-4 md:w-5 md:h-5 text-[#0B6A6D] dark:text-[#55E3A8]" />
+              </div>
               Riwayat Tabungan
           </h3>
-          {/* Date filter: only shown on mobile here, desktop shows it in header */}
-          <div className="flex md:hidden items-center gap-1.5 bg-gray-50/80 dark:bg-gray-900/60 p-1 rounded-[16px] border border-gray-100 dark:border-gray-800 shadow-sm">
-            <button onClick={() => changePeriod(-1)} className="p-1 hover:bg-white dark:hover:bg-gray-800 rounded-lg transition-all active:scale-90"><ChevronLeft className="w-3.5 h-3.5 text-gray-600" /></button>
-            <div className="px-2 text-center flex items-center justify-center gap-1.5">
-              <span className="font-bold text-[9px] text-gray-900 dark:text-white tracking-tight uppercase whitespace-nowrap">
-                {format(currentDate, "MMM yyyy", { locale: id })}
-              </span>
-              <Calendar className="w-3 h-3 text-gray-400" />
-            </div>
-            <button onClick={() => changePeriod(1)} className="p-1 hover:bg-white dark:hover:bg-gray-800 rounded-lg transition-all active:scale-90"><ChevronRight className="w-3.5 h-3.5 text-gray-600" /></button>
-          </div>
         </div>
-        <GlassCard className="p-0 overflow-hidden border border-gray-100 dark:border-gray-800 shadow-sm">
+        <GlassCard className="p-0 overflow-hidden border border-[#E4EFEF] dark:border-[#1B3134] shadow-sm">
             {history.length === 0 ? (
-                <div className="p-10 md:p-20 text-center">
-                    <p className="text-xs md:text-sm text-gray-400 font-bold italic">Belum ada riwayat setoran tabungan.</p>
+                <div className="p-10 md:p-16 text-center">
+                    <p className="text-xs md:text-sm text-[#7A9596] font-bold italic">Belum ada riwayat setoran tabungan.</p>
                 </div>
             ) : (
                 <>
                     <div className="overflow-x-auto no-scrollbar">
                     <table className="w-full text-left border-collapse min-w-[700px] md:min-w-full">
                         <thead>
-                            <tr className="bg-gray-100/70 dark:bg-gray-800/50">
-                                <th className="px-4 md:px-8 py-4 md:py-5 text-[10px] md:text-[11px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-widest border-b border-gray-100 dark:border-gray-800 whitespace-nowrap">Tanggal</th>
-                                <th className="px-4 md:px-8 py-4 md:py-5 text-[10px] md:text-[11px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-widest border-b border-gray-100 dark:border-gray-800 whitespace-nowrap">Jenis</th>
-                                <th className="px-4 md:px-8 py-4 md:py-5 text-[10px] md:text-[11px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-widest border-b border-gray-100 dark:border-gray-800 text-center whitespace-nowrap">Goal</th>
-                                <th className="px-4 md:px-8 py-4 md:py-5 text-[10px] md:text-[11px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-widest border-b border-gray-100 dark:border-gray-800 whitespace-nowrap">Keterangan</th>
-                                <th className="px-4 md:px-8 py-4 md:py-5 text-[10px] md:text-[11px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-widest border-b border-gray-100 dark:border-gray-800 text-center whitespace-nowrap">Nominal</th>
+                            <tr className="bg-[#F6FAFA] dark:bg-[#0D1A1C]">
+                                <th className="px-4 md:px-6 py-4 text-[10px] md:text-[11px] font-extrabold text-[#6B8586] dark:text-[#86A4A5] uppercase tracking-wider border-b border-[#E4EFEF] dark:border-[#1B3134] whitespace-nowrap">Tanggal</th>
+                                <th className="px-4 md:px-6 py-4 text-[10px] md:text-[11px] font-extrabold text-[#6B8586] dark:text-[#86A4A5] uppercase tracking-wider border-b border-[#E4EFEF] dark:border-[#1B3134] whitespace-nowrap">Jenis</th>
+                                <th className="px-4 md:px-6 py-4 text-[10px] md:text-[11px] font-extrabold text-[#6B8586] dark:text-[#86A4A5] uppercase tracking-wider border-b border-[#E4EFEF] dark:border-[#1B3134] text-center whitespace-nowrap">Goal</th>
+                                <th className="px-4 md:px-6 py-4 text-[10px] md:text-[11px] font-extrabold text-[#6B8586] dark:text-[#86A4A5] uppercase tracking-wider border-b border-[#E4EFEF] dark:border-[#1B3134] whitespace-nowrap">Keterangan</th>
+                                <th className="px-4 md:px-6 py-4 text-[10px] md:text-[11px] font-extrabold text-[#6B8586] dark:text-[#86A4A5] uppercase tracking-wider border-b border-[#E4EFEF] dark:border-[#1B3134] text-center whitespace-nowrap">Nominal</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
+                        <tbody className="divide-y divide-[#EEF5F5] dark:divide-[#1B3134]">
                             {paginatedHistory.map((item) => (
-                                <tr key={item.id} className="hover:bg-amber-50/30 dark:hover:bg-amber-900/5 transition-colors group">
-                                    <td className="px-4 md:px-8 py-4 md:py-5 text-xs md:text-sm text-gray-600 dark:text-gray-400 font-bold whitespace-nowrap">
+                                <tr key={item.id} className="hover:bg-[#F6FAFA] dark:hover:bg-[#142527] transition-colors group">
+                                    <td className="px-4 md:px-6 py-4 text-xs md:text-sm text-[#4F6B6C] dark:text-[#98B4B5] font-bold whitespace-nowrap">
                                         {format(new Date(item.date), "dd/MM/yyyy")}
                                     </td>
-                                    <td className="px-4 md:px-8 py-4 md:py-5">
+                                    <td className="px-4 md:px-6 py-4">
                                         {item.type === 'ALLOCATION' ? (
-                                            <span className="flex items-center gap-1.5 text-[9px] md:text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest whitespace-nowrap">
-                                                <ArrowRightLeft className="w-3 h-3 md:w-3.5 md:h-3.5" />
+                                            <span className="flex items-center gap-1.5 text-[10px] font-black text-[#0B6A6D] dark:text-[#55E3A8] uppercase tracking-wider whitespace-nowrap">
+                                                <ArrowRightLeft className="w-3.5 h-3.5" />
                                                 Alokasi
                                             </span>
                                         ) : !item.accountId && item.type === 'SAVING' ? (
-                                            <span className="flex items-center gap-1.5 text-[9px] md:text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest whitespace-nowrap">
-                                                <ArrowUpCircle className="w-3 h-3 md:w-3.5 md:h-3.5" />
+                                            <span className="flex items-center gap-1.5 text-[10px] font-black text-[#0B6A6D] dark:text-[#55E3A8] uppercase tracking-wider whitespace-nowrap">
+                                                <ArrowUpCircle className="w-3.5 h-3.5" />
                                                 Masuk
                                             </span>
                                         ) : !item.accountId && item.type === 'WITHDRAWAL' ? (
-                                            <span className="flex items-center gap-1.5 text-[9px] md:text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest whitespace-nowrap">
-                                                <ArrowDownCircle className="w-3 h-3 md:w-3.5 md:h-3.5" />
+                                            <span className="flex items-center gap-1.5 text-[10px] font-black text-rose-600 dark:text-rose-400 uppercase tracking-wider whitespace-nowrap">
+                                                <ArrowDownCircle className="w-3.5 h-3.5" />
                                                 Keluar
                                             </span>
                                         ) : item.type === 'SAVING' ? (
-                                            <span className="flex items-center gap-1.5 text-[9px] md:text-[10px] font-black text-amber-600 uppercase tracking-widest whitespace-nowrap">
-                                                <ArrowUpCircle className="w-3 h-3 md:w-3.5 md:h-3.5" />
+                                            <span className="flex items-center gap-1.5 text-[10px] font-black text-[#0B6A6D] dark:text-[#55E3A8] uppercase tracking-wider whitespace-nowrap">
+                                                <ArrowUpCircle className="w-3.5 h-3.5" />
                                                 Nabung
                                             </span>
                                         ) : (
-                                            <span className="flex items-center gap-1.5 text-[9px] md:text-[10px] font-black text-blue-600 uppercase tracking-widest whitespace-nowrap">
-                                                <ArrowDownCircle className="w-3 h-3 md:w-3.5 md:h-3.5" />
+                                            <span className="flex items-center gap-1.5 text-[10px] font-black text-rose-600 dark:text-rose-400 uppercase tracking-wider whitespace-nowrap">
+                                                <ArrowDownCircle className="w-3.5 h-3.5" />
                                                 Tarik
                                             </span>
                                         )}
                                     </td>
-                                    <td className="px-4 md:px-8 py-4 md:py-5 text-[9px] md:text-[10px] font-black uppercase tracking-widest">
+                                    <td className="px-4 md:px-6 py-4 text-[10px] font-extrabold uppercase tracking-wider">
                                         <div className="flex items-center justify-center gap-2">
-                                            <span className="inline-flex items-center px-2 md:px-3 py-1 md:py-1.5 rounded-lg md:rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 border border-gray-200/50 dark:border-gray-700/50 whitespace-nowrap">
+                                            <span className="inline-flex items-center px-2.5 py-1 rounded-xl bg-[#EEF5F5] dark:bg-[#162A2C] text-[#4F6B6C] dark:text-[#98B4B5] whitespace-nowrap">
                                                 {item.goalName}
                                             </span>
                                             {item.type === 'ALLOCATION' && (
                                                 <>
-                                                    <ChevronRight className="w-2.5 h-2.5 md:w-3 md:h-3 text-gray-400 shrink-0" />
-                                                    <span className="inline-flex items-center px-2 md:px-3 py-1 md:py-1.5 rounded-lg md:rounded-xl bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 border border-emerald-100/50 dark:border-emerald-800/50 whitespace-nowrap">
+                                                    <ChevronRight className="w-3 h-3 text-[#7A9596] shrink-0" />
+                                                    <span className="inline-flex items-center px-2.5 py-1 rounded-xl bg-[#E9F7F5] dark:bg-[#143032] text-[#0B6A6D] dark:text-[#55E3A8] whitespace-nowrap">
                                                         {item.destinationGoalName}
                                                     </span>
                                                 </>
                                             )}
                                         </div>
                                     </td>
-                                    <td className="px-4 md:px-8 py-4 md:py-5">
+                                    <td className="px-4 md:px-6 py-4">
                                         <div className="flex items-center gap-2">
-                                            <span className="text-xs md:text-sm text-gray-500 dark:text-gray-500 font-medium max-w-[150px] truncate">
+                                            <span className="text-xs md:text-sm text-[#5C7677] dark:text-[#86A4A5] font-medium max-w-[160px] truncate">
                                                 {item.description || "-"}
                                             </span>
                                             {item.memberName && (
@@ -444,10 +414,10 @@ export default function SavingsClientPage({ totalSavingsPool, unallocatedSavings
                                             )}
                                         </div>
                                     </td>
-                                    <td className={`px-4 md:px-8 py-4 md:py-5 text-xs md:text-sm font-black text-center whitespace-nowrap ${
-                                        item.type === 'ALLOCATION' ? 'text-emerald-600' :
-                                        !item.accountId && (item.type === 'SAVING' || item.type === 'WITHDRAWAL') ? 'text-emerald-600' :
-                                        item.type === 'SAVING' ? 'text-amber-600' : 'text-blue-600'
+                                    <td className={`px-4 md:px-6 py-4 text-xs md:text-sm font-black text-center whitespace-nowrap tabular-nums ${
+                                        item.type === 'SAVING' || item.type === 'ALLOCATION'
+                                          ? 'text-[#0B6A6D] dark:text-[#55E3A8]'
+                                          : 'text-rose-600 dark:text-rose-400'
                                     }`}>
                                         {item.type === 'SAVING' || item.type === 'ALLOCATION' ? '+' : '-'} Rp {Number(item.amount).toLocaleString("id-ID")}
                                     </td>

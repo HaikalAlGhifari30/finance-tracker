@@ -58,11 +58,11 @@ export default function CategoryModal({ isOpen, onClose, categories }: Props) {
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
       <div className="fixed inset-0 bg-black/60 backdrop-blur-[6px] animate-in fade-in duration-300" onClick={onClose} />
 
-      <div className="relative w-full max-w-xl bg-white dark:bg-[#1E1E2D] rounded-[32px] shadow-[0_20px_50px_rgba(0,0,0,0.3)] overflow-hidden border border-gray-100 dark:border-gray-800 animate-in zoom-in-95 duration-300 flex flex-col max-h-[85vh]">
-        <div className="px-6 md:px-10 py-6 md:py-8 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center bg-gray-50/50 dark:bg-gray-800/30">
+      <div className="relative w-full max-w-xl bg-white dark:bg-[#101E20] rounded-[32px] shadow-[0_20px_50px_rgba(0,0,0,0.3)] overflow-hidden border border-[#E4EFEF] dark:border-[#1B3134] animate-in zoom-in-95 duration-300 flex flex-col max-h-[85vh]">
+        <div className="px-6 md:px-10 py-6 md:py-8 border-b border-[#E4EFEF] dark:border-[#1B3134] flex justify-between items-center bg-gray-50/50 dark:bg-gray-800/30">
           <div className="flex items-center gap-4 text-left">
-            <div className="p-3 bg-blue-100 dark:bg-blue-900/40 rounded-2xl">
-              <ListPlus className="w-6 h-6 text-blue-600" />
+            <div className="p-3 bg-[#E9F7F5] dark:bg-[#143032] rounded-2xl">
+              <ListPlus className="w-6 h-6 text-[#0B6A6D] dark:text-[#55E3A8]" />
             </div>
             <div>
               <h3 className="font-black text-2xl text-gray-900 dark:text-gray-100 tracking-tight">Kategori Pemasukan</h3>
@@ -84,12 +84,12 @@ export default function CategoryModal({ isOpen, onClose, categories }: Props) {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="cth: Gaji, Bonus, Dividen..."
-                className="flex-1 px-4 md:px-6 py-3 md:py-4 rounded-2xl border-2 border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-blue-500/50 transition-all font-bold"
+                className="flex-1 px-4 md:px-6 py-3 md:py-4 rounded-2xl border-2 border-[#DCEAEA] dark:border-[#1E3639] bg-[#F4F8F8] dark:bg-[#0B1718] text-[#0F2324] dark:text-[#EAF3F3] focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all font-bold"
               />
               <button
                 type="submit"
                 disabled={isPending}
-                className="bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white font-black px-6 md:px-8 py-3 md:py-4 rounded-2xl shadow-lg shadow-blue-500/20 disabled:opacity-70 transition-all active:scale-95 whitespace-nowrap"
+                className="bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] hover:opacity-95 text-white font-black px-6 md:px-8 py-3 md:py-4 rounded-2xl shadow-lg shadow-teal-900/20 disabled:opacity-70 transition-all active:scale-95 whitespace-nowrap cursor-pointer"
               >
                 {isPending ? <Loader2 className="w-5 h-5 animate-spin mx-auto" /> : "Tambah"}
               </button>
@@ -99,7 +99,7 @@ export default function CategoryModal({ isOpen, onClose, categories }: Props) {
           <div className="space-y-4">
             <h4 className="text-[11px] font-black text-gray-400 uppercase tracking-widest px-1">Daftar Kategori</h4>
             {categories.length === 0 ? (
-              <div className="p-12 text-center border-2 border-dashed border-gray-100 dark:border-gray-800 rounded-[32px]">
+              <div className="p-12 text-center border-2 border-dashed border-[#E4EFEF] dark:border-[#1B3134] rounded-[32px]">
                 <p className="text-gray-400 font-bold italic">Belum ada kategori yang terdaftar.</p>
               </div>
             ) : (
@@ -107,7 +107,7 @@ export default function CategoryModal({ isOpen, onClose, categories }: Props) {
                 {categories.map((cat) => (
                   <div
                     key={cat.id}
-                    className="flex items-center justify-between p-5 rounded-[24px] border-2 bg-white dark:bg-gray-900/50 border-gray-50 dark:border-gray-800 hover:border-blue-500/30 transition-all group"
+                    className="flex items-center justify-between p-5 rounded-[24px] border-2 bg-white dark:bg-gray-900/50 border-gray-50 dark:border-gray-800 hover:border-[#0B6A6D]/40 dark:hover:border-[#55E3A8]/40 transition-all group"
                   >
                     <span className="font-black text-sm text-gray-800 dark:text-gray-200">
                       {cat.name}

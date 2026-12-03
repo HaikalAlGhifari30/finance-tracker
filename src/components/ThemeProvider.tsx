@@ -23,7 +23,7 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
       metaThemeColor.setAttribute('name', 'theme-color');
       document.head.appendChild(metaThemeColor);
     }
-    metaThemeColor.setAttribute('content', dark ? '#13111C' : '#F8F9FD');
+    metaThemeColor.setAttribute('content', dark ? '#091314' : '#F3F6F6');
     
     let metaAppleStatus = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
     if (!metaAppleStatus) {

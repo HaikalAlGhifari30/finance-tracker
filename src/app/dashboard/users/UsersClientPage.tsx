@@ -239,18 +239,13 @@ export default function UsersClientPage({
 
   return (
     <div className="space-y-6 animate-fade-in pb-12">
-      {/* Header Section */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-[#1E1E2D] p-6 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm">
+      {/* Clean Desktop Header (No redundant mobile banner) */}
+      <div className="hidden md:flex items-center justify-between gap-4 pb-3 border-b border-[#E4EFEF] dark:border-[#1B3134]">
         <div>
-          <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500">
-              <Users className="w-5 h-5" />
-            </div>
-            <h1 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight">
-              Manajemen Pengguna
-            </h1>
-          </div>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+          <h1 className="text-2xl md:text-3xl font-black text-[#0F2324] dark:text-[#EAF3F3] tracking-tight">
+            Manajemen Pengguna
+          </h1>
+          <p className="text-xs md:text-sm font-medium text-[#6B8586] dark:text-[#86A4A5] mt-1">
             Kelola akun pengguna yang dapat mengakses sistem FinTrack.
           </p>
         </div>
@@ -261,7 +256,26 @@ export default function UsersClientPage({
             setErrorMsg("");
             setShowAddModal(true);
           }}
-          className="flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-700 hover:to-teal-600 text-white font-bold py-3 px-5 rounded-2xl transition-all shadow-md hover:shadow-lg text-sm cursor-pointer"
+          className="flex items-center justify-center gap-2 bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] text-white hover:opacity-95 font-extrabold py-3 px-5 rounded-2xl transition-all shadow-lg shadow-teal-900/20 text-sm cursor-pointer active:scale-95 shrink-0"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Tambah Pengguna</span>
+        </button>
+      </div>
+
+      {/* Mobile Primary Action Row */}
+      <div className="flex md:hidden items-center justify-between gap-3">
+        <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white dark:bg-[#101E20] border border-[#E4EFEF] dark:border-[#1B3134] text-xs font-extrabold text-[#0F2324] dark:text-[#EAF3F3]">
+          <Users className="w-4 h-4 text-[#0B6A6D] dark:text-[#55E3A8]" />
+          <span>{users.length} Pengguna</span>
+        </div>
+        <button
+          onClick={() => {
+            setAddForm({ name: "", email: "", password: "", confirmPassword: "", role: "USER" });
+            setErrorMsg("");
+            setShowAddModal(true);
+          }}
+          className="flex items-center justify-center gap-1.5 bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] text-white hover:opacity-95 font-extrabold py-2.5 px-4 rounded-2xl transition-all shadow-md shadow-teal-900/20 text-xs cursor-pointer active:scale-95 shrink-0"
         >
           <Plus className="w-4 h-4" />
           <span>Tambah Pengguna</span>
@@ -270,7 +284,7 @@ export default function UsersClientPage({
 
       {/* Success Notification */}
       {successMsg && (
-        <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-sm font-semibold flex items-center gap-2">
+        <div className="p-4 rounded-2xl bg-[#E9F7F5] dark:bg-[#132E30] border border-[#CBE7E7] dark:border-[#1E4448] text-[#0B6A6D] dark:text-[#55E3A8] text-sm font-semibold flex items-center gap-2">
           <CheckCircle2 className="w-5 h-5 flex-shrink-0" />
           <span>{successMsg}</span>
         </div>
@@ -279,13 +293,13 @@ export default function UsersClientPage({
       {/* Search & Filter Bar */}
       <div className="flex flex-col sm:flex-row items-center gap-3">
         <div className="relative flex-1 w-full">
-          <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+          <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-[#7A9596]" />
           <input
             type="text"
             placeholder="Cari pengguna berdasarkan nama atau email..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-11 pr-4 py-3 bg-white dark:bg-[#1E1E2D] border border-gray-100 dark:border-gray-800 rounded-2xl text-xs font-medium text-gray-900 dark:text-gray-100 focus:outline-none focus:border-emerald-500 transition-colors shadow-sm"
+            className="w-full pl-11 pr-4 py-3 bg-white dark:bg-[#101E20] border border-[#E4EFEF] dark:border-[#1B3134] rounded-2xl text-xs font-medium text-[#0F2324] dark:text-[#EAF3F3] focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-colors shadow-xs"
           />
         </div>
 
@@ -294,10 +308,10 @@ export default function UsersClientPage({
             <button
               key={st}
               onClick={() => setStatusFilter(st)}
-              className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
+              className={`px-4 py-2.5 rounded-2xl text-xs font-extrabold transition-all cursor-pointer ${
                 statusFilter === st
-                  ? "bg-emerald-500 text-white shadow-sm"
-                  : "bg-white dark:bg-[#1E1E2D] text-gray-500 dark:text-gray-400 border border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-[#2A2A3C]"
+                  ? "bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] text-white shadow-sm"
+                  : "bg-white dark:bg-[#101E20] text-[#5C7677] dark:text-[#86A4A5] border border-[#E4EFEF] dark:border-[#1B3134] hover:bg-[#F3F8F8] dark:hover:bg-[#172B2D]"
               }`}
             >
               {st === "ALL" ? "Semua" : st === "ACTIVE" ? "Aktif" : "Nonaktif"}
@@ -307,7 +321,7 @@ export default function UsersClientPage({
       </div>
 
       {/* User List Table / Cards */}
-      <div className="bg-white dark:bg-[#1E1E2D] rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm relative min-h-[220px]">
+      <div className="bg-white dark:bg-[#101E20] rounded-3xl border border-[#E4EFEF] dark:border-[#1B3134] shadow-sm relative min-h-[220px]">
         {filteredUsers.length === 0 ? (
           /* Empty State */
           <div className="py-16 px-6 text-center flex flex-col items-center justify-center space-y-3">
@@ -336,7 +350,7 @@ export default function UsersClientPage({
           <div className="overflow-x-auto min-h-[260px] pb-20">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-gray-100 dark:border-gray-800 text-[11px] font-extrabold uppercase tracking-wider text-gray-400 bg-gray-50/50 dark:bg-gray-800/30">
+                <tr className="border-b border-[#E4EFEF] dark:border-[#1B3134] text-[11px] font-extrabold uppercase tracking-wider text-gray-400 bg-gray-50/50 dark:bg-gray-800/30">
                   <th className="py-4 px-6">Nama Pengguna</th>
                   <th className="py-4 px-6">Email</th>
                   <th className="py-4 px-6">Role</th>
@@ -345,7 +359,7 @@ export default function UsersClientPage({
                   <th className="py-4 px-6 text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-800 text-xs">
+              <tbody className="divide-y divide-[#EEF5F5] dark:divide-[#1B3134] text-xs">
                 {filteredUsers.map((u, index) => {
                   const isSuperAdmin = u.role === "SUPERADMIN" || u.email === "bokal@gmail.com";
                   const isActive = u.isActive !== false;
@@ -354,12 +368,12 @@ export default function UsersClientPage({
                   return (
                     <tr
                       key={u.id}
-                      className="hover:bg-gray-50/50 dark:hover:bg-gray-800/20 transition-colors"
+                      className="hover:bg-[#F6FAFA] dark:hover:bg-[#152628] transition-colors"
                     >
                       {/* Name */}
-                      <td className="py-4 px-6 font-bold text-gray-900 dark:text-gray-100">
+                      <td className="py-4 px-6 font-bold text-[#0F2324] dark:text-[#EAF3F3]">
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 font-black flex items-center justify-center text-xs">
+                          <div className="w-8 h-8 rounded-full bg-[#E9F7F5] dark:bg-[#143032] border border-[#CFE8E8] dark:border-[#214549] text-[#0B6A6D] dark:text-[#55E3A8] font-black flex items-center justify-center text-xs">
                             {u.name.charAt(0).toUpperCase()}
                           </div>
                           <span>{u.name}</span>
@@ -367,19 +381,19 @@ export default function UsersClientPage({
                       </td>
 
                       {/* Email */}
-                      <td className="py-4 px-6 font-medium text-gray-600 dark:text-gray-300">
+                      <td className="py-4 px-6 font-medium text-[#5C7677] dark:text-[#98B4B5]">
                         {u.email}
                       </td>
 
                       {/* Role Badge */}
                       <td className="py-4 px-6">
                         {isSuperAdmin ? (
-                          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-black tracking-wider uppercase bg-gradient-to-r from-emerald-500/20 to-teal-500/20 border border-emerald-500/30 text-emerald-400">
-                            <ShieldCheck className="w-3 h-3 text-emerald-400" />
+                          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-black tracking-wider uppercase bg-[#E9F7F5] dark:bg-[#143032] border border-[#CBE7E7] dark:border-[#214549] text-[#0B6A6D] dark:text-[#55E3A8]">
+                            <ShieldCheck className="w-3 h-3" />
                             Super Admin
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400">
+                          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase bg-[#EEF5F5] dark:bg-[#182B2D] text-[#5C7677] dark:text-[#86A4A5]">
                             User
                           </span>
                         )}
@@ -388,8 +402,8 @@ export default function UsersClientPage({
                       {/* Status Badge */}
                       <td className="py-4 px-6">
                         {isActive ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 border border-emerald-500/20 text-emerald-500">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#E9F7F5] dark:bg-[#143032] border border-[#CBE7E7] dark:border-[#214549] text-[#0B6A6D] dark:text-[#55E3A8]">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#0B6A6D] dark:bg-[#55E3A8] animate-pulse" />
                             Aktif
                           </span>
                         ) : (
@@ -424,7 +438,7 @@ export default function UsersClientPage({
                           <>
                             <div className="fixed inset-0 z-40" onClick={() => setOpenDropdownId(null)} />
                             <div
-                              className={`absolute right-6 z-50 w-48 bg-white dark:bg-[#252538] border border-gray-100 dark:border-gray-800 rounded-2xl shadow-2xl py-1.5 text-left text-xs font-medium animate-in fade-in zoom-in-95 ${
+                              className={`absolute right-6 z-50 w-48 bg-white dark:bg-[#142527] border border-[#E4EFEF] dark:border-[#1B3134] rounded-2xl shadow-2xl py-1.5 text-left text-xs font-medium animate-in fade-in zoom-in-95 ${
                                 isLastRow ? "bottom-10 origin-bottom-right" : "top-10 origin-top-right"
                               }`}
                             >
@@ -462,7 +476,7 @@ export default function UsersClientPage({
                               </button>
 
                               {isSuperAdmin ? (
-                                <div className="px-4 py-2 text-[11px] text-gray-400 dark:text-gray-500 flex items-center gap-2 border-t border-gray-100 dark:border-gray-800/60 mt-1 bg-gray-50/50 dark:bg-gray-800/30 rounded-b-2xl cursor-not-allowed">
+                                <div className="px-4 py-2 text-[11px] text-gray-400 dark:text-gray-500 flex items-center gap-2 border-t border-[#E4EFEF] dark:border-[#1B3134] mt-1 bg-gray-50/50 dark:bg-gray-800/30 rounded-b-2xl cursor-not-allowed">
                                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                                   <span>Super Admin (Utama)</span>
                                 </div>
@@ -474,7 +488,7 @@ export default function UsersClientPage({
                                     setShowToggleConfirmModal(true);
                                     setOpenDropdownId(null);
                                   }}
-                                  className={`w-full px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-800 flex items-center gap-2 cursor-pointer border-t border-gray-100 dark:border-gray-800/60 ${
+                                  className={`w-full px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-800 flex items-center gap-2 cursor-pointer border-t border-[#E4EFEF] dark:border-[#1B3134] ${
                                     isActive ? "text-red-500" : "text-emerald-500"
                                   }`}
                                 >
@@ -514,8 +528,8 @@ export default function UsersClientPage({
             onClick={() => setShowAddModal(false)}
           />
 
-          <div className="relative bg-white dark:bg-[#1E1E2D] w-full max-w-md rounded-3xl border border-gray-100 dark:border-gray-800 shadow-2xl p-6 space-y-5 animate-in zoom-in-95 fade-in duration-300 z-10">
-            <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-4">
+          <div className="relative bg-white dark:bg-[#101E20] w-full max-w-md rounded-3xl border border-[#E4EFEF] dark:border-[#1B3134] shadow-2xl p-6 space-y-5 animate-in zoom-in-95 fade-in duration-300 z-10">
+            <div className="flex items-center justify-between border-b border-[#E4EFEF] dark:border-[#1B3134] pb-4">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500">
                   <UserCheck className="w-5 h-5" />
@@ -554,7 +568,7 @@ export default function UsersClientPage({
                   placeholder="Masukkan nama lengkap..."
                   value={addForm.name}
                   onChange={(e) => setAddForm({ ...addForm, name: e.target.value })}
-                  className="w-full px-4 py-3 bg-gray-50 dark:bg-[#252538] border border-gray-100 dark:border-gray-800 rounded-2xl text-gray-900 dark:text-gray-100 focus:outline-none focus:border-emerald-500"
+                  className="w-full px-4 py-3 bg-gray-50 dark:bg-[#0B1718] border border-[#DCEAEA] dark:border-[#1E3639] rounded-2xl text-[#0F2324] dark:text-[#EAF3F3] focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8]"
                 />
               </div>
 
@@ -569,7 +583,7 @@ export default function UsersClientPage({
                   placeholder="contoh@gmail.com"
                   value={addForm.email}
                   onChange={(e) => setAddForm({ ...addForm, email: e.target.value })}
-                  className="w-full px-4 py-3 bg-gray-50 dark:bg-[#252538] border border-gray-100 dark:border-gray-800 rounded-2xl text-gray-900 dark:text-gray-100 focus:outline-none focus:border-emerald-500"
+                  className="w-full px-4 py-3 bg-gray-50 dark:bg-[#0B1718] border border-[#DCEAEA] dark:border-[#1E3639] rounded-2xl text-[#0F2324] dark:text-[#EAF3F3] focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8]"
                 />
               </div>
 
@@ -585,7 +599,7 @@ export default function UsersClientPage({
                     placeholder="••••••••"
                     value={addForm.password}
                     onChange={(e) => setAddForm({ ...addForm, password: e.target.value })}
-                    className="w-full px-4 py-3 pr-11 bg-gray-50 dark:bg-[#252538] border border-gray-100 dark:border-gray-800 rounded-2xl text-gray-900 dark:text-gray-100 focus:outline-none focus:border-emerald-500"
+                    className="w-full px-4 py-3 pr-11 bg-gray-50 dark:bg-[#0B1718] border border-[#DCEAEA] dark:border-[#1E3639] rounded-2xl text-[#0F2324] dark:text-[#EAF3F3] focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8]"
                   />
                   <button
                     type="button"
@@ -610,7 +624,7 @@ export default function UsersClientPage({
                     placeholder="••••••••"
                     value={addForm.confirmPassword}
                     onChange={(e) => setAddForm({ ...addForm, confirmPassword: e.target.value })}
-                    className="w-full px-4 py-3 pr-11 bg-gray-50 dark:bg-[#252538] border border-gray-100 dark:border-gray-800 rounded-2xl text-gray-900 dark:text-gray-100 focus:outline-none focus:border-emerald-500"
+                    className="w-full px-4 py-3 pr-11 bg-gray-50 dark:bg-[#0B1718] border border-[#DCEAEA] dark:border-[#1E3639] rounded-2xl text-[#0F2324] dark:text-[#EAF3F3] focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8]"
                   />
                   <button
                     type="button"
@@ -631,11 +645,11 @@ export default function UsersClientPage({
                   type="text"
                   disabled
                   value="USER (Pengguna Biasa)"
-                  className="w-full px-4 py-3 bg-gray-100 dark:bg-[#1A1A26] border border-gray-200 dark:border-gray-800 rounded-2xl text-gray-500 cursor-not-allowed font-bold"
+                  className="w-full px-4 py-3 bg-gray-100 dark:bg-[#1A1A26] border border-[#DAE8E8] dark:border-[#1F373A] rounded-2xl text-gray-500 cursor-not-allowed font-bold"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-100 dark:border-gray-800">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#E4EFEF] dark:border-[#1B3134]">
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
@@ -646,7 +660,7 @@ export default function UsersClientPage({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 text-white font-bold hover:from-emerald-700 hover:to-teal-600 transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="px-5 py-3 rounded-2xl bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] text-white font-bold hover:from-emerald-700 hover:to-teal-600 transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                   <span>Buat Akun</span>
@@ -668,8 +682,8 @@ export default function UsersClientPage({
             onClick={() => setShowEditModal(false)}
           />
 
-          <div className="relative bg-white dark:bg-[#1E1E2D] w-full max-w-md rounded-3xl border border-gray-100 dark:border-gray-800 shadow-2xl p-6 space-y-5 animate-in zoom-in-95 fade-in duration-300 z-10">
-            <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-4">
+          <div className="relative bg-white dark:bg-[#101E20] w-full max-w-md rounded-3xl border border-[#E4EFEF] dark:border-[#1B3134] shadow-2xl p-6 space-y-5 animate-in zoom-in-95 fade-in duration-300 z-10">
+            <div className="flex items-center justify-between border-b border-[#E4EFEF] dark:border-[#1B3134] pb-4">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500">
                   <Edit2 className="w-5 h-5" />
@@ -703,7 +717,7 @@ export default function UsersClientPage({
                   required
                   value={editForm.name}
                   onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                  className="w-full px-4 py-3 bg-gray-50 dark:bg-[#252538] border border-gray-100 dark:border-gray-800 rounded-2xl text-gray-900 dark:text-gray-100 focus:outline-none focus:border-emerald-500"
+                  className="w-full px-4 py-3 bg-gray-50 dark:bg-[#0B1718] border border-[#DCEAEA] dark:border-[#1E3639] rounded-2xl text-[#0F2324] dark:text-[#EAF3F3] focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8]"
                 />
               </div>
 
@@ -716,7 +730,7 @@ export default function UsersClientPage({
                   required
                   value={editForm.email}
                   onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
-                  className="w-full px-4 py-3 bg-gray-50 dark:bg-[#252538] border border-gray-100 dark:border-gray-800 rounded-2xl text-gray-900 dark:text-gray-100 focus:outline-none focus:border-emerald-500"
+                  className="w-full px-4 py-3 bg-gray-50 dark:bg-[#0B1718] border border-[#DCEAEA] dark:border-[#1E3639] rounded-2xl text-[#0F2324] dark:text-[#EAF3F3] focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8]"
                 />
               </div>
 
@@ -728,14 +742,14 @@ export default function UsersClientPage({
                   disabled={selectedUser.role === "SUPERADMIN" || selectedUser.email === "bokal@gmail.com"}
                   value={editForm.isActive ? "true" : "false"}
                   onChange={(e) => setEditForm({ ...editForm, isActive: e.target.value === "true" })}
-                  className="w-full px-4 py-3 bg-gray-50 dark:bg-[#252538] border border-gray-100 dark:border-gray-800 rounded-2xl text-gray-900 dark:text-gray-100 focus:outline-none focus:border-emerald-500 disabled:opacity-50"
+                  className="w-full px-4 py-3 bg-gray-50 dark:bg-[#0B1718] border border-[#DCEAEA] dark:border-[#1E3639] rounded-2xl text-[#0F2324] dark:text-[#EAF3F3] focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] disabled:opacity-50"
                 >
                   <option value="true">AKTIF</option>
                   <option value="false">NONAKTIF</option>
                 </select>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-100 dark:border-gray-800">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#E4EFEF] dark:border-[#1B3134]">
                 <button
                   type="button"
                   onClick={() => setShowEditModal(false)}
@@ -746,7 +760,7 @@ export default function UsersClientPage({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 text-white font-bold hover:from-emerald-700 hover:to-teal-600 transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="px-5 py-3 rounded-2xl bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] text-white font-bold hover:from-emerald-700 hover:to-teal-600 transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                   <span>Simpan Perubahan</span>
@@ -768,8 +782,8 @@ export default function UsersClientPage({
             onClick={() => setShowResetPasswordModal(false)}
           />
 
-          <div className="relative bg-white dark:bg-[#1E1E2D] w-full max-w-md rounded-3xl border border-gray-100 dark:border-gray-800 shadow-2xl p-6 space-y-5 animate-in zoom-in-95 fade-in duration-300 z-10">
-            <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-4">
+          <div className="relative bg-white dark:bg-[#101E20] w-full max-w-md rounded-3xl border border-[#E4EFEF] dark:border-[#1B3134] shadow-2xl p-6 space-y-5 animate-in zoom-in-95 fade-in duration-300 z-10">
+            <div className="flex items-center justify-between border-b border-[#E4EFEF] dark:border-[#1B3134] pb-4">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500">
                   <KeyRound className="w-5 h-5" />
@@ -809,7 +823,7 @@ export default function UsersClientPage({
                     placeholder="••••••••"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    className="w-full px-4 py-3 pr-11 bg-gray-50 dark:bg-[#252538] border border-gray-100 dark:border-gray-800 rounded-2xl text-gray-900 dark:text-gray-100 focus:outline-none focus:border-amber-500"
+                    className="w-full px-4 py-3 pr-11 bg-gray-50 dark:bg-[#0B1718] border border-[#DCEAEA] dark:border-[#1E3639] rounded-2xl text-[#0F2324] dark:text-[#EAF3F3] focus:outline-none focus:border-amber-500"
                   />
                   <button
                     type="button"
@@ -833,7 +847,7 @@ export default function UsersClientPage({
                     placeholder="••••••••"
                     value={confirmNewPassword}
                     onChange={(e) => setConfirmNewPassword(e.target.value)}
-                    className="w-full px-4 py-3 pr-11 bg-gray-50 dark:bg-[#252538] border border-gray-100 dark:border-gray-800 rounded-2xl text-gray-900 dark:text-gray-100 focus:outline-none focus:border-amber-500"
+                    className="w-full px-4 py-3 pr-11 bg-gray-50 dark:bg-[#0B1718] border border-[#DCEAEA] dark:border-[#1E3639] rounded-2xl text-[#0F2324] dark:text-[#EAF3F3] focus:outline-none focus:border-amber-500"
                   />
                   <button
                     type="button"
@@ -846,7 +860,7 @@ export default function UsersClientPage({
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-100 dark:border-gray-800">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#E4EFEF] dark:border-[#1B3134]">
                 <button
                   type="button"
                   onClick={() => setShowResetPasswordModal(false)}
@@ -879,7 +893,7 @@ export default function UsersClientPage({
             onClick={() => setShowToggleConfirmModal(false)}
           />
 
-          <div className="relative bg-white dark:bg-[#1E1E2D] w-full max-w-sm rounded-3xl border border-gray-100 dark:border-gray-800 shadow-2xl p-6 space-y-4 animate-in zoom-in-95 fade-in duration-300 z-10 text-center">
+          <div className="relative bg-white dark:bg-[#101E20] w-full max-w-sm rounded-3xl border border-[#E4EFEF] dark:border-[#1B3134] shadow-2xl p-6 space-y-4 animate-in zoom-in-95 fade-in duration-300 z-10 text-center">
             <div className="w-12 h-12 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-500 flex items-center justify-center mx-auto">
               <ShieldAlert className="w-6 h-6" />
             </div>

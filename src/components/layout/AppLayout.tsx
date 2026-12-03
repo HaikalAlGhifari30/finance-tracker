@@ -1,17 +1,19 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, Home, Users, List, PlusCircle, CreditCard, Moon, Sun, Settings, ChevronLeft, ChevronRight, TrendingUp, Trophy, TrendingDown, Wallet, X, Menu, Coins, Sparkles } from "lucide-react";
+import { LogOut, Home, Users, List, Plus, CreditCard, Moon, Sun, Settings, ChevronLeft, ChevronRight, TrendingUp, Trophy, TrendingDown, Wallet, LayoutGrid, ArrowLeft, Loader2 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import Link from "next/link";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { useTheme } from "@/components/ThemeProvider";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { GoldBarIcon } from "@/components/icons/GoldBarIcon";
+import ExpenseModal from "@/app/dashboard/expenses/ExpenseModal";
+import { getQuickExpenseContext } from "@/app/actions/transactions";
 
 export function AppLayout({ children, user }: { children: React.ReactNode, user?: any }) {
   const pathname = usePathname();
-  const hasBottomNav = pathname !== "/dashboard";
+  const isHomeMobile = pathname === "/dashboard" || pathname === "/dashboard/profile";
   const router = useRouter();
   const { theme, setTheme } = useTheme();
   const [isClient, setIsClient] = useState(false);
@@ -20,6 +22,54 @@ export function AppLayout({ children, user }: { children: React.ReactNode, user?
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [showMobileNav, setShowMobileNav] = useState(true);
   const lastScrollY = useRef(0);
+
+  // Quick Add Expense Modal State (Accessible from floating '+' button on any page)
+  const [isQuickExpenseOpen, setIsQuickExpenseOpen] = useState(false);
+  const [isLoadingQuickExpense, setIsLoadingQuickExpense] = useState(false);
+  const [quickExpenseData, setQuickExpenseData] = useState<{
+    categories: any[];
+    goals: any[];
+    accounts: any[];
+    members: any[];
+    totalSavings: number;
+  } | null>(null);
+
+  const loadQuickExpenseContext = useCallback(async () => {
+    try {
+      const ctx = await getQuickExpenseContext();
+      if (ctx) {
+        setQuickExpenseData(ctx);
+      }
+      return ctx;
+    } catch (err) {
+      console.error("Failed to load quick expense context:", err);
+      return null;
+    }
+  }, []);
+
+  // Warm cache quietly in background after mount so '+' tap feels instant
+  useEffect(() => {
+    if (!user) return;
+    const timer = setTimeout(() => {
+      loadQuickExpenseContext();
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [user, loadQuickExpenseContext]);
+
+  const handleOpenQuickExpense = async () => {
+    if (quickExpenseData) {
+      setIsQuickExpenseOpen(true);
+      // Silently refresh balances in background
+      loadQuickExpenseContext();
+      return;
+    }
+    setIsLoadingQuickExpense(true);
+    const ctx = await loadQuickExpenseContext();
+    setIsLoadingQuickExpense(false);
+    if (ctx) {
+      setIsQuickExpenseOpen(true);
+    }
+  };
 
   useEffect(() => {
     setIsClient(true);
@@ -90,6 +140,20 @@ export function AppLayout({ children, user }: { children: React.ReactNode, user?
     { label: "Pengguna", href: "/dashboard/users", icon: Settings },
   ];
 
+  const currentPageLabel = (() => {
+    if (pathname.startsWith("/dashboard/income")) return "Pemasukan";
+    if (pathname.startsWith("/dashboard/expenses")) return "Pengeluaran";
+    if (pathname.startsWith("/dashboard/budget")) return "Alokasi Dana";
+    if (pathname.startsWith("/dashboard/accounts")) return "Rekening & Transfer";
+    if (pathname.startsWith("/dashboard/savings")) return "Tabungan";
+    if (pathname.startsWith("/dashboard/gold")) return "Aset Emas";
+    if (pathname.startsWith("/dashboard/members")) return "Anggota Keluarga";
+    if (pathname.startsWith("/dashboard/profile")) return "Profil Pengguna";
+    if (pathname.startsWith("/dashboard/users")) return "Manajemen Pengguna";
+    if (pathname.startsWith("/dashboard/categories")) return "Kategori";
+    return "FinTrack";
+  })();
+
   if (!isClient) return null;
 
   const NavContent = ({ mobile = false }) => (
@@ -123,10 +187,10 @@ export function AppLayout({ children, user }: { children: React.ReactNode, user?
               href={item.href}
               prefetch={true}
               title={!mobile && !isSidebarOpen ? item.label : undefined}
-              className={`flex items-center gap-3 rounded-2xl transition-all font-medium whitespace-nowrap ${ (mobile || isSidebarOpen) ? 'px-3.5 py-2.5' : 'px-0 py-2.5 justify-center w-10 h-10 mx-auto'} ${
+              className={`flex items-center gap-3 rounded-2xl transition-all font-semibold whitespace-nowrap ${ (mobile || isSidebarOpen) ? 'px-3.5 py-2.5' : 'px-0 py-2.5 justify-center w-10 h-10 mx-auto'} ${
                 isActive 
-                  ? "bg-gradient-to-r from-emerald-600 to-teal-500 text-white shadow-md" 
-                  : "text-gray-500 dark:text-gray-400 hover:bg-emerald-50 dark:hover:bg-[#2A2A3C] hover:text-emerald-600"
+                  ? "bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] text-white shadow-md shadow-teal-900/15" 
+                  : "text-[#587071] dark:text-[#8AA6A7] hover:bg-[#ECF5F5] dark:hover:bg-[#172B2D] hover:text-[#0B6A6D] dark:hover:text-[#55E3A8]"
               }`}
             >
               <Icon className={`mb-0.5 ${(mobile || isSidebarOpen) ? 'w-4 h-4 min-w-[16px]' : 'w-5 h-5'}`} />
@@ -138,8 +202,8 @@ export function AppLayout({ children, user }: { children: React.ReactNode, user?
         {isSuperAdmin && (
           <>
             <div className="pt-2 pb-1">
-              {(mobile || isSidebarOpen) && <div className="h-px bg-gray-100 dark:bg-gray-800 mx-3 mb-2 opacity-50" />}
-              <div className="text-xs font-bold text-gray-400 dark:text-gray-500 mb-1 px-3 tracking-widest whitespace-nowrap overflow-hidden">
+              {(mobile || isSidebarOpen) && <div className="h-px bg-[#E6EFEF] dark:bg-[#1B3134] mx-3 mb-2" />}
+              <div className="text-xs font-bold text-[#7C9798] dark:text-[#5A797B] mb-1 px-3 tracking-widest whitespace-nowrap overflow-hidden">
                 {(mobile || isSidebarOpen) ? "ADMINISTRASI" : "ADMIN"}
               </div>
             </div>
@@ -152,10 +216,10 @@ export function AppLayout({ children, user }: { children: React.ReactNode, user?
                   href={item.href}
                   prefetch={true}
                   title={!mobile && !isSidebarOpen ? item.label : undefined}
-                  className={`flex items-center gap-3 rounded-2xl transition-all font-medium whitespace-nowrap ${ (mobile || isSidebarOpen) ? 'px-3.5 py-2.5' : 'px-0 py-2.5 justify-center w-10 h-10 mx-auto'} ${
+                  className={`flex items-center gap-3 rounded-2xl transition-all font-semibold whitespace-nowrap ${ (mobile || isSidebarOpen) ? 'px-3.5 py-2.5' : 'px-0 py-2.5 justify-center w-10 h-10 mx-auto'} ${
                     isActive 
-                      ? "bg-gradient-to-r from-emerald-600 to-teal-500 text-white shadow-md" 
-                      : "text-gray-500 dark:text-gray-400 hover:bg-emerald-50 dark:hover:bg-[#2A2A3C] hover:text-emerald-600"
+                      ? "bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] text-white shadow-md shadow-teal-900/15" 
+                      : "text-[#587071] dark:text-[#8AA6A7] hover:bg-[#ECF5F5] dark:hover:bg-[#172B2D] hover:text-[#0B6A6D] dark:hover:text-[#55E3A8]"
                   }`}
                 >
                   <Icon className={`mb-0.5 ${(mobile || isSidebarOpen) ? 'w-4 h-4 min-w-[16px]' : 'w-5 h-5'}`} />
@@ -167,25 +231,39 @@ export function AppLayout({ children, user }: { children: React.ReactNode, user?
         )}
       </nav>
 
-      <div className="mt-auto pt-6 border-t border-gray-50 dark:border-gray-800/50">
+      <div className="mt-auto pt-6 border-t border-[#E6EFEF] dark:border-[#1B3134]">
         <div className={`flex flex-col items-center transition-opacity duration-300 ${(mobile || isSidebarOpen) ? 'opacity-100' : 'opacity-0'}`}>
-          <p className="text-[10px] font-black text-gray-300 dark:text-gray-600 uppercase tracking-[0.2em]">FinTrack System</p>
-          <p className="text-[8px] font-bold text-gray-400 dark:text-gray-500 mt-1">v1.0.4 • 2026</p>
+          <p className="text-[10px] font-black text-[#8DA6A7] dark:text-[#4F6D6F] uppercase tracking-[0.2em]">FinTrack System</p>
+          <p className="text-[8px] font-bold text-[#9DB4B5] dark:text-[#446062] mt-1">v1.1 • 2026</p>
         </div>
       </div>
     </div>
   );
 
-  const HeaderActions = () => (
-    <div className="flex items-center gap-3 md:gap-4 relative">
+  const HeaderActions = ({ onTeal = false }: { onTeal?: boolean }) => (
+    <div className="flex items-center gap-2.5 md:gap-4 relative">
+      {/* Mobile Theme Toggle Button */}
+      <button
+        type="button"
+        onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+        aria-label="Ganti tema"
+        className={`md:hidden w-9 h-9 rounded-full flex items-center justify-center transition-all active:scale-95 ${
+          onTeal
+            ? "bg-white/15 border border-white/20 text-white backdrop-blur-md hover:bg-white/25"
+            : "bg-[#EBF4F4] dark:bg-[#16292B] text-[#0B6A6D] dark:text-[#55E3A8] border border-[#DCEAEA] dark:border-[#213B3E]"
+        }`}
+      >
+        {theme === "dark" ? <Sun className="w-4 h-4 text-[#CCF669]" /> : <Moon className="w-4 h-4" />}
+      </button>
+
       {/* Theme Toggle Button (Desktop) */}
-      <div className="hidden md:flex items-center gap-2 bg-gray-100 dark:bg-[#1E1E2D] p-1 rounded-full shadow-inner border border-gray-200 dark:border-gray-800">
+      <div className="hidden md:flex items-center gap-2 bg-[#E9F1F1] dark:bg-[#132426] p-1 rounded-full shadow-inner border border-[#DAE7E7] dark:border-[#1F383B]">
         <button
           onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-          className="w-12 md:w-14 h-6 md:h-7 rounded-full relative flex items-center transition-colors bg-gray-300 dark:bg-emerald-600 cursor-pointer"
+          className="w-12 md:w-14 h-6 md:h-7 rounded-full relative flex items-center transition-colors bg-[#C7DADA] dark:bg-[#0E787B] cursor-pointer"
         >
-          <div className={`w-4 h-4 md:w-5 md:h-5 bg-white dark:bg-[#1E1E2D] rounded-full absolute top-1 shadow-sm transition-transform duration-300 flex items-center justify-center ${theme === 'dark' ? 'translate-x-[26px] md:translate-x-[30px]' : 'translate-x-1'}`}>
-            {theme === 'dark' ? <Moon className="w-2.5 md:w-3 h-2.5 md:h-3 text-emerald-600" /> : <Sun className="w-2.5 md:w-3 h-2.5 md:h-3 text-gray-500" />}
+          <div className={`w-4 h-4 md:w-5 md:h-5 bg-white dark:bg-[#091314] rounded-full absolute top-1 shadow-sm transition-transform duration-300 flex items-center justify-center ${theme === 'dark' ? 'translate-x-[26px] md:translate-x-[30px]' : 'translate-x-1'}`}>
+            {theme === 'dark' ? <Moon className="w-2.5 md:w-3 h-2.5 md:h-3 text-[#CCF669]" /> : <Sun className="w-2.5 md:w-3 h-2.5 md:h-3 text-[#0B6A6D]" />}
           </div>
         </button>
       </div>
@@ -195,7 +273,11 @@ export function AppLayout({ children, user }: { children: React.ReactNode, user?
         {/* Mobile View: Direct Link to Profile */}
         <Link
           href="/dashboard/profile"
-          className="md:hidden w-8 h-8 rounded-full bg-gradient-to-r from-emerald-600 to-teal-500 shadow-md text-white font-bold flex items-center justify-center hover:opacity-90 transition-opacity focus:outline-none overflow-hidden text-xs"
+          className={`md:hidden w-9 h-9 rounded-full font-bold flex items-center justify-center hover:opacity-90 transition-opacity focus:outline-none overflow-hidden text-xs ${
+            onTeal
+              ? "bg-white/20 ring-2 ring-white/35 text-white backdrop-blur-md"
+              : "bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] shadow-md text-white"
+          }`}
           title="Profil Pengguna"
         >
           {user?.image ? (
@@ -208,7 +290,7 @@ export function AppLayout({ children, user }: { children: React.ReactNode, user?
         {/* Desktop View: Dropdown Menu */}
         <button 
           onClick={() => setShowUserMenu(!showUserMenu)}
-          className="hidden md:flex w-10 h-10 rounded-full bg-gradient-to-r from-emerald-600 to-teal-500 shadow-md text-white font-bold items-center justify-center hover:opacity-90 transition-opacity focus:outline-none overflow-hidden text-sm cursor-pointer"
+          className="hidden md:flex w-10 h-10 rounded-full bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] shadow-md shadow-teal-900/20 ring-2 ring-white dark:ring-[#1B3134] text-white font-bold items-center justify-center hover:opacity-90 transition-opacity focus:outline-none overflow-hidden text-sm cursor-pointer"
         >
           {user?.image ? (
             <img src={user.image} alt="Profile" className="w-full h-full object-cover" />
@@ -220,16 +302,16 @@ export function AppLayout({ children, user }: { children: React.ReactNode, user?
         {showUserMenu && (
           <>
             <div className="fixed inset-0 z-[999]" onClick={() => setShowUserMenu(false)} />
-            <div className="absolute top-full right-0 mt-3 w-56 bg-white dark:bg-[#1E1E2D] rounded-3xl shadow-2xl border border-gray-100 dark:border-gray-800 py-3 z-[1000] animate-in fade-in zoom-in-95 duration-200">
-              <div className="px-5 py-3 border-b border-gray-50 dark:border-gray-800/50 mb-2">
-                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-0.5">Akun Saya</p>
-                <p className="text-sm font-bold text-gray-800 dark:text-gray-100 truncate">{user?.name}</p>
+            <div className="absolute top-full right-0 mt-3 w-56 bg-white dark:bg-[#101E20] rounded-3xl shadow-2xl border border-[#E6EFEF] dark:border-[#1B3134] py-3 z-[1000] animate-in fade-in zoom-in-95 duration-200">
+              <div className="px-5 py-3 border-b border-[#EDF4F4] dark:border-[#1B3134] mb-2">
+                <p className="text-[10px] font-black text-[#7C9798] uppercase tracking-widest mb-0.5">Akun Saya</p>
+                <p className="text-sm font-bold text-[#0F2324] dark:text-[#EAF3F3] truncate">{user?.name}</p>
               </div>
 
               <Link 
                 href="/dashboard/profile" 
                 onClick={() => setShowUserMenu(false)}
-                className="flex items-center gap-3 px-5 py-2.5 text-sm font-bold text-gray-600 dark:text-gray-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 hover:text-emerald-600 transition-colors"
+                className="flex items-center gap-3 px-5 py-2.5 text-sm font-bold text-[#4C6566] dark:text-[#98B4B5] hover:bg-[#ECF5F5] dark:hover:bg-[#162C2E] hover:text-[#0B6A6D] dark:hover:text-[#55E3A8] transition-colors"
               >
                 <CreditCard className="w-4 h-4" /> Edit Profil
               </Link>
@@ -238,7 +320,7 @@ export function AppLayout({ children, user }: { children: React.ReactNode, user?
                   setShowUserMenu(false);
                   setShowLogoutConfirm(true);
                 }}
-                className="w-full flex items-center gap-3 px-5 py-2.5 text-sm font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20 transition-colors cursor-pointer"
+                className="w-full flex items-center gap-3 px-5 py-2.5 text-sm font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer"
               >
                 <LogOut className="w-4 h-4" /> Keluar
               </button>
@@ -250,30 +332,37 @@ export function AppLayout({ children, user }: { children: React.ReactNode, user?
   );
 
   return (
-    <div className="min-h-[100dvh] bg-[#F8F9FD] dark:bg-[#13111C] flex flex-col md:flex-row transition-colors duration-300">
+    <div className="min-h-[100dvh] bg-[#F3F6F6] dark:bg-[#091314] flex flex-col md:flex-row transition-colors duration-300">
       
-      {/* Mobile Header */}
-      <div className="md:hidden flex items-center justify-between px-4 pt-[max(env(safe-area-inset-top),16px)] pb-3 z-[100] relative border-b border-gray-200/60 dark:border-gray-800/60">
-        <div className="flex items-center gap-3">
-          <Link href="/dashboard" className="flex items-center gap-2 active:scale-95 transition-transform">
-            <div className="w-8 h-8 rounded-xl flex items-center justify-center overflow-hidden">
-              <img src="/logo.png" alt="Logo" className="w-full h-full object-cover" />
+      {/* Mobile Sub-Page Header — Minimal, clean, pattern-free & without duplicate profile */}
+      {!isHomeMobile && (
+        <div className="md:hidden sticky top-0 z-30 bg-[#F3F6F6]/90 dark:bg-[#091314]/90 backdrop-blur-xl border-b border-[#E4EFEF]/80 dark:border-[#182B2D]/80">
+          <div className="flex items-center justify-between gap-3 px-4 pt-[max(env(safe-area-inset-top),12px)] pb-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <Link
+                href="/dashboard"
+                aria-label="Kembali ke Utama"
+                className="w-9 h-9 rounded-full bg-white dark:bg-[#101E20] border border-[#E2EEEE] dark:border-[#1E3538] shadow-2xs flex items-center justify-center text-[#0F2324] dark:text-[#EAF3F3] active:scale-95 transition-transform shrink-0"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </Link>
+              <h1 className="text-[17px] font-black text-[#0F2324] dark:text-[#EAF3F3] tracking-tight truncate">
+                {currentPageLabel}
+              </h1>
             </div>
-            {/* <h1 className="font-black text-gray-900 dark:text-gray-100 text-lg leading-none tracking-tight">FinTrack</h1> */}
-          </Link>
+          </div>
         </div>
-        <HeaderActions />
-      </div>
+      )}
 
-      {/* Sidebar */}
-      <aside className={`fixed inset-y-0 left-0 z-50 bg-white dark:bg-[#1E1E2D] shadow-[2px_0_20px_rgba(0,0,0,0.03)] hidden md:flex flex-col transition-all duration-300 ease-in-out
+      {/* Desktop Sidebar */}
+      <aside className={`fixed inset-y-0 left-0 z-50 bg-white dark:bg-[#101E20] border border-[#E6EFEF] dark:border-[#1B3134] shadow-[0_14px_38px_-16px_rgba(11,106,109,0.14)] hidden md:flex flex-col transition-all duration-300 ease-in-out
         ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
-        rounded-r-3xl my-4 ml-4 h-[calc(100vh-2rem)]
+        rounded-[28px] my-4 ml-4 h-[calc(100vh-2rem)]
         ${isSidebarOpen ? 'w-64' : 'w-24'}
       `}>
         <button 
           onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-          className="hidden md:flex absolute -right-3.5 top-20 bg-white dark:bg-[#1E1E2D] text-gray-500 hover:text-gray-800 dark:hover:text-white p-1.5 rounded-full shadow-md border border-gray-100 dark:border-gray-800 z-50 transition-colors"
+          className="hidden md:flex absolute -right-3.5 top-20 bg-white dark:bg-[#101E20] text-[#587071] hover:text-[#0B6A6D] dark:hover:text-[#55E3A8] p-1.5 rounded-full shadow-md border border-[#E2EEEE] dark:border-[#1F383B] z-50 transition-colors cursor-pointer"
         >
           {isSidebarOpen ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
         </button>
@@ -281,97 +370,131 @@ export function AppLayout({ children, user }: { children: React.ReactNode, user?
       </aside>
 
       {/* Main Content */}
-      <main className={`flex-1 p-4 md:p-10 md:pb-10 min-h-[100dvh] flex flex-col transition-all duration-300 ease-in-out ${
-        isSidebarOpen ? 'md:ml-[280px]' : 'md:ml-[120px]'
+      <main className={`flex-1 md:p-10 md:pb-10 min-h-[100dvh] flex flex-col transition-all duration-300 ease-in-out ${
+        isHomeMobile
+          ? 'p-0'
+          : 'px-4 pt-4 md:px-10 md:pt-10'
       } ${
-        hasBottomNav 
-          ? 'pb-[calc(env(safe-area-inset-bottom)+80px)]' 
-          : 'pb-[calc(env(safe-area-inset-bottom)+20px)]'
-      }`}>
+        isSidebarOpen ? 'md:ml-[280px]' : 'md:ml-[120px]'
+      } pb-[calc(env(safe-area-inset-bottom)+104px)]`}>
         
-        {/* Top Header */}
-        <header className="hidden md:flex justify-end items-center mb-12 gap-4 relative">
+        {/* Top Header (Desktop) */}
+        <header className="hidden md:flex justify-end items-center mb-10 gap-4 relative">
           <HeaderActions />
         </header>
 
-          <ConfirmDialog 
-            isOpen={showLogoutConfirm}
-            onCancel={() => setShowLogoutConfirm(false)}
-            onConfirm={handleLogout}
-            title="Konfirmasi Keluar"
-            message="Apakah Anda yakin ingin keluar? Sesi Anda akan diakhiri dan tema akan dikembalikan ke mode terang."
-            confirmLabel="Ya, Keluar"
-          />
+        <ConfirmDialog 
+          isOpen={showLogoutConfirm}
+          onCancel={() => setShowLogoutConfirm(false)}
+          onConfirm={handleLogout}
+          title="Konfirmasi Keluar"
+          message="Apakah Anda yakin ingin keluar? Sesi Anda akan diakhiri dan tema akan dikembalikan ke mode terang."
+          confirmLabel="Ya, Keluar"
+        />
 
         <div className="flex-1 w-full max-w-[1600px] mx-auto">
           {children}
         </div>
       </main>
 
-      {/* Mobile Bottom Navigation (Only on sub-pages, not on Home) */}
-      {pathname !== '/dashboard' && (
-        <div className={`md:hidden fixed bottom-0 left-1/2 -translate-x-1/2 z-[100] transition-all duration-500 ease-in-out w-full max-w-md ${showMobileNav ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0 pointer-events-none'}`}>
-          <div className="bg-white dark:bg-[#1E1E2D] border-t border-gray-100 dark:border-gray-800/80 shadow-[0_-8px_30px_rgb(0,0,0,0.06)] rounded-t-[24px] px-3 pt-2.5 pb-[max(env(safe-area-inset-bottom),10px)] flex items-center justify-between">
-            <Link 
-              href="/dashboard/accounts" 
+      {/* Mobile Floating Frosted Pill Dock + Detached Circular Teal Action Button */}
+      <div
+        className={`md:hidden fixed bottom-0 inset-x-0 z-[100] px-4 pb-[max(env(safe-area-inset-bottom),14px)] pointer-events-none transition-all duration-300 ease-out ${
+          showMobileNav ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'
+        }`}
+      >
+        <div className="max-w-md mx-auto flex items-center gap-2.5">
+          {/* Frosted Glass Pill Bar */}
+          <nav className="pointer-events-auto flex-1 bg-white/90 dark:bg-[#101E20]/92 backdrop-blur-xl border border-white/80 dark:border-[#1F3A3D] shadow-[0_12px_34px_-8px_rgba(9,91,94,0.2)] dark:shadow-[0_14px_36px_-8px_rgba(0,0,0,0.65)] rounded-full px-2 py-1.5 flex items-center justify-around">
+            <Link
+              href="/dashboard"
               prefetch={true}
-              className={`flex flex-col items-center justify-center flex-1 py-1.5 mx-0.5 rounded-full transition-all active:scale-95 ${
-                pathname === '/dashboard/accounts' 
-                  ? 'text-emerald-600 dark:text-emerald-400 font-black' 
-                  : 'text-gray-400 dark:text-gray-500'
+              className={`flex flex-col items-center justify-center flex-1 py-1.5 rounded-full transition-all active:scale-95 ${
+                pathname === '/dashboard'
+                  ? 'text-[#0B6A6D] dark:text-[#55E3A8] bg-[#EBF6F6] dark:bg-[#163032]'
+                  : 'text-[#6A8182] dark:text-[#7E9B9C]'
               }`}
             >
-              <Wallet className={`w-4 h-4 mb-0.5 transition-all ${pathname === '/dashboard/accounts' ? 'stroke-[2.5px] text-emerald-600 dark:text-emerald-400' : 'stroke-[1.5px]'}`} />
-              <span className={`text-[8px] tracking-wide ${pathname === '/dashboard/accounts' ? 'font-black' : 'font-semibold'}`}>Rekening</span>
+              <Home className={`w-[18px] h-[18px] mb-0.5 ${pathname === '/dashboard' ? 'stroke-[2.4px]' : 'stroke-[1.8px]'}`} />
+              <span className={`text-[9px] leading-none ${pathname === '/dashboard' ? 'font-extrabold' : 'font-semibold'}`}>Utama</span>
             </Link>
 
-            <Link 
-              href="/dashboard/income" 
+            <Link
+              href="/dashboard/accounts"
               prefetch={true}
-              className={`flex flex-col items-center justify-center flex-1 py-1.5 mx-0.5 rounded-full transition-all active:scale-95 ${
-                pathname === '/dashboard/income' 
-                  ? 'text-blue-600 dark:text-blue-400 font-black' 
-                  : 'text-gray-400 dark:text-gray-500'
+              className={`flex flex-col items-center justify-center flex-1 py-1.5 rounded-full transition-all active:scale-95 ${
+                pathname === '/dashboard/accounts'
+                  ? 'text-[#0B6A6D] dark:text-[#55E3A8] bg-[#EBF6F6] dark:bg-[#163032]'
+                  : 'text-[#6A8182] dark:text-[#7E9B9C]'
               }`}
             >
-              <TrendingUp className={`w-4 h-4 mb-0.5 transition-all ${pathname === '/dashboard/income' ? 'stroke-[2.5px] text-blue-600 dark:text-blue-400' : 'stroke-[1.5px]'}`} />
-              <span className={`text-[8px] tracking-wide ${pathname === '/dashboard/income' ? 'font-black' : 'font-semibold'}`}>Masuk</span>
+              <Wallet className={`w-[18px] h-[18px] mb-0.5 ${pathname === '/dashboard/accounts' ? 'stroke-[2.4px]' : 'stroke-[1.8px]'}`} />
+              <span className={`text-[9px] leading-none ${pathname === '/dashboard/accounts' ? 'font-extrabold' : 'font-semibold'}`}>Rekening</span>
             </Link>
-            
-            <div className="flex-1 flex justify-center items-center min-h-[44px]">
-              <Link href="/dashboard" prefetch={true} className="-translate-y-4 w-14 h-14 rounded-[18px] bg-gradient-to-tr from-emerald-600 to-teal-500 dark:from-emerald-500 dark:to-teal-400 text-white flex flex-col items-center justify-center shadow-lg shadow-emerald-500/30 dark:shadow-emerald-950/30 active:scale-95 transition-all ring-4 ring-white dark:ring-[#1E1E2D]">
-                <Home className="w-6 h-6 stroke-[2.5px]" />
-                <span className="text-[7px] font-black uppercase tracking-wider mt-0.5">Home</span>
-              </Link>
-            </div>
 
-            <Link 
-              href="/dashboard/expenses" 
+            <Link
+              href="/dashboard/income"
               prefetch={true}
-              className={`flex flex-col items-center justify-center flex-1 py-1.5 mx-0.5 rounded-full transition-all active:scale-95 ${
-                pathname === '/dashboard/expenses' 
-                  ? 'text-rose-600 dark:text-rose-400 font-black' 
-                  : 'text-gray-400 dark:text-gray-500'
+              className={`flex flex-col items-center justify-center flex-1 py-1.5 rounded-full transition-all active:scale-95 ${
+                pathname === '/dashboard/income'
+                  ? 'text-[#0B6A6D] dark:text-[#55E3A8] bg-[#EBF6F6] dark:bg-[#163032]'
+                  : 'text-[#6A8182] dark:text-[#7E9B9C]'
               }`}
             >
-              <TrendingDown className={`w-4 h-4 mb-0.5 transition-all ${pathname === '/dashboard/expenses' ? 'stroke-[2.5px] text-rose-600 dark:text-rose-400' : 'stroke-[1.5px]'}`} />
-              <span className={`text-[8px] tracking-wide ${pathname === '/dashboard/expenses' ? 'font-black' : 'font-semibold'}`}>Keluar</span>
+              <TrendingUp className={`w-[18px] h-[18px] mb-0.5 ${pathname === '/dashboard/income' ? 'stroke-[2.4px]' : 'stroke-[1.8px]'}`} />
+              <span className={`text-[9px] leading-none ${pathname === '/dashboard/income' ? 'font-extrabold' : 'font-semibold'}`}>Masuk</span>
             </Link>
-            
-            <Link 
-              href="/dashboard/budget" 
+
+            <Link
+              href="/dashboard/budget"
               prefetch={true}
-              className={`flex flex-col items-center justify-center flex-1 py-1.5 mx-0.5 rounded-full transition-all active:scale-95 ${
-                pathname === '/dashboard/budget' 
-                  ? 'text-indigo-600 dark:text-indigo-400 font-black' 
-                  : 'text-gray-400 dark:text-gray-500'
+              className={`flex flex-col items-center justify-center flex-1 py-1.5 rounded-full transition-all active:scale-95 ${
+                pathname === '/dashboard/budget'
+                  ? 'text-[#0B6A6D] dark:text-[#55E3A8] bg-[#EBF6F6] dark:bg-[#163032]'
+                  : 'text-[#6A8182] dark:text-[#7E9B9C]'
               }`}
             >
-              <List className={`w-4 h-4 mb-0.5 transition-all ${pathname === '/dashboard/budget' ? 'stroke-[2.5px] text-indigo-600 dark:text-indigo-400' : 'stroke-[1.5px]'}`} />
-              <span className={`text-[8px] tracking-wide ${pathname === '/dashboard/budget' ? 'font-black' : 'font-semibold'}`}>Alokasi</span>
+              <LayoutGrid className={`w-[18px] h-[18px] mb-0.5 ${pathname === '/dashboard/budget' ? 'stroke-[2.4px]' : 'stroke-[1.8px]'}`} />
+              <span className={`text-[9px] leading-none ${pathname === '/dashboard/budget' ? 'font-extrabold' : 'font-semibold'}`}>Alokasi</span>
             </Link>
-          </div>
+          </nav>
+
+          {/* Detached Floating Circular Quick-Expense Button (Coral Rose — Direct Input Modal) */}
+          <button
+            type="button"
+            onClick={handleOpenQuickExpense}
+            disabled={isLoadingQuickExpense}
+            aria-label="Catat Pengeluaran"
+            title="Catat Pengeluaran"
+            className="pointer-events-auto w-[54px] h-[54px] shrink-0 rounded-full flex items-center justify-center active:scale-90 transition-all cursor-pointer bg-gradient-to-tr from-[#E11D48] via-[#F43F5E] to-[#FB7185] text-white shadow-[0_12px_28px_-6px_rgba(225,29,72,0.55)] ring-2 ring-white/90 dark:ring-[#1F3A3D] disabled:opacity-80"
+          >
+            {isLoadingQuickExpense ? (
+              <Loader2 className="w-5 h-5 animate-spin" />
+            ) : (
+              <Plus className="w-6 h-6 stroke-[2.8px]" />
+            )}
+          </button>
         </div>
+      </div>
+
+      {/* Global Quick Add Expense Modal (Direct Input without leaving current page) */}
+      {quickExpenseData && (
+        <ExpenseModal
+          isOpen={isQuickExpenseOpen}
+          onClose={() => {
+            setIsQuickExpenseOpen(false);
+            // Refresh balances and current route data
+            loadQuickExpenseContext();
+            router.refresh();
+          }}
+          mode="create"
+          categories={quickExpenseData.categories}
+          goals={quickExpenseData.goals}
+          accounts={quickExpenseData.accounts}
+          totalSavings={quickExpenseData.totalSavings}
+          members={quickExpenseData.members}
+          currentMember="all"
+        />
       )}
     </div>
   );

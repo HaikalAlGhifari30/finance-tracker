@@ -39,7 +39,7 @@ export function ConfirmDialog({ isOpen, title, message, confirmLabel, onConfirm,
       />
       
       {/* Modal Dialog */}
-      <div className="relative bg-white dark:bg-[#1E1E2D] w-full max-w-[320px] rounded-3xl p-6 shadow-2xl border border-gray-100 dark:border-gray-800 flex flex-col items-center text-center animate-in zoom-in-95 fade-in duration-300">
+      <div className="relative bg-white dark:bg-[#101E20] w-full max-w-[320px] rounded-3xl p-6 shadow-2xl border border-[#E4EFEF] dark:border-[#1B3134] flex flex-col items-center text-center animate-in zoom-in-95 fade-in duration-300">
         <div className="w-12 h-12 bg-rose-50 dark:bg-rose-900/20 rounded-full flex items-center justify-center mb-4 animate-pulse">
           <X className="w-5 h-5 text-rose-600" />
         </div>

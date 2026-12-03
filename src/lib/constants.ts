@@ -6,28 +6,59 @@ export const ACCOUNT_TYPES = [
   { value: "CASH", label: "Cash", icon: Banknote },
 ];
 
-export const ACCOUNT_ICONS: Record<string, { icon: any; color: string; bgColor: string }> = {
+export interface AccountBrandConfig {
+  icon: any;
+  color: string;
+  bgColor: string;
+  logo?: string;
+}
+
+export const ACCOUNT_ICONS: Record<string, AccountBrandConfig> = {
   // Banks
-  "BCA": { icon: Landmark, color: "#0066AE", bgColor: "bg-blue-50" },
-  "MANDIRI": { icon: Landmark, color: "#FFC600", bgColor: "bg-yellow-50" },
-  "BNI": { icon: Landmark, color: "#E55300", bgColor: "bg-orange-50" },
+  "BCA": { icon: Landmark, color: "#0066AE", bgColor: "bg-blue-50", logo: "/banks/bca.png" },
+  "MANDIRI": { icon: Landmark, color: "#003D79", bgColor: "bg-amber-50", logo: "/banks/mandiri.png" },
+  "BNI": { icon: Landmark, color: "#E55300", bgColor: "bg-orange-50", logo: "/banks/bni.png" },
   "BRI": { icon: Landmark, color: "#00529C", bgColor: "bg-blue-50" },
-  "NEO": { icon: Smartphone, color: "#FFD800", bgColor: "bg-yellow-50" },
+  "NEO": { icon: Smartphone, color: "#D9A400", bgColor: "bg-yellow-50" },
   "BSI": { icon: Landmark, color: "#00A3AD", bgColor: "bg-teal-50" },
   
   // E-Wallets
   "OVO": { icon: Smartphone, color: "#4C2A86", bgColor: "bg-purple-50" },
   "GOPAY": { icon: Smartphone, color: "#00AED6", bgColor: "bg-cyan-50" },
-  "DANA": { icon: Smartphone, color: "#118EEA", bgColor: "bg-blue-50" },
-  "SHOPEEPAY": { icon: Smartphone, color: "#EE4D2D", bgColor: "bg-orange-50" },
+  "DANA": { icon: Smartphone, color: "#118EEA", bgColor: "bg-blue-50", logo: "/banks/dana.png" },
+  "SHOPEEPAY": { icon: Smartphone, color: "#EE4D2D", bgColor: "bg-orange-50", logo: "/banks/shopeepay.png" },
+  "SHOPEE": { icon: Smartphone, color: "#EE4D2D", bgColor: "bg-orange-50", logo: "/banks/shopeepay.png" },
   "LINKAJA": { icon: Smartphone, color: "#E61B2E", bgColor: "bg-red-50" },
 
   // Cash
-  "CASH": { icon: Banknote, color: "#10B981", bgColor: "bg-emerald-50" },
+  "CASH": { icon: Banknote, color: "#0B6A6D", bgColor: "bg-[#E9F7F5]" },
   
   // Default
-  "DEFAULT": { icon: Wallet, color: "#6B7280", bgColor: "bg-gray-50" },
+  "DEFAULT": { icon: Wallet, color: "#0B6A6D", bgColor: "bg-[#E9F7F5]" },
 };
+
+export function getAccountBrand(name: string, type: string): AccountBrandConfig {
+  const upper = (name || "").trim().toUpperCase();
+  if (ACCOUNT_ICONS[upper]) return ACCOUNT_ICONS[upper];
+
+  // Partial brand match (e.g., "BCA Bokal", "Bank Mandiri", "Shopee Pay", "BNI Taplus")
+  if (upper.includes("BCA")) return ACCOUNT_ICONS.BCA;
+  if (upper.includes("MANDIRI")) return ACCOUNT_ICONS.MANDIRI;
+  if (upper.includes("BNI")) return ACCOUNT_ICONS.BNI;
+  if (upper.includes("SHOPEE") || upper.includes("SPAY")) return ACCOUNT_ICONS.SHOPEEPAY;
+  if (upper.includes("BRI")) return ACCOUNT_ICONS.BRI;
+  if (upper.includes("BSI")) return ACCOUNT_ICONS.BSI;
+  if (upper.includes("NEO") || upper.includes("BNC")) return ACCOUNT_ICONS.NEO;
+  if (upper.includes("OVO")) return ACCOUNT_ICONS.OVO;
+  if (upper.includes("GOPAY")) return ACCOUNT_ICONS.GOPAY;
+  if (upper.includes("DANA")) return ACCOUNT_ICONS.DANA;
+  if (upper.includes("LINKAJA")) return ACCOUNT_ICONS.LINKAJA;
+  if (upper.includes("CASH") || upper.includes("TUNAI") || upper.includes("DOMPET")) {
+    return ACCOUNT_ICONS.CASH;
+  }
+
+  return ACCOUNT_ICONS[type] || ACCOUNT_ICONS.DEFAULT;
+}
 
 export const PRESET_ACCOUNTS = [
   { name: "BCA", type: "BANK" },

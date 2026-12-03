@@ -256,103 +256,92 @@ export default function BudgetClientPage({ allCategories, initialMonth, initialY
   };
 
   return (
-    <div className="space-y-6 md:space-y-8 animate-fade-in text-left pb-10">
-      {/* Header Area */}
-      <div className="pb-3 border-b border-gray-100 dark:border-gray-800/60">
-        <div className="text-left">
-          <h1 className="text-2xl md:text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight leading-tight">Alokasi Dana 🎯</h1>
-          <p className="text-xs md:text-sm font-bold text-gray-400 dark:text-gray-500 mt-1">
+    <div className="space-y-5 md:space-y-7 animate-fade-in text-left pb-10">
+      {/* Clean Smooth Header Bar (No busy pattern) */}
+      <div className="hidden md:flex items-center justify-between gap-4 pb-3 border-b border-[#E4EFEF] dark:border-[#1B3134]">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-black text-[#0F2324] dark:text-[#EAF3F3] tracking-tight leading-tight">
+            Alokasi Dana
+          </h1>
+          <p className="text-xs md:text-sm font-medium text-[#6B8586] dark:text-[#86A4A5] mt-0.5">
             Atur batas pengeluaran per kategori untuk mengontrol keuangan Anda.
           </p>
         </div>
       </div>
 
-      {/* Control Action Row */}
-      <div className="flex flex-col sm:flex-row items-center gap-3 w-full justify-between pb-4 border-b border-gray-100 dark:border-gray-800/60">
-        <MemberFilter members={members} className="w-full sm:w-auto" hideAll={true} />
-          
-          {/* Month Navigation Datepicker */}
-          <div className="flex items-center gap-2 md:gap-3 bg-gray-50/50 dark:bg-gray-900/50 p-1.5 rounded-[20px] md:rounded-[24px] border border-gray-100 dark:border-gray-800 shadow-sm w-full sm:w-auto justify-center">
-            <button onClick={() => changePeriod(-1)} className="p-1.5 md:p-2 hover:bg-white dark:hover:bg-gray-800 rounded-xl transition-all active:scale-90"><ChevronLeft className="w-3.5 h-3.5 md:w-4 h-4 text-gray-600" /></button>
-            <div className="px-3 md:px-4 min-w-[100px] md:min-w-[140px] text-center flex items-center justify-center gap-2">
-              <span className="font-bold text-[10px] md:text-xs text-gray-900 dark:text-white tracking-tight uppercase whitespace-nowrap">
-                {format(currentDate, "MMMM yyyy", { locale: id })}
-              </span>
-              <Calendar className="w-3.5 h-3.5 text-gray-400" />
-            </div>
-            <button onClick={() => changePeriod(1)} className="p-1.5 md:p-2 hover:bg-white dark:hover:bg-gray-800 rounded-xl transition-all active:scale-90"><ChevronRight className="w-3.5 h-3.5 md:w-4 h-4 text-gray-600" /></button>
-          </div>
-        </div>
+      {/* 1. Unified Compact Budget Summary Card FIRST (Replaces 3 tall stacked cards on mobile) */}
+      {(() => {
+        const remainingBudget = Math.max(0, adjustedTotalBudget - budgetStats.totalSpent);
+        const spentPercent = adjustedTotalBudget > 0
+          ? Math.min((budgetStats.totalSpent / adjustedTotalBudget) * 100, 100)
+          : 0;
+        const isOverTotal = adjustedTotalBudget > 0 && budgetStats.totalSpent > adjustedTotalBudget;
 
-      {/* 🟪 HERO CARD - Hidden as requested */}
-      {/*
-      <GlassCard className="p-6 md:p-8 bg-[#151521] border border-gray-800/80 rounded-[2rem] flex flex-col md:flex-row justify-between gap-6 md:gap-8 relative overflow-hidden shadow-2xl">
-        <div className="flex-1 space-y-4">
-          <div>
-            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Budget Alokasi</p>
-            <h3 className="text-3xl md:text-4xl font-black text-white mt-1">Rp {budgetStats.totalBudget.toLocaleString("id-ID")}</h3>
-          </div>
-          
-          <div className="space-y-2">
-            <div className="flex items-center gap-3">
-              <div className="flex-1 h-3 bg-gray-800/60 rounded-full overflow-hidden p-0.5 border border-gray-700/30">
-                <div 
-                  className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 shadow-[0_0_8px_rgba(16,185,129,0.3)] transition-all duration-1000"
-                  style={{ width: `${allocatedPercent}%` }}
-                />
+        return (
+          <div className="p-5 md:p-6 rounded-[24px] bg-gradient-to-br from-[#0B6A6D] to-[#128684] dark:from-[#0A4D50] dark:to-[#0E6466] text-white shadow-[0_14px_32px_-14px_rgba(9,91,94,0.38)]">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-white/75 text-[10px] font-bold uppercase tracking-[0.15em]">
+                  Budget Alokasi • {format(currentDate, "MMM yyyy", { locale: id })}
+                </p>
+                <h2 className="text-2xl md:text-3xl font-black text-white tracking-tight mt-1 tabular-nums leading-none">
+                  Rp {adjustedTotalBudget.toLocaleString("id-ID")}
+                </h2>
               </div>
-              <span className="text-sm font-black text-emerald-400 shrink-0">{allocatedPercent.toFixed(0)}%</span>
+              <span className={`inline-flex items-center rounded-full px-3 py-1 text-[10.5px] font-extrabold border shrink-0 ${
+                isOverTotal
+                  ? "bg-rose-400/25 border-rose-300/40 text-rose-100"
+                  : "bg-white/14 border-white/20 text-[#CCF669]"
+              }`}>
+                {spentPercent.toFixed(0)}% terpakai
+              </span>
             </div>
-            <p className="text-[11px] text-gray-400">
-              Anda telah mengalokasikan {allocatedPercent.toFixed(0)}% dari budget.
-            </p>
+
+            {/* Mini Progress Bar */}
+            <div className="mt-3.5 h-2 rounded-full bg-white/15 overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-700 ${isOverTotal ? "bg-rose-400" : "bg-[#CCF669]"}`}
+                style={{ width: `${spentPercent}%` }}
+              />
+            </div>
+
+            {/* 2-Col Compact Breakdown Inside Card */}
+            <div className="mt-4 grid grid-cols-2 gap-2.5">
+              <div className="rounded-2xl bg-white/10 border border-white/15 px-3.5 py-2.5">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-white/70">Terpakai</p>
+                <p className="text-sm md:text-base font-black text-white mt-0.5 tabular-nums truncate">
+                  Rp {budgetStats.totalSpent.toLocaleString("id-ID")}
+                </p>
+              </div>
+              <div className="rounded-2xl bg-white/10 border border-white/15 px-3.5 py-2.5">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-white/70">Sisa Budget</p>
+                <p className="text-sm md:text-base font-black text-[#CCF669] mt-0.5 tabular-nums truncate">
+                  Rp {remainingBudget.toLocaleString("id-ID")}
+                </p>
+              </div>
+            </div>
           </div>
+        );
+      })()}
+
+      {/* 2. Compact Single-Row Filter Bar BELOW Card */}
+      <div className="grid grid-cols-12 sm:flex sm:items-center sm:justify-between gap-2">
+        <div className="col-span-5 sm:w-auto sm:min-w-[180px]">
+          <MemberFilter members={members} className="w-full" hideAll={true} />
         </div>
 
-        <div className="w-full md:w-64 flex flex-col justify-center pt-6 md:pt-0 md:pl-8 border-t md:border-t-0 md:border-l border-gray-800/80">
-          <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Belum Dialokasikan</p>
-          <h3 className="text-2xl font-black text-emerald-400 mt-1">Rp {unallocatedAmount.toLocaleString("id-ID")}</h3>
-          <p className="text-[11px] text-gray-400 mt-1">
-            {unallocatedPercent.toFixed(0)}% dari budget
-          </p>
+        <div className="col-span-7 sm:w-auto flex items-center justify-between gap-1 bg-white dark:bg-[#101E20] border border-[#E4EFEF] dark:border-[#1B3134] p-1 rounded-[18px] shadow-xs">
+          <button onClick={() => changePeriod(-1)} className="p-2 hover:bg-[#ECF5F5] dark:hover:bg-[#172C2E] rounded-xl transition-all active:scale-90 cursor-pointer shrink-0">
+            <ChevronLeft className="w-4 h-4 text-[#0B6A6D] dark:text-[#55E3A8]" />
+          </button>
+          <span className="px-1.5 font-extrabold text-[11px] md:text-xs text-[#0F2324] dark:text-[#EAF3F3] tracking-tight uppercase whitespace-nowrap truncate">
+            <span className="sm:hidden">{format(currentDate, "MMM yyyy", { locale: id })}</span>
+            <span className="hidden sm:inline">{format(currentDate, "MMMM yyyy", { locale: id })}</span>
+          </span>
+          <button onClick={() => changePeriod(1)} className="p-2 hover:bg-[#ECF5F5] dark:hover:bg-[#172C2E] rounded-xl transition-all active:scale-90 cursor-pointer shrink-0">
+            <ChevronRight className="w-4 h-4 text-[#0B6A6D] dark:text-[#55E3A8]" />
+          </button>
         </div>
-      </GlassCard>
-      */}
-
-      {/* Stats Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6">
-        <GlassCard className="p-5 bg-white dark:bg-[#1E1E2D]/40 border border-gray-100 dark:border-gray-800/80 rounded-2xl flex items-center gap-4">
-          <div className="bg-purple-500/10 text-purple-500 p-3 rounded-2xl shrink-0">
-            <Target className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-gray-400 dark:text-gray-500 text-[9px] md:text-[10px] font-black uppercase tracking-widest">Budget Alokasi</p>
-            <h4 className="text-lg font-black text-gray-900 dark:text-white mt-0.5">Rp {adjustedTotalBudget.toLocaleString("id-ID")}</h4>
-            <p className="text-[9px] text-gray-500 dark:text-gray-400 mt-0.5">Total rencana anggaran</p>
-          </div>
-        </GlassCard>
-
-        <GlassCard className="p-5 bg-white dark:bg-[#1E1E2D]/40 border border-gray-100 dark:border-gray-800/80 rounded-2xl flex items-center gap-4">
-          <div className="bg-rose-500/10 text-rose-500 p-3 rounded-2xl shrink-0">
-            <ArrowUpRight className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-gray-400 dark:text-gray-500 text-[9px] md:text-[10px] font-black uppercase tracking-widest">Terpakai</p>
-            <h4 className="text-lg font-black text-rose-500 mt-0.5">Rp {budgetStats.totalSpent.toLocaleString("id-ID")}</h4>
-            <p className="text-[9px] text-gray-500 dark:text-gray-400 mt-0.5">Total pengeluaran dari alokasi</p>
-          </div>
-        </GlassCard>
-
-        <GlassCard className="p-5 bg-white dark:bg-[#1E1E2D]/40 border border-gray-100 dark:border-gray-800/80 rounded-2xl flex items-center gap-4">
-          <div className="bg-blue-500/10 text-blue-500 p-3 rounded-2xl shrink-0">
-            <PiggyBank className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-gray-400 dark:text-gray-500 text-[9px] md:text-[10px] font-black uppercase tracking-widest">Sisa Budget</p>
-            <h4 className="text-lg font-black text-gray-900 dark:text-white mt-0.5">Rp {Math.max(0, adjustedTotalBudget - budgetStats.totalSpent).toLocaleString("id-ID")}</h4>
-            <p className="text-[9px] text-gray-500 dark:text-gray-400 mt-0.5">Masih bisa digunakan</p>
-          </div>
-        </GlassCard>
       </div>
 
       {loading ? (
@@ -362,24 +351,24 @@ export default function BudgetClientPage({ allCategories, initialMonth, initialY
           ))}
         </div>
       ) : (!budgetPeriod || budgetPeriod.items.length === 0) ? (
-        <GlassCard className="p-8 md:p-16 text-center flex flex-col items-center gap-6 bg-white dark:bg-gray-900/40 border-dashed border-2 border-gray-200 dark:border-gray-800">
-          <div className="w-16 h-16 md:w-20 md:h-20 bg-amber-50 dark:bg-amber-900/20 rounded-full flex items-center justify-center">
-            <Calendar className="w-8 h-8 md:w-10 md:h-10 text-amber-500" />
+        <GlassCard className="p-8 md:p-14 text-center flex flex-col items-center gap-5 bg-white dark:bg-[#101E20] border-dashed border-2 border-[#CBE2E2] dark:border-[#1F373A]">
+          <div className="w-16 h-16 bg-[#E9F7F5] dark:bg-[#143032] rounded-full flex items-center justify-center">
+            <Calendar className="w-7 h-7 text-[#0B6A6D] dark:text-[#55E3A8]" />
           </div>
-          <div className="space-y-2">
-            <h3 className="text-lg md:text-xl font-black text-gray-900 dark:text-white">Belum ada alokasi bulan ini</h3>
-            <p className="text-xs md:text-sm text-gray-500 max-w-xs mx-auto leading-relaxed">Mulai atur budget pengeluaran Anda untuk bulan {format(currentDate, "MMMM", { locale: id })}.</p>
+          <div className="space-y-1.5">
+            <h3 className="text-lg md:text-xl font-black text-[#0F2324] dark:text-[#EAF3F3]">Belum ada alokasi bulan ini</h3>
+            <p className="text-xs md:text-sm text-[#6B8586] dark:text-[#86A4A5] max-w-xs mx-auto leading-relaxed">Mulai atur budget pengeluaran Anda untuk bulan {format(currentDate, "MMMM", { locale: id })}.</p>
           </div>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 w-full">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 w-full">
             <button 
               onClick={() => handleCreatePeriod(false, 0)}
-              className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3.5 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 font-black text-[10px] uppercase tracking-widest rounded-2xl border border-gray-200 dark:border-gray-700 hover:bg-gray-50 transition-all shadow-sm active:scale-95"
+              className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-3 bg-white dark:bg-[#142527] text-[#0B6A6D] dark:text-[#55E3A8] font-extrabold text-xs rounded-2xl border border-[#DCEAEA] dark:border-[#1E3639] hover:bg-[#ECF6F6] dark:hover:bg-[#193033] transition-all shadow-xs active:scale-95 cursor-pointer"
             >
               <Plus className="w-4 h-4" /> <span>Mulai Kosong</span>
             </button>
             <button 
               onClick={() => handleCreatePeriod(true)}
-              className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3.5 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 font-black text-[10px] uppercase tracking-widest rounded-2xl border border-gray-200 dark:border-gray-700 hover:bg-gray-50 transition-all shadow-sm active:scale-95"
+              className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-3 bg-white dark:bg-[#142527] text-[#0B6A6D] dark:text-[#55E3A8] font-extrabold text-xs rounded-2xl border border-[#DCEAEA] dark:border-[#1E3639] hover:bg-[#ECF6F6] dark:hover:bg-[#193033] transition-all shadow-xs active:scale-95 cursor-pointer"
             >
               <Copy className="w-4 h-4" /> <span>Gunakan Bulan Lalu</span>
             </button>
@@ -388,7 +377,7 @@ export default function BudgetClientPage({ allCategories, initialMonth, initialY
                 setGenerateAmount("");
                 setShowGenerateModal(true);
               }}
-              className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3.5 bg-emerald-600 text-white font-black text-[10px] uppercase tracking-widest rounded-2xl hover:bg-emerald-500 transition-all shadow-lg shadow-emerald-500/20 active:scale-95"
+              className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-3 bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] text-white font-extrabold text-xs rounded-2xl hover:opacity-95 transition-all shadow-lg shadow-teal-900/20 active:scale-95 cursor-pointer"
             >
               <Plus className="w-4 h-4" /> <span>Generate Otomatis</span>
             </button>
@@ -396,30 +385,32 @@ export default function BudgetClientPage({ allCategories, initialMonth, initialY
         </GlassCard>
       ) : (
         <>
-          <div className="flex flex-col sm:flex-row justify-between items-center gap-4 px-2 pt-4">
-            <h2 className="text-lg md:text-xl font-black text-gray-900 dark:text-white tracking-tight flex items-center gap-3">
-              <Target className="w-5 h-5 md:w-6 md:h-6 text-emerald-500" />
+          <div className="flex flex-col sm:flex-row justify-between items-center gap-3 px-1 pt-2">
+            <h2 className="text-lg md:text-xl font-black text-[#0F2324] dark:text-[#EAF3F3] tracking-tight flex items-center gap-2.5">
+              <div className="p-2 rounded-xl bg-[#E9F7F5] dark:bg-[#132E30]">
+                <Target className="w-4 h-4 md:w-5 md:h-5 text-[#0B6A6D] dark:text-[#55E3A8]" />
+              </div>
               Detail Anggaran
             </h2>
-            <div className="flex items-center gap-3 w-full sm:w-auto">
+            <div className="flex items-center gap-2.5 w-full sm:w-auto">
               <button 
                 onClick={handleReset}
-                className="flex-1 sm:flex-none p-3 text-gray-400 hover:text-rose-500 transition-all rounded-xl hover:bg-rose-50 dark:hover:bg-rose-900/20 border border-gray-100 dark:border-gray-800 sm:border-none flex items-center justify-center"
+                className="flex-1 sm:flex-none p-3 text-[#7A9596] hover:text-rose-500 transition-all rounded-2xl bg-white dark:bg-[#101E20] hover:bg-rose-50 dark:hover:bg-rose-900/20 border border-[#E4EFEF] dark:border-[#1B3134] flex items-center justify-center cursor-pointer"
                 title="Kosongkan Alokasi"
               >
-                <RotateCcw className="w-5 h-5" />
+                <RotateCcw className="w-4 h-4" />
               </button>
               <button 
                 onClick={() => setIsModalOpen(true)}
-                className="flex-[4] sm:flex-none flex items-center justify-center gap-2 px-5 py-3 bg-emerald-600 text-white font-black text-[10px] uppercase tracking-widest rounded-xl hover:bg-emerald-500 transition-all shadow-lg shadow-emerald-500/10 active:scale-95 whitespace-nowrap"
+                className="flex-[4] sm:flex-none flex items-center justify-center gap-2 px-5 py-3 bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] text-white font-extrabold text-xs rounded-2xl hover:opacity-95 transition-all shadow-lg shadow-teal-900/20 active:scale-95 whitespace-nowrap cursor-pointer"
               >
                 <Edit2 className="w-3.5 h-3.5" /> Edit Alokasi
               </button>
             </div>
           </div>
 
-          {/* Category List - Horizontal Row Cards */}
-          <div className="flex flex-col gap-4">
+          {/* Category List - Clean Horizontal Row Cards */}
+          <div className="flex flex-col gap-3">
             {adjustedItems.map((item: any) => {
               const spent = categoryExpenses[item.categoryId] || 0;
               const remaining = item.amount - spent;
@@ -427,30 +418,30 @@ export default function BudgetClientPage({ allCategories, initialMonth, initialY
               const isOver = spent > item.amount;
 
               return (
-                <GlassCard key={item.id} className={`p-4 md:p-5 bg-white dark:bg-[#1E1E2D]/40 border border-gray-100 dark:border-gray-800/80 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all hover:translate-y-[-2px] ${isOver ? 'border-rose-500/50 dark:border-rose-500/50' : ''}`}>
+                <GlassCard key={item.id} className={`p-4 md:p-5 bg-white dark:bg-[#101E20] border border-[#E4EFEF] dark:border-[#1B3134] rounded-[20px] flex flex-col md:flex-row md:items-center justify-between gap-3.5 transition-all hover:border-[#0E787B]/40 ${isOver ? 'border-rose-500/50 dark:border-rose-500/50' : ''}`}>
                   {/* Category Name */}
                   <div className="flex items-center gap-3 min-w-[200px]">
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${getCategoryColor(item.categoryName)}`}>
+                    <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${getCategoryColor(item.categoryName)}`}>
                       <span className="text-lg">{getCategoryIcon(item.categoryName)}</span>
                     </div>
                     <div>
-                      <h4 className="text-base font-black text-gray-900 dark:text-white leading-tight">{item.categoryName}</h4>
+                      <h4 className="text-sm md:text-base font-extrabold text-[#0F2324] dark:text-[#EAF3F3] leading-tight">{item.categoryName}</h4>
                     </div>
                   </div>
 
                   {/* Columns */}
                   <div className="grid grid-cols-3 gap-2 flex-1 max-w-xl">
                     <div>
-                      <span className="text-gray-400 dark:text-gray-500 text-[10px] uppercase block">Budget</span>
-                      <span className="font-bold text-gray-900 dark:text-white text-sm">Rp {item.amount.toLocaleString("id-ID")}</span>
+                      <span className="text-[#7A9596] text-[10px] font-bold uppercase block">Budget</span>
+                      <span className="font-extrabold text-[#0F2324] dark:text-[#EAF3F3] text-xs md:text-sm tabular-nums">Rp {item.amount.toLocaleString("id-ID")}</span>
                     </div>
                     <div>
-                      <span className="text-gray-400 dark:text-gray-500 text-[10px] uppercase block">Terpakai</span>
-                      <span className="font-bold text-gray-900 dark:text-white text-sm">Rp {spent.toLocaleString("id-ID")}</span>
+                      <span className="text-[#7A9596] text-[10px] font-bold uppercase block">Terpakai</span>
+                      <span className="font-extrabold text-[#0F2324] dark:text-[#EAF3F3] text-xs md:text-sm tabular-nums">Rp {spent.toLocaleString("id-ID")}</span>
                     </div>
                     <div>
-                      <span className="text-gray-400 dark:text-gray-500 text-[10px] uppercase block">Sisa</span>
-                      <span className={`font-bold text-sm ${remaining < 0 ? 'text-rose-500' : 'text-emerald-500 dark:text-emerald-400'}`}>
+                      <span className="text-[#7A9596] text-[10px] font-bold uppercase block">Sisa</span>
+                      <span className={`font-extrabold text-xs md:text-sm tabular-nums ${remaining < 0 ? 'text-rose-500' : 'text-[#0B6A6D] dark:text-[#55E3A8]'}`}>
                         Rp {remaining.toLocaleString("id-ID")}
                       </span>
                     </div>
@@ -458,13 +449,13 @@ export default function BudgetClientPage({ allCategories, initialMonth, initialY
 
                   {/* Progress Column */}
                   <div className="flex items-center gap-3 min-w-[150px]">
-                    <div className="flex-1 h-2 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden p-0.5">
+                    <div className="flex-1 h-2 bg-[#EAF2F2] dark:bg-[#16292B] rounded-full overflow-hidden">
                       <div 
-                        className={`h-full rounded-full transition-all duration-1000 ${isOver ? 'bg-rose-500' : 'bg-emerald-500'}`}
+                        className={`h-full rounded-full transition-all duration-1000 ${isOver ? 'bg-rose-500' : 'bg-gradient-to-r from-[#0B6A6D] to-[#2BB59D] dark:from-[#169C98] dark:to-[#55E3A8]'}`}
                         style={{ width: `${progress}%` }}
                       />
                     </div>
-                    <span className={`text-xs font-black shrink-0 ${isOver ? 'text-rose-500' : 'text-emerald-500 dark:text-emerald-400'}`}>
+                    <span className={`text-xs font-black shrink-0 tabular-nums ${isOver ? 'text-rose-500' : 'text-[#0B6A6D] dark:text-[#55E3A8]'}`}>
                       {progress.toFixed(0)}%
                     </span>
                   </div>
@@ -473,12 +464,12 @@ export default function BudgetClientPage({ allCategories, initialMonth, initialY
             })}
 
             {budgetPeriod.items.length === 0 && (
-              <div className="py-16 md:py-20 text-center bg-gray-50 dark:bg-gray-900/50 rounded-[2rem] md:rounded-[2.5rem] border border-dashed border-gray-200 dark:border-gray-800">
-                <AlertCircle className="w-10 h-10 md:w-12 md:h-12 text-gray-300 mx-auto mb-4" />
-                <p className="text-xs md:text-sm text-gray-500 font-bold">Belum ada kategori yang dialokasikan.</p>
+              <div className="py-14 text-center bg-[#F7FAFA] dark:bg-[#0D1A1C] rounded-[24px] border border-dashed border-[#CBE2E2] dark:border-[#1F373A]">
+                <AlertCircle className="w-10 h-10 text-[#9BB4B5] mx-auto mb-3" />
+                <p className="text-xs md:text-sm text-[#6B8586] font-bold">Belum ada kategori yang dialokasikan.</p>
                 <button 
                   onClick={() => setIsModalOpen(true)}
-                  className="mt-4 text-emerald-600 font-black text-[10px] md:text-xs uppercase tracking-widest hover:underline"
+                  className="mt-3 text-[#0B6A6D] dark:text-[#55E3A8] font-black text-xs uppercase tracking-wider hover:underline cursor-pointer"
                 >
                   Tambah Kategori Sekarang
                 </button>
@@ -526,7 +517,7 @@ export default function BudgetClientPage({ allCategories, initialMonth, initialY
       {showGenerateModal && mounted && createPortal(
         <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-black/70 backdrop-blur-[12px] animate-in fade-in duration-300" onClick={() => setShowGenerateModal(false)} />
-          <GlassCard className="relative w-full max-w-md bg-white dark:bg-[#1E1E2D] p-8 shadow-2xl animate-in zoom-in-95 duration-300 rounded-[2.5rem] border border-gray-100 dark:border-gray-800 text-left">
+          <GlassCard className="relative w-full max-w-md bg-white dark:bg-[#101E20] p-8 shadow-2xl animate-in zoom-in-95 duration-300 rounded-[2.5rem] border border-[#E4EFEF] dark:border-[#1B3134] text-left">
             <h3 className="text-xl font-black text-gray-900 dark:text-white tracking-tight">Generate Alokasi Otomatis</h3>
             <p className="text-gray-500 text-[10px] font-black uppercase tracking-widest mt-1 mb-6">Nominal akan dibagi rata ke setiap kategori</p>
 
@@ -545,7 +536,7 @@ export default function BudgetClientPage({ allCategories, initialMonth, initialY
               await handleCreatePeriod(false, amount, true);
             }} className="space-y-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Nominal yang Ingin Dialokasikan (Rp)</label>
+                <label className="text-[11px] font-extrabold text-[#5C7677] dark:text-[#86A4A5] uppercase tracking-wider ml-0.5">Nominal yang Ingin Dialokasikan (Rp)</label>
                 <input
                   type="text"
                   required
@@ -553,21 +544,21 @@ export default function BudgetClientPage({ allCategories, initialMonth, initialY
                   value={generateAmount}
                   onChange={(e) => setGenerateAmount(formatRupiah(e.target.value))}
                   placeholder="Contoh: 4.000.000"
-                  className="w-full bg-gray-50 dark:bg-gray-900 rounded-2xl px-5 py-4 text-lg font-black text-emerald-600 border border-gray-200 dark:border-gray-800 focus:outline-none focus:border-emerald-500 transition-all"
+                  className="w-full bg-[#F4F8F8] dark:bg-[#0B1718] rounded-2xl px-4 py-3.5 text-lg font-black text-[#0B6A6D] dark:text-[#55E3A8] border border-[#DCEAEA] dark:border-[#1E3639] focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all tabular-nums"
                 />
               </div>
 
-              <div className="flex gap-3">
+              <div className="flex gap-2.5">
                 <button
                   type="button"
                   onClick={() => setShowGenerateModal(false)}
-                  className="flex-1 py-4 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 font-black text-xs uppercase tracking-widest rounded-2xl hover:bg-gray-200 transition-all"
+                  className="flex-1 py-3.5 bg-white dark:bg-[#142527] border border-[#DCEAEA] dark:border-[#1E3639] text-[#5C7677] dark:text-[#8DA9AA] font-extrabold text-xs uppercase tracking-wider rounded-2xl hover:bg-[#F3F8F8] transition-all cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-4 bg-emerald-600 text-white font-black text-xs uppercase tracking-widest rounded-2xl hover:bg-emerald-500 transition-all shadow-lg shadow-emerald-500/20"
+                  className="flex-[1.5] py-3.5 bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] text-white font-black text-xs uppercase tracking-wider rounded-2xl hover:opacity-95 transition-all shadow-lg shadow-teal-900/20 cursor-pointer"
                 >
                   Generate
                 </button>

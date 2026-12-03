@@ -11,7 +11,7 @@ export default async function ProfilePage() {
   if (!session?.user) redirect("/");
 
   return (
-    <div className="max-w-xl mx-auto py-8">
+    <div className="md:max-w-xl md:mx-auto md:py-8">
       <ProfileContent user={session.user} />
     </div>
   );

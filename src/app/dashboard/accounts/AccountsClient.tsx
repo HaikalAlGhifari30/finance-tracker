@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Plus, Wallet, ArrowRightLeft, CreditCard, Landmark, Smartphone, Banknote, MoreVertical, Pencil, Trash2, X, ChevronRight, Search, ChevronLeft, Calendar, ChevronDown } from "lucide-react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { ACCOUNT_ICONS, ACCOUNT_TYPES, PRESET_ACCOUNTS } from "@/lib/constants";
+import { ACCOUNT_ICONS, ACCOUNT_TYPES, PRESET_ACCOUNTS, getAccountBrand } from "@/lib/constants";
 import { addAccount, updateAccount, deleteAccount, getTransferHistory } from "@/app/actions/accounts";
 import { addTransaction } from "@/app/actions/transactions";
 import { toast } from "sonner";
@@ -245,224 +245,234 @@ export default function AccountsClient({ initialAccounts, initialTransferHistory
   const totalPages = Math.ceil(totalTransfers / transferLimit);
 
   const getIcon = (accName: string, accType: string) => {
-    const key = accName.toUpperCase();
-    const config = ACCOUNT_ICONS[key] || ACCOUNT_ICONS[accType] || ACCOUNT_ICONS.DEFAULT;
-    return config;
+    return getAccountBrand(accName, accType);
   };
 
   return (
     <div className="space-y-6 md:space-y-10 animate-fade-in text-left pb-10">
-      {/* Header Breadcrumb */}
-      <div className="pb-3 border-b border-gray-100 dark:border-gray-800/60">
+      {/* Header Breadcrumb (Desktop) */}
+      <div className="hidden md:block pb-3 border-b border-[#E4EFEF] dark:border-[#1B3134]">
         <div className="text-left">
-          <h1 className="text-2xl md:text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight leading-tight">Rekening & Transfer 💳</h1>
-          <p className="text-xs md:text-sm font-bold text-gray-400 dark:text-gray-500 mt-1">Atur sumber dana dan pantau saldo Anda secara real-time.</p>
+          <h1 className="text-2xl md:text-3xl font-black text-[#0F2324] dark:text-[#EAF3F3] tracking-tight leading-tight">Rekening & Transfer</h1>
+          <p className="text-xs md:text-sm font-medium text-[#6B8586] dark:text-[#86A4A5] mt-1">Atur sumber dana dan pantau saldo Anda secara real-time.</p>
         </div>
       </div>
 
-      {/* Control Panel */}
-      <div className="flex flex-col lg:flex-row justify-between items-center gap-4 pb-4 border-b border-gray-100 dark:border-gray-800/60">
-        <MemberFilter members={members} className="w-full sm:w-auto" />
-        <div className="flex items-center gap-2 md:gap-3 w-full lg:w-auto justify-end">
-            <button 
-              onClick={() => {
-                const defaultSender = currentMember !== "all" ? currentMember : (members[0]?.id || "");
-                setFromMember(defaultSender);
-                setFromAccount("");
-                setToMember("");
-                setToAccount("");
-                setTransferAmount("");
-                setTransferDesc("");
-                setShowTransferModal(true);
-              }}
-              className="flex-1 lg:flex-none flex items-center justify-center gap-2 px-4 md:px-6 py-3 md:py-3.5 bg-white dark:bg-[#1E1E2D] text-emerald-600 dark:text-emerald-400 text-xs md:text-sm font-bold rounded-2xl shadow-sm border border-emerald-100 dark:border-emerald-900/30 hover:bg-emerald-50 dark:hover:bg-emerald-900/10 transition-all whitespace-nowrap active:scale-95"
-            >
-              <ArrowRightLeft className="w-4 h-4 md:w-5 md:h-5" /> <span>Transfer</span>
-            </button>
-            <button 
-              onClick={() => {
-                setEditingAccount(null);
-                setName("");
-                setType("BANK");
-                setAccountNumber("");
-                setMemberId(currentMember !== "all" ? currentMember : members[0]?.id);
-                setShowAddModal(true);
-              }}
-              className="flex-1 lg:flex-none flex items-center justify-center gap-2 px-4 md:px-6 py-3 md:py-3.5 bg-gradient-to-r from-emerald-600 to-teal-500 text-white text-xs md:text-sm font-bold rounded-2xl shadow-lg shadow-emerald-500/20 hover:opacity-90 transition-all whitespace-nowrap active:scale-95"
-            >
-              <Plus className="w-4 h-4 md:w-5 md:h-5" /> <span>Tambah</span>
-            </button>
+      {/* 1. Summary Card FIRST — Clean Smooth Deep Teal with Integrated Quick Actions */}
+      <div className="p-5 md:p-6 rounded-[24px] bg-gradient-to-br from-[#0B6A6D] to-[#128684] dark:from-[#0A4D50] dark:to-[#0E6466] text-white shadow-[0_14px_32px_-14px_rgba(9,91,94,0.38)]">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-white/75 font-bold uppercase tracking-[0.15em] text-[10px] mb-1">Total Seluruh Saldo</p>
+            <h2 className="text-2xl md:text-3xl font-black text-white tracking-tight leading-none tabular-nums">
+              Rp {totalBalance.toLocaleString('id-ID')}
+            </h2>
+          </div>
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/14 backdrop-blur-md rounded-full border border-white/20 shrink-0">
+            <Wallet className="w-3.5 h-3.5 text-[#CCF669]" />
+            <span className="text-white font-extrabold text-[11px]">{filteredAccounts.length} Akun</span>
           </div>
         </div>
 
-      {/* Summary Card */}
-      <GlassCard className="p-6 md:p-8 bg-gradient-to-br from-emerald-600 to-teal-600 border-none relative overflow-hidden group hover:scale-[1.01] transition-all duration-300">
-        <div className="absolute top-0 right-0 p-4 md:p-8 opacity-10 group-hover:scale-110 group-hover:rotate-12 transition-all duration-700">
-          <Wallet className="w-24 md:w-40 h-24 md:h-40 text-white" />
+        <div className="mt-4 pt-3.5 border-t border-white/15 grid grid-cols-2 sm:flex sm:items-center gap-2.5">
+          <button 
+            onClick={() => {
+              const defaultSender = currentMember !== "all" ? currentMember : (members[0]?.id || "");
+              setFromMember(defaultSender);
+              setFromAccount("");
+              setToMember("");
+              setToAccount("");
+              setTransferAmount("");
+              setTransferDesc("");
+              setShowTransferModal(true);
+            }}
+            className="flex items-center justify-center gap-2 px-4 py-2.5 bg-white/14 hover:bg-white/22 text-white text-xs font-extrabold rounded-2xl border border-white/20 backdrop-blur-md transition-all whitespace-nowrap active:scale-95 cursor-pointer sm:min-w-[130px]"
+          >
+            <ArrowRightLeft className="w-3.5 h-3.5 text-[#CCF669]" /> <span>Transfer</span>
+          </button>
+          <button 
+            onClick={() => {
+              setEditingAccount(null);
+              setName("");
+              setType("BANK");
+              setAccountNumber("");
+              setMemberId(currentMember !== "all" ? currentMember : members[0]?.id);
+              setShowAddModal(true);
+            }}
+            className="flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-[#F2FAFA] text-[#0B6A6D] text-xs font-black rounded-2xl shadow-sm transition-all whitespace-nowrap active:scale-95 cursor-pointer sm:min-w-[155px]"
+          >
+            <Plus className="w-4 h-4 stroke-[2.5]" /> <span>Tambah Rekening</span>
+          </button>
         </div>
-        <div className="relative z-10 text-center md:text-left">
-          <p className="text-emerald-50/80 font-black uppercase tracking-[0.2em] text-[9px] md:text-xs mb-1 md:mb-2">Total Seluruh Saldo</p>
-          <h2 className="text-3xl md:text-5xl font-black text-white tracking-tighter">
-            Rp {totalBalance.toLocaleString('id-ID')}
-          </h2>
-          <div className="mt-4 md:mt-6 flex items-center justify-center md:justify-start gap-4">
-            <div className="px-4 py-2 bg-white/10 backdrop-blur-md rounded-xl border border-white/20">
-              <p className="text-[10px] text-emerald-50/70 font-black uppercase tracking-widest">Jumlah Rekening</p>
-              <p className="text-white font-bold text-sm md:text-base">{filteredAccounts.length} Akun</p>
-            </div>
-          </div>
-        </div>
-      </GlassCard>
+      </div>
 
-      {/* Accounts List */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+      {/* 2. Filter Bar BELOW Card (Right above wallet list for easy thumb filtering) */}
+      <div className="flex items-center justify-between gap-2.5">
+        <div className="flex-1 max-w-[240px]">
+          <MemberFilter members={members} className="w-full" />
+        </div>
+        <span className="px-3 py-1.5 rounded-full bg-white dark:bg-[#101E20] border border-[#E4EFEF] dark:border-[#1B3134] text-[10.5px] font-extrabold text-[#5C7677] dark:text-[#86A4A5] shrink-0">
+          {filteredAccounts.length} Dompet
+        </span>
+      </div>
+
+      {/* Accounts List — Slim, Modern Horizontal Wallet Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5 md:gap-3.5">
         {filteredAccounts.map((acc) => {
           const config = getIcon(acc.name, acc.type);
           const Icon = config.icon;
+          const memberObj = currentMember === "all" ? members.find(m => m.id === acc.memberId) : null;
           
           return (
-            <GlassCard key={acc.id} className="p-5 md:p-6 hover:shadow-xl transition-all group relative border-gray-100 dark:border-gray-800/50 hover:translate-y-[-4px]">
-              <div className="flex items-start justify-between mb-4 md:mb-6">
-                <div className={`w-12 h-12 md:w-14 md:h-14 rounded-2xl ${config.bgColor} flex items-center justify-center shadow-inner`}>
-                  <Icon className="w-6 h-6 md:w-7 md:h-7" style={{ color: config.color }} />
+            <div
+              key={acc.id}
+              className="group relative flex items-center gap-3.5 px-3.5 py-3 md:px-4 md:py-3.5 rounded-[20px] bg-white dark:bg-[#101E20] border border-[#E4EFEF] dark:border-[#1B3134] shadow-[0_4px_18px_-10px_rgba(11,106,109,0.1)] hover:border-[#0E787B]/45 dark:hover:border-[#2A5357] hover:shadow-[0_10px_26px_-12px_rgba(11,106,109,0.16)] transition-all"
+            >
+              {/* Bank / E-Wallet Logo Badge */}
+              {config.logo ? (
+                <div className="w-14 h-10 md:w-16 md:h-11 rounded-[13px] bg-white border border-[#E6EFEF] dark:border-[#243E41] px-2 py-1.5 flex items-center justify-center shrink-0 shadow-2xs">
+                  <img
+                    src={config.logo}
+                    alt={acc.name}
+                    className="w-full h-full object-contain"
+                  />
                 </div>
-                <div className="flex items-center gap-1 sm:opacity-0 group-hover:opacity-100 transition-opacity">
-                   <button 
-                     onClick={() => {
-                        setEditingAccount(acc);
-                        setName(acc.name);
-                        setType(acc.type);
-                        setAccountNumber(acc.accountNumber || "");
-                        setShowAddModal(true);
-                     }}
-                     className="p-2 text-gray-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors bg-gray-50 dark:bg-gray-800/50 rounded-xl"
-                   >
-                     <Pencil className="w-3.5 h-3.5 md:w-4 h-4" />
-                   </button>
-                   <button 
-                     onClick={() => handleDelete(acc.id)}
-                     className="p-2 text-gray-400 hover:text-rose-600 transition-colors bg-gray-50 dark:bg-gray-800/50 rounded-xl"
-                   >
-                     <Trash2 className="w-3.5 h-3.5 md:w-4 h-4" />
-                   </button>
+              ) : (
+                <div className={`w-14 h-10 md:w-16 md:h-11 rounded-[13px] ${config.bgColor} dark:bg-[#152B2D] border border-[#E6EFEF]/80 dark:border-[#20383B] flex items-center justify-center shrink-0`}>
+                  <Icon className="w-5 h-5" style={{ color: config.color }} />
                 </div>
+              )}
+
+              {/* Account Identity */}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <h3 className="text-[13.5px] md:text-sm font-extrabold text-[#0F2324] dark:text-[#EAF3F3] truncate leading-tight">
+                    {acc.name}
+                  </h3>
+                  {memberObj && (
+                    <span className={`shrink-0 ${getMemberTagClass(memberObj.name || "", "sm")}`}>
+                      {memberObj.name}
+                    </span>
+                  )}
+                </div>
+                <p className="text-[10.5px] text-[#7A9596] dark:text-[#86A4A5] font-medium truncate mt-0.5">
+                  {acc.type === 'BANK' ? 'Bank' : acc.type === 'EWALLET' ? 'E-Wallet' : 'Tunai'}
+                  {acc.accountNumber ? ` • ${acc.accountNumber}` : ''}
+                </p>
               </div>
 
-              <div>
-                <h3 className="text-lg md:text-xl font-bold text-gray-800 dark:text-gray-100 mb-1 truncate flex items-center justify-between gap-2">
-                  <span className="truncate">{acc.name}</span>
-                  {currentMember === "all" && members.find(m => m.id === acc.memberId) && (() => {
-                    const memberObj = members.find(m => m.id === acc.memberId);
-                    return (
-                      <span className={`shrink-0 ${getMemberTagClass(memberObj?.name || "", "sm")}`}>
-                        {memberObj?.name}
-                      </span>
-                    );
-                  })()}
-                </h3>
-                <p className="text-[11px] md:text-sm text-gray-500 dark:text-gray-400 font-medium mb-3 md:mb-4">
-                  {acc.type === 'BANK' ? 'Rekening Bank' : acc.type === 'EWALLET' ? 'E-Wallet' : 'Tunai'}
-                  {acc.accountNumber && ` • ${acc.accountNumber}`}
-                </p>
-                
-                <div className="h-px bg-gray-50 dark:bg-gray-800/50 mb-3 md:mb-4" />
-                
-                <p className="text-[9px] md:text-[10px] text-gray-400 dark:text-gray-500 font-black uppercase tracking-[0.15em] mb-1">Saldo Saat Ini</p>
-                <p className="text-xl md:text-2xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight">
+              {/* Balance & Slim Inline Actions */}
+              <div className="flex flex-col items-end shrink-0 gap-1">
+                <p className="text-[13.5px] md:text-[14.5px] font-black text-[#0B6A6D] dark:text-[#55E3A8] tracking-tight tabular-nums leading-none">
                   Rp {acc.balance.toLocaleString('id-ID')}
                 </p>
+                <div className="flex items-center gap-1 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+                  <button 
+                    type="button"
+                    onClick={() => {
+                      setEditingAccount(acc);
+                      setName(acc.name);
+                      setType(acc.type);
+                      setAccountNumber(acc.accountNumber || "");
+                      setShowAddModal(true);
+                    }}
+                    aria-label={`Edit ${acc.name}`}
+                    className="p-1 text-[#8DA7A8] hover:text-[#0B6A6D] dark:hover:text-[#55E3A8] hover:bg-[#EBF6F6] dark:hover:bg-[#173032] rounded-lg transition-colors cursor-pointer"
+                  >
+                    <Pencil className="w-3 h-3" />
+                  </button>
+                  <button 
+                    type="button"
+                    onClick={() => handleDelete(acc.id)}
+                    aria-label={`Hapus ${acc.name}`}
+                    className="p-1 text-[#8DA7A8] hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                </div>
               </div>
-            </GlassCard>
+            </div>
           );
         })}
       </div>
       
       {/* Riwayat Transfer Section */}
-      <div className="space-y-4 md:space-y-6 pt-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 md:gap-6">
-          <div className="flex items-center gap-3">
-            <div className="p-2 md:p-2.5 bg-blue-500/10 rounded-xl border border-blue-500/20">
-              <ArrowRightLeft className="w-4 h-4 md:w-5 md:h-5 text-blue-600" />
+      <div className="space-y-4 md:space-y-5 pt-2">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 bg-[#E9F7F5] dark:bg-[#132E30] rounded-xl">
+              <ArrowRightLeft className="w-4 h-4 text-[#0B6A6D] dark:text-[#55E3A8]" />
             </div>
-            <h2 className="text-xl md:text-2xl font-black text-gray-800 dark:text-white tracking-tight">Riwayat Transfer</h2>
+            <h2 className="text-lg md:text-xl font-black text-[#0F2324] dark:text-[#EAF3F3] tracking-tight">Riwayat Transfer</h2>
           </div>
 
-          <div className="flex items-center gap-2 md:gap-3 bg-gray-50/50 dark:bg-gray-900/50 p-1.5 rounded-[20px] md:rounded-[24px] border border-gray-100 dark:border-gray-800 shadow-sm w-full sm:w-auto justify-center">
-            <button onClick={() => changeTransferPeriod(-1)} className="p-1.5 md:p-2 hover:bg-white dark:hover:bg-gray-800 rounded-xl transition-all active:scale-90"><ChevronLeft className="w-3.5 h-3.5 md:w-4 h-4 text-gray-600" /></button>
-            <div className="px-3 md:px-4 min-w-[100px] md:min-w-[140px] text-center flex items-center justify-center gap-2">
-              <span className="font-bold text-[10px] md:text-xs text-gray-900 dark:text-white tracking-tight uppercase whitespace-nowrap">
+          <div className="flex items-center gap-2 bg-white dark:bg-[#101E20] p-1.5 rounded-[20px] border border-[#E4EFEF] dark:border-[#1B3134] shadow-xs w-full sm:w-auto justify-center">
+            <button onClick={() => changeTransferPeriod(-1)} className="p-1.5 hover:bg-[#ECF5F5] dark:hover:bg-[#172C2E] rounded-xl transition-all active:scale-90 cursor-pointer"><ChevronLeft className="w-4 h-4 text-[#0B6A6D] dark:text-[#55E3A8]" /></button>
+            <div className="px-3 min-w-[120px] text-center flex items-center justify-center gap-2">
+              <span className="font-bold text-[11px] md:text-xs text-[#0F2324] dark:text-[#EAF3F3] tracking-tight uppercase whitespace-nowrap">
                 {transferViewMode === "monthly" ? format(transferDate, "MMMM yyyy", { locale: id }) : format(transferDate, "yyyy", { locale: id })}
               </span>
-              <Calendar className="w-3.5 h-3.5 text-gray-400" />
+              <Calendar className="w-3.5 h-3.5 text-[#0E787B] dark:text-[#55E3A8]" />
             </div>
-            <button onClick={() => changeTransferPeriod(1)} className="p-1.5 md:p-2 hover:bg-white dark:hover:bg-gray-800 rounded-xl transition-all active:scale-90"><ChevronRight className="w-3.5 h-3.5 md:w-4 h-4 text-gray-600" /></button>
+            <button onClick={() => changeTransferPeriod(1)} className="p-1.5 hover:bg-[#ECF5F5] dark:hover:bg-[#172C2E] rounded-xl transition-all active:scale-90 cursor-pointer"><ChevronRight className="w-4 h-4 text-[#0B6A6D] dark:text-[#55E3A8]" /></button>
           </div>
         </div>
 
-        <GlassCard className={`p-0 overflow-hidden border-gray-100 dark:border-gray-800 shadow-sm transition-opacity duration-300 ${isLoadingTransfers ? 'opacity-50' : 'opacity-100'}`}>
+        <GlassCard className={`p-0 overflow-hidden border-[#E4EFEF] dark:border-[#1B3134] shadow-sm transition-opacity duration-300 ${isLoadingTransfers ? 'opacity-50' : 'opacity-100'}`}>
           {transferHistory.length === 0 ? (
-            <div className="p-10 md:p-16 text-center">
-              <div className="w-12 md:w-16 h-12 md:h-16 bg-gray-50 dark:bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-4 border border-gray-100 dark:border-gray-700">
-                <ArrowRightLeft className="w-6 md:w-8 h-6 md:h-8 text-gray-300" />
+            <div className="p-10 md:p-14 text-center">
+              <div className="w-12 h-12 bg-[#EEF6F6] dark:bg-[#142729] rounded-full flex items-center justify-center mx-auto mb-3">
+                <ArrowRightLeft className="w-5 h-5 text-[#7A9596]" />
               </div>
-              <p className="text-[11px] md:text-sm font-bold text-gray-400">Belum ada aktivitas transfer di periode ini</p>
+              <p className="text-xs md:text-sm font-bold text-[#7A9596]">Belum ada aktivitas transfer di periode ini</p>
             </div>
           ) : (
             <>
-              <div className="divide-y divide-gray-50 dark:divide-gray-800">
+              <div className="divide-y divide-[#EEF5F5] dark:divide-[#1B3134]">
                 {transferHistory.map((transfer) => (
-                  <div key={transfer.id} className="p-4 md:p-6 flex flex-col sm:flex-row sm:items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors group gap-4">
-                    <div className="flex flex-wrap items-center gap-4 md:gap-8 flex-1">
-                      <div className="flex flex-col min-w-[100px]">
-                        <span className="text-[9px] md:text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-1 md:mb-2">Aktivitas</span>
-                        <div className="flex items-center gap-2 md:gap-3">
-                          <span className="px-2 md:px-3 py-1 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 text-[9px] md:text-[10px] font-black uppercase tracking-widest rounded-lg border border-blue-100/50 dark:border-blue-800/50 whitespace-nowrap">
-                            Transfer
-                          </span>
-                          <span className="text-[10px] md:text-xs font-bold text-gray-400 whitespace-nowrap">
-                            {(() => {
-                              // Split date string to extract parts directly to avoid Date constructor timezone shifts
-                              if (typeof transfer.date === 'string') {
-                                const parts = transfer.date.split('T')[0].split('-');
-                                if (parts.length === 3) {
-                                  // parts = [YYYY, MM, DD]
-                                  const localDateObj = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
-                                  return format(localDateObj, "dd MMM yyyy", { locale: id });
-                                }
+                  <div key={transfer.id} className="p-4 md:px-6 md:py-4 flex flex-col sm:flex-row sm:items-center justify-between hover:bg-[#F6FAFA] dark:hover:bg-[#142527] transition-colors group gap-3">
+                    <div className="flex flex-wrap items-center gap-3 md:gap-6 flex-1">
+                      <div className="flex items-center gap-2.5 min-w-[140px]">
+                        <span className="px-2.5 py-1 bg-[#E9F7F5] dark:bg-[#143032] text-[#0B6A6D] dark:text-[#55E3A8] text-[9.5px] font-black uppercase tracking-wider rounded-lg whitespace-nowrap">
+                          Transfer
+                        </span>
+                        <span className="text-[11px] font-bold text-[#7A9596] whitespace-nowrap">
+                          {(() => {
+                            if (typeof transfer.date === 'string') {
+                              const parts = transfer.date.split('T')[0].split('-');
+                              if (parts.length === 3) {
+                                const localDateObj = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+                                return format(localDateObj, "dd MMM yyyy", { locale: id });
                               }
-                              return format(new Date(transfer.date), "dd MMM yyyy", { locale: id });
-                            })()}
-                          </span>
-                        </div>
+                            }
+                            return format(new Date(transfer.date), "dd MMM yyyy", { locale: id });
+                          })()}
+                        </span>
                       </div>
 
-                      <div className="flex flex-col flex-1">
-                        <span className="text-[9px] md:text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-1 md:mb-2">Perpindahan Dana</span>
-                        <div className="flex items-center gap-2 md:gap-3">
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-[11px] md:text-sm font-black text-gray-700 dark:text-gray-200 truncate max-w-[120px] md:max-w-none">{transfer.fromAccountName}</span>
-                            {transfer.fromMemberName && (
-                              <span className={`shrink-0 ${getMemberTagClass(transfer.fromMemberName, "sm")}`}>
-                                {transfer.fromMemberName}
-                              </span>
-                            )}
-                          </div>
-                          <ChevronRight className="w-3.5 h-3.5 md:w-4 h-4 text-gray-300 shrink-0" />
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-[11px] md:text-sm font-black text-gray-700 dark:text-gray-200 truncate max-w-[120px] md:max-w-none">{transfer.toAccountName}</span>
-                            {transfer.toMemberName && (
-                              <span className={`shrink-0 ${getMemberTagClass(transfer.toMemberName, "sm")}`}>
-                                {transfer.toMemberName}
-                              </span>
-                            )}
-                          </div>
+                      <div className="flex items-center gap-2 flex-1 min-w-0">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="text-xs md:text-sm font-extrabold text-[#0F2324] dark:text-[#EAF3F3] truncate max-w-[115px] md:max-w-none">{transfer.fromAccountName}</span>
+                          {transfer.fromMemberName && (
+                            <span className={`shrink-0 ${getMemberTagClass(transfer.fromMemberName, "sm")}`}>
+                              {transfer.fromMemberName}
+                            </span>
+                          )}
+                        </div>
+                        <ChevronRight className="w-3.5 h-3.5 text-[#8DA7A8] shrink-0" />
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="text-xs md:text-sm font-extrabold text-[#0F2324] dark:text-[#EAF3F3] truncate max-w-[115px] md:max-w-none">{transfer.toAccountName}</span>
+                          {transfer.toMemberName && (
+                            <span className={`shrink-0 ${getMemberTagClass(transfer.toMemberName, "sm")}`}>
+                              {transfer.toMemberName}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
 
-                    <div className="sm:text-right border-t sm:border-t-0 pt-3 sm:pt-0 border-gray-50 dark:border-gray-800 flex sm:flex-col items-center sm:items-end justify-between sm:justify-start">
-                      <span className="text-[9px] md:text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-1">Nominal</span>
-                      <span className="text-base md:text-lg font-black text-blue-600 dark:text-blue-400 tracking-tight">
+                    <div className="sm:text-right border-t sm:border-t-0 pt-2.5 sm:pt-0 border-[#EEF5F5] dark:border-[#1B3134] flex sm:flex-col items-center sm:items-end justify-between sm:justify-start">
+                      <span className="text-[10px] font-bold text-[#7A9596] uppercase tracking-wider sm:hidden">Nominal</span>
+                      <span className="text-sm md:text-base font-black text-[#0B6A6D] dark:text-[#55E3A8] tracking-tight tabular-nums">
                         Rp {Number(transfer.amount).toLocaleString('id-ID')}
                       </span>
                     </div>
@@ -471,18 +481,18 @@ export default function AccountsClient({ initialAccounts, initialTransferHistory
               </div>
 
               {/* Pagination UI */}
-              <div className="px-4 md:px-6 py-4 bg-gray-50/50 dark:bg-gray-800/30 border-t border-gray-100 dark:border-gray-800 flex flex-col md:flex-row items-center justify-between gap-4">
-                <p className="text-[9px] md:text-[10px] font-black text-gray-400 uppercase tracking-widest text-center md:text-left order-2 md:order-1">
+              <div className="px-4 md:px-6 py-4 bg-[#F7FAFA] dark:bg-[#0D1A1C] border-t border-[#E4EFEF] dark:border-[#1B3134] flex flex-col md:flex-row items-center justify-between gap-4">
+                <p className="text-[10px] font-extrabold text-[#7A9596] uppercase tracking-widest text-center md:text-left order-2 md:order-1">
                   Menampilkan {Math.min((transferPage - 1) * transferLimit + 1, totalTransfers)}–{Math.min(transferPage * transferLimit, totalTransfers)} dari {totalTransfers}
                 </p>
                 
                 <div className="flex flex-wrap items-center justify-center gap-3 md:gap-4 order-1 md:order-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-[9px] md:text-[10px] font-black text-gray-400 uppercase tracking-widest">Per Halaman:</span>
+                    <span className="text-[10px] font-extrabold text-[#7A9596] uppercase tracking-widest">Per Halaman:</span>
                     <select 
                       value={transferLimit}
                       onChange={(e) => { setTransferLimit(Number(e.target.value)); setTransferPage(1); }}
-                      className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg text-[9px] md:text-[10px] font-bold px-2 py-1 outline-none"
+                      className="bg-white dark:bg-[#101E20] border border-[#DCEAEA] dark:border-[#1E3639] rounded-lg text-[10px] font-bold px-2 py-1 text-[#0F2324] dark:text-[#EAF3F3] outline-none"
                     >
                       <option value={10}>10</option>
                       <option value={25}>25</option>
@@ -494,9 +504,9 @@ export default function AccountsClient({ initialAccounts, initialTransferHistory
                     <button 
                       disabled={transferPage <= 1 || isLoadingTransfers}
                       onClick={() => setTransferPage(p => p - 1)}
-                      className="p-2 rounded-xl border border-gray-100 dark:border-gray-800 hover:bg-white dark:hover:bg-gray-700 transition-all disabled:opacity-30"
+                      className="p-2 rounded-xl border border-[#DCEAEA] dark:border-[#1E3639] bg-white dark:bg-[#101E20] hover:bg-[#ECF5F5] dark:hover:bg-[#172C2E] transition-all disabled:opacity-30 cursor-pointer"
                     >
-                      <ChevronLeft className="w-3.5 h-3.5 md:w-4 h-4 text-gray-600 dark:text-gray-400" />
+                      <ChevronLeft className="w-3.5 h-3.5 text-[#0B6A6D] dark:text-[#55E3A8]" />
                     </button>
                     
                     <div className="hidden sm:flex items-center gap-1">
@@ -504,23 +514,23 @@ export default function AccountsClient({ initialAccounts, initialTransferHistory
                         <button
                           key={i + 1}
                           onClick={() => setTransferPage(i + 1)}
-                          className={`w-7 h-7 md:w-8 md:h-8 rounded-xl text-[9px] md:text-[10px] font-black transition-all ${transferPage === i + 1 ? 'bg-slate-800 text-white shadow-lg' : 'text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'}`}
+                          className={`w-7 h-7 md:w-8 md:h-8 rounded-xl text-[10px] font-black transition-all cursor-pointer ${transferPage === i + 1 ? 'bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] text-white shadow-sm' : 'text-[#6B8586] hover:bg-[#ECF5F5] dark:hover:bg-[#172C2E]'}`}
                         >
                           {i + 1}
                         </button>
                       ))}
                     </div>
 
-                    <div className="sm:hidden px-3 py-1 bg-white dark:bg-gray-900 rounded-lg border border-gray-100 dark:border-gray-800 text-[10px] font-black">
+                    <div className="sm:hidden px-3 py-1 bg-white dark:bg-[#101E20] rounded-lg border border-[#E4EFEF] dark:border-[#1B3134] text-[10px] font-black text-[#0F2324] dark:text-[#EAF3F3]">
                        {transferPage} / {totalPages}
                     </div>
   
                     <button 
                       disabled={transferPage >= totalPages || isLoadingTransfers}
                       onClick={() => setTransferPage(p => p + 1)}
-                      className="p-2 rounded-xl border border-gray-100 dark:border-gray-800 hover:bg-white dark:hover:bg-gray-700 transition-all disabled:opacity-30"
+                      className="p-2 rounded-xl border border-[#DCEAEA] dark:border-[#1E3639] bg-white dark:bg-[#101E20] hover:bg-[#ECF5F5] dark:hover:bg-[#172C2E] transition-all disabled:opacity-30 cursor-pointer"
                     >
-                      <ChevronRight className="w-3.5 h-3.5 md:w-4 h-4 text-gray-600 dark:text-gray-400" />
+                      <ChevronRight className="w-3.5 h-3.5 text-[#0B6A6D] dark:text-[#55E3A8]" />
                     </button>
                   </div>
                 </div>
@@ -531,257 +541,342 @@ export default function AccountsClient({ initialAccounts, initialTransferHistory
       </div>
 
 
-      {/* Add/Edit Account Modal */}
+      {/* Add/Edit Account Modal — Deep Teal Geometric Concept */}
       {showAddModal && typeof document !== "undefined" && createPortal(
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/70 backdrop-blur-[8px] animate-in fade-in duration-500" onClick={() => setShowAddModal(false)} />
-          <GlassCard className="w-full max-w-md relative z-10 animate-in zoom-in-95 duration-200 overflow-hidden border-none shadow-2xl flex flex-col max-h-[90vh]">
-            <div className="p-6 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
-              <h2 className="text-xl font-bold text-gray-800 dark:text-white">
-                {editingAccount ? "Edit Rekening" : "Tambah Rekening Baru"}
-              </h2>
-              <button onClick={() => setShowAddModal(false)} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors">
-                <X className="w-5 h-5 text-gray-400" />
-              </button>
-            </div>
-            
-            <form noValidate onSubmit={handleAddAccount} className="p-6 space-y-5 overflow-y-auto custom-scrollbar">
-              {!editingAccount && (
-                <div className="space-y-2">
-                  <label className="text-sm font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest px-1">Pilih Anggota</label>
-                  <div className="relative">
-                    <select
-                      value={memberId}
-                      onChange={(e) => setMemberId(e.target.value)}
-                      required
-                      className="w-full px-5 py-4 pr-12 bg-gray-50 dark:bg-[#13111C] border border-gray-100 dark:border-gray-800 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-bold text-gray-800 dark:text-white appearance-none cursor-pointer"
+        (() => {
+          const previewBrand = getAccountBrand(name, type);
+          const PreviewIcon = previewBrand.icon;
+          const matchingPresets = PRESET_ACCOUNTS.filter(p => p.type === type);
+
+          return (
+            <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
+              <div className="fixed inset-0 bg-[#051819]/65 backdrop-blur-md animate-in fade-in duration-300" onClick={() => setShowAddModal(false)} />
+              <div className="w-full max-w-md relative z-10 animate-in zoom-in-95 duration-200 overflow-hidden rounded-[28px] bg-white dark:bg-[#101E20] border border-[#E4EFEF] dark:border-[#1B3134] shadow-2xl flex flex-col max-h-[88dvh]">
+                {/* Calm Smooth Deep Teal Modal Header */}
+                <div className="bg-gradient-to-br from-[#0B6A6D] to-[#128684] dark:from-[#0A4D50] dark:to-[#0E6466] px-5 py-4 text-white relative overflow-hidden shrink-0">
+                  <div className="relative z-10 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {previewBrand.logo ? (
+                        <div className="w-11 h-8 rounded-xl bg-white px-1.5 py-1 flex items-center justify-center shrink-0 shadow-sm">
+                          <img src={previewBrand.logo} alt={name || type} className="w-full h-full object-contain" />
+                        </div>
+                      ) : (
+                        <div className="w-9 h-9 rounded-xl bg-white/15 border border-white/25 backdrop-blur-md flex items-center justify-center shrink-0">
+                          <PreviewIcon className="w-4 h-4 text-[#CCF669]" />
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <h2 className="text-base font-black text-white leading-tight truncate">
+                          {editingAccount ? "Edit Rekening" : "Tambah Rekening"}
+                        </h2>
+                        <p className="text-[11px] font-medium text-white/75 truncate">
+                          {editingAccount ? "Perbarui detail dompet atau rekening" : "Tambahkan bank, e-wallet, atau kas"}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowAddModal(false)}
+                      aria-label="Tutup modal"
+                      className="w-8 h-8 rounded-full bg-white/15 border border-white/25 hover:bg-white/25 flex items-center justify-center text-white transition-colors shrink-0 cursor-pointer"
                     >
-                      <option value="" disabled className="bg-white dark:bg-[#1E1E2D] text-gray-400">Pilih Anggota Pemilik Rekening</option>
-                      {members.map(m => (
-                        <option key={m.id} value={m.id} className="bg-white dark:bg-[#1E1E2D] text-gray-900 dark:text-white font-bold">{m.name}</option>
-                      ))}
-                    </select>
-                    <ChevronDown className="w-5 h-5 text-gray-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <X className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
-              )}
-              
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest px-1">Tipe Rekening</label>
-                <div className="grid grid-cols-3 gap-2">
-                  {ACCOUNT_TYPES.map((t) => (
+                
+                <form noValidate onSubmit={handleAddAccount} className="p-5 space-y-4 overflow-y-auto custom-scrollbar">
+                  {!editingAccount && (
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-extrabold text-[#5C7677] dark:text-[#86A4A5] uppercase tracking-wider px-0.5">
+                        Anggota Pemilik
+                      </label>
+                      <div className="relative">
+                        <select
+                          value={memberId}
+                          onChange={(e) => setMemberId(e.target.value)}
+                          required
+                          className="w-full px-4 py-3 pr-10 bg-[#F4F8F8] dark:bg-[#0B1718] border border-[#DCEAEA] dark:border-[#1E3639] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#0B6A6D]/20 focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all text-sm font-bold text-[#0F2324] dark:text-[#EAF3F3] appearance-none cursor-pointer"
+                        >
+                          <option value="" disabled className="bg-white dark:bg-[#101E20] text-gray-400">Pilih Anggota Pemilik Rekening</option>
+                          {members.map(m => (
+                            <option key={m.id} value={m.id} className="bg-white dark:bg-[#101E20] text-[#0F2324] dark:text-[#EAF3F3] font-bold">{m.name}</option>
+                          ))}
+                        </select>
+                        <ChevronDown className="w-4 h-4 text-[#7A9596] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      </div>
+                    </div>
+                  )}
+                  
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-extrabold text-[#5C7677] dark:text-[#86A4A5] uppercase tracking-wider px-0.5">
+                      Tipe Rekening
+                    </label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {ACCOUNT_TYPES.map((t) => {
+                        const isSelected = type === t.value;
+                        return (
+                          <button
+                            key={t.value}
+                            type="button"
+                            onClick={() => {
+                              setType(t.value);
+                              if (!editingAccount) setName("");
+                            }}
+                            className={`flex flex-col items-center gap-1.5 py-2.5 px-2 rounded-2xl border-2 transition-all cursor-pointer active:scale-95 ${
+                              isSelected
+                                ? "border-[#0B6A6D] dark:border-[#55E3A8] bg-[#EBF6F6] dark:bg-[#153134] text-[#0B6A6D] dark:text-[#55E3A8] shadow-xs"
+                                : "border-[#E4EFEF] dark:border-[#1B3134] bg-[#F7FAFA] dark:bg-[#0D1A1C] text-[#6B8586] dark:text-[#7E9B9C] hover:border-[#C5DFDF] dark:hover:border-[#26464A]"
+                            }`}
+                          >
+                            <t.icon className="w-4 h-4" />
+                            <span className="text-[10px] font-black uppercase tracking-wider">{t.label.split(' ')[0]}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-extrabold text-[#5C7677] dark:text-[#86A4A5] uppercase tracking-wider px-0.5">
+                      {type === 'BANK' ? 'Nama Rekening' : type === 'EWALLET' ? 'Nama E-Wallet' : 'Nama Kas'}
+                    </label>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        list="preset-accounts"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder={type === 'BANK' ? "Contoh: BCA, Mandiri, BNI..." : type === 'EWALLET' ? "Contoh: DANA, ShopeePay, GoPay..." : "Contoh: Dompet Tunai, Kas..."}
+                        required
+                        className="w-full px-4 py-3 bg-[#F4F8F8] dark:bg-[#0B1718] border border-[#DCEAEA] dark:border-[#1E3639] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#0B6A6D]/20 focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all text-sm font-bold text-[#0F2324] dark:text-[#EAF3F3]"
+                      />
+                      <datalist id="preset-accounts">
+                        {matchingPresets.map(p => <option key={p.name} value={p.name} />)}
+                      </datalist>
+                    </div>
+
+                    {/* Quick Preset Chips (with real bank logos!) */}
+                    {matchingPresets.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {matchingPresets.map((preset) => {
+                          const pBrand = getAccountBrand(preset.name, preset.type);
+                          const isActive = name.trim().toLowerCase() === preset.name.toLowerCase();
+                          return (
+                            <button
+                              key={preset.name}
+                              type="button"
+                              onClick={() => setName(preset.name)}
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all active:scale-95 cursor-pointer ${
+                                isActive
+                                  ? "border-[#0B6A6D] dark:border-[#55E3A8] bg-[#EBF6F6] dark:bg-[#153134] text-[#0B6A6D] dark:text-[#55E3A8]"
+                                  : "border-[#E4EFEF] dark:border-[#1B3134] bg-white dark:bg-[#142527] text-[#4F6B6C] dark:text-[#98B4B5] hover:border-[#0E787B]/40"
+                              }`}
+                            >
+                              {pBrand.logo && (
+                                <img src={pBrand.logo} alt={preset.name} className="h-3 w-auto object-contain" />
+                              )}
+                              <span>{preset.name}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  {type !== 'CASH' && (
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-extrabold text-[#5C7677] dark:text-[#86A4A5] uppercase tracking-wider px-0.5">
+                        {type === 'BANK' ? 'Nomor Rekening' : 'Nomor / ID E-Wallet'} <span className="font-semibold opacity-70">(Opsional)</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={accountNumber}
+                        onChange={(e) => setAccountNumber(e.target.value)}
+                        placeholder={type === 'BANK' ? "Masukkan nomor rekening..." : "Masukkan nomor HP atau ID..."}
+                        className="w-full px-4 py-3 bg-[#F4F8F8] dark:bg-[#0B1718] border border-[#DCEAEA] dark:border-[#1E3639] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#0B6A6D]/20 focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all text-sm font-bold text-[#0F2324] dark:text-[#EAF3F3]"
+                      />
+                    </div>
+                  )}
+
+                  <div className="flex items-center gap-2.5 pt-2">
                     <button
-                      key={t.value}
                       type="button"
-                      onClick={() => {
-                        setType(t.value);
-                        setName(""); // Reset name when type changes
-                      }}
-                      className={`flex flex-col items-center gap-2 p-3 rounded-2xl border-2 transition-all ${
-                        type === t.value 
-                          ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400" 
-                          : "border-gray-100 dark:border-gray-800 text-gray-400 hover:border-gray-200"
-                      }`}
+                      onClick={() => setShowAddModal(false)}
+                      className="flex-1 py-3.5 rounded-2xl border border-[#DCEAEA] dark:border-[#1E3639] bg-white dark:bg-[#142527] text-[#5C7677] dark:text-[#8DA9AA] font-extrabold text-xs uppercase tracking-wider hover:bg-[#F3F8F8] dark:hover:bg-[#1A2F31] transition-colors cursor-pointer"
                     >
-                      <t.icon className="w-5 h-5" />
-                      <span className="text-[10px] font-black uppercase tracking-wider">{t.label.split(' ')[0]}</span>
+                      Batal
                     </button>
-                  ))}
-                </div>
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="flex-[1.7] py-3.5 bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] text-white font-black text-xs uppercase tracking-widest rounded-2xl shadow-lg shadow-teal-900/25 hover:opacity-95 active:scale-[0.99] transition-all disabled:opacity-50 cursor-pointer"
+                    >
+                      {isSubmitting ? "Menyimpan..." : (editingAccount ? "Perbarui Rekening" : "Simpan Rekening")}
+                    </button>
+                  </div>
+                </form>
               </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest px-1">
-                  {type === 'BANK' ? 'Nama Rekening' : type === 'EWALLET' ? 'Nama E-Wallet' : 'Nama Kas'}
-                </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    list="preset-accounts"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder={type === 'BANK' ? "Contoh: BCA, Mandiri..." : type === 'EWALLET' ? "Contoh: DANA, OVO, GoPay..." : "Contoh: Dompet Utama, Kas Toko..."}
-                    required
-                    className="w-full px-5 py-4 bg-gray-50 dark:bg-[#13111C] border border-gray-100 dark:border-gray-800 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-bold text-gray-800 dark:text-white"
-                  />
-                  <datalist id="preset-accounts">
-                    {PRESET_ACCOUNTS
-                      .filter(p => p.type === type)
-                      .map(p => <option key={p.name} value={p.name} />)
-                    }
-                  </datalist>
-                </div>
-              </div>
-
-              {type !== 'CASH' && (
-                <div className="space-y-2">
-                  <label className="text-sm font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest px-1">
-                    {type === 'BANK' ? 'Nomor Rekening' : 'Nomor / ID E-Wallet'} (Opsional)
-                  </label>
-                  <input
-                    type="text"
-                    value={accountNumber}
-                    onChange={(e) => setAccountNumber(e.target.value)}
-                    placeholder={type === 'BANK' ? "Masukkan nomor rekening..." : "Masukkan nomor HP atau ID..."}
-                    className="w-full px-5 py-4 bg-gray-50 dark:bg-[#13111C] border border-gray-100 dark:border-gray-800 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-bold text-gray-800 dark:text-white"
-                  />
-                </div>
-              )}
-
-              <div className="pt-4">
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="w-full py-4 bg-gradient-to-r from-emerald-600 to-teal-500 text-white font-black uppercase tracking-widest rounded-2xl shadow-lg shadow-emerald-500/20 hover:opacity-90 transition-all disabled:opacity-50"
-                >
-                  {isSubmitting ? "Menyimpan..." : (editingAccount ? "Perbarui Rekening" : "Simpan Rekening")}
-                </button>
-              </div>
-            </form>
-          </GlassCard>
-        </div>, document.body
+            </div>
+          );
+        })(), document.body
       )}
 
-      {/* Transfer Modal */}
+      {/* Transfer Modal — Calm Smooth Deep Teal */}
       {showTransferModal && typeof document !== "undefined" && createPortal(
         <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/70 backdrop-blur-[8px] animate-in fade-in duration-500" onClick={() => setShowTransferModal(false)} />
-          <GlassCard className="w-full max-w-md relative z-10 animate-in zoom-in-95 duration-200 overflow-hidden border-none shadow-2xl flex flex-col max-h-[90vh]">
-            <div className="p-6 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
-              <h2 className="text-xl font-bold text-gray-800 dark:text-white">Transfer Saldo</h2>
-              <button onClick={() => setShowTransferModal(false)} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors">
-                <X className="w-5 h-5 text-gray-400" />
+          <div className="fixed inset-0 bg-[#051819]/65 backdrop-blur-md animate-in fade-in duration-300" onClick={() => setShowTransferModal(false)} />
+          <div className="w-full max-w-md relative z-10 animate-in zoom-in-95 duration-200 overflow-hidden rounded-[28px] bg-white dark:bg-[#101E20] border border-[#E4EFEF] dark:border-[#1B3134] shadow-2xl flex flex-col max-h-[88dvh]">
+            <div className="bg-gradient-to-br from-[#0B6A6D] to-[#128684] dark:from-[#0A4D50] dark:to-[#0E6466] px-5 py-4 text-white flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center">
+                  <ArrowRightLeft className="w-4 h-4 text-[#CCF669]" />
+                </div>
+                <div>
+                  <h2 className="text-base font-black text-white leading-tight">Transfer Saldo</h2>
+                  <p className="text-[11px] font-medium text-white/75">Pindahkan dana antar rekening</p>
+                </div>
+              </div>
+              <button type="button" onClick={() => setShowTransferModal(false)} className="w-8 h-8 rounded-full bg-white/15 border border-white/25 hover:bg-white/25 flex items-center justify-center text-white transition-colors cursor-pointer">
+                <X className="w-4 h-4" />
               </button>
             </div>
             
-            <form noValidate onSubmit={handleTransfer} className="p-6 space-y-5 overflow-y-auto custom-scrollbar">
-              <div className="space-y-4">
-                <h3 className="text-sm font-black text-gray-800 dark:text-gray-200 uppercase tracking-widest border-b border-gray-100 dark:border-gray-800 pb-2">Dari Rekening</h3>
+            <form noValidate onSubmit={handleTransfer} className="p-5 space-y-4 overflow-y-auto custom-scrollbar">
+              <div className="space-y-3 p-3.5 rounded-2xl bg-[#F6FAFA] dark:bg-[#0D1A1C] border border-[#E4EFEF] dark:border-[#1B3134]">
+                <h3 className="text-[11px] font-black text-[#0B6A6D] dark:text-[#55E3A8] uppercase tracking-widest">Dari Rekening</h3>
                 
-                <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest px-1">Anggota Pengirim</label>
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-extrabold text-[#5C7677] dark:text-[#86A4A5] uppercase tracking-wider px-0.5">Anggota Pengirim</label>
                   <div className="relative">
                     <select
                       value={fromMember}
                       onChange={(e) => {
                         setFromMember(e.target.value);
-                        setFromAccount(""); // Reset account when member changes
+                        setFromAccount("");
                       }}
                       required
-                      className="w-full px-5 py-4 pr-12 bg-gray-50 dark:bg-[#13111C] border border-gray-100 dark:border-gray-800 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-bold text-gray-800 dark:text-white appearance-none cursor-pointer"
+                      className="w-full px-4 py-3 pr-10 bg-white dark:bg-[#101E20] border border-[#DCEAEA] dark:border-[#1E3639] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#0B6A6D]/20 focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all text-sm font-bold text-[#0F2324] dark:text-[#EAF3F3] appearance-none cursor-pointer"
                     >
-                      <option value="" disabled className="bg-white dark:bg-[#1E1E2D] text-gray-400">Pilih Anggota Pengirim</option>
-                      {members.map(m => <option key={m.id} value={m.id} className="bg-white dark:bg-[#1E1E2D] text-gray-900 dark:text-white font-bold">{m.name}</option>)}
+                      <option value="" disabled className="bg-white dark:bg-[#101E20] text-gray-400">Pilih Anggota Pengirim</option>
+                      {members.map(m => <option key={m.id} value={m.id} className="bg-white dark:bg-[#101E20] text-[#0F2324] dark:text-[#EAF3F3] font-bold">{m.name}</option>)}
                     </select>
-                    <ChevronDown className="w-5 h-5 text-gray-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <ChevronDown className="w-4 h-4 text-[#7A9596] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest px-1">Sumber Dana</label>
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-extrabold text-[#5C7677] dark:text-[#86A4A5] uppercase tracking-wider px-0.5">Sumber Dana</label>
                   <div className="relative">
                     <select
                       value={fromAccount}
                       onChange={(e) => setFromAccount(e.target.value)}
                       required
                       disabled={!fromMember}
-                      className="w-full px-5 py-4 pr-12 bg-gray-50 dark:bg-[#13111C] border border-gray-100 dark:border-gray-800 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-bold text-gray-800 dark:text-white appearance-none disabled:opacity-50 cursor-pointer"
+                      className="w-full px-4 py-3 pr-10 bg-white dark:bg-[#101E20] border border-[#DCEAEA] dark:border-[#1E3639] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#0B6A6D]/20 focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all text-sm font-bold text-[#0F2324] dark:text-[#EAF3F3] appearance-none disabled:opacity-50 cursor-pointer"
                     >
-                      <option value="" className="bg-white dark:bg-[#1E1E2D] text-gray-400">Pilih Sumber Dana</option>
+                      <option value="" className="bg-white dark:bg-[#101E20] text-gray-400">Pilih Sumber Dana</option>
                       {accounts.filter(a => a.memberId === fromMember).map(a => (
-                        <option key={a.id} value={a.id} className="bg-white dark:bg-[#1E1E2D] text-gray-900 dark:text-white font-bold">{a.name} - Rp {a.balance.toLocaleString('id-ID')}</option>
+                        <option key={a.id} value={a.id} className="bg-white dark:bg-[#101E20] text-[#0F2324] dark:text-[#EAF3F3] font-bold">{a.name} - Rp {a.balance.toLocaleString('id-ID')}</option>
                       ))}
                     </select>
-                    <ChevronDown className="w-5 h-5 text-gray-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <ChevronDown className="w-4 h-4 text-[#7A9596] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   </div>
                 </div>
               </div>
 
-              <div className="flex justify-center -my-2 relative z-10">
-                 <div className="w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-lg border-4 border-white dark:border-[#1E1E2D]">
-                    <ChevronRight className="w-6 h-6 rotate-90" />
+              <div className="flex justify-center -my-3 relative z-10">
+                 <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#0B6A6D] to-[#158F8C] text-white flex items-center justify-center shadow-md border-4 border-white dark:border-[#101E20]">
+                    <ChevronRight className="w-4 h-4 rotate-90" />
                  </div>
               </div>
 
-              <div className="space-y-4">
-                <h3 className="text-sm font-black text-gray-800 dark:text-gray-200 uppercase tracking-widest border-b border-gray-100 dark:border-gray-800 pb-2">Ke Rekening</h3>
+              <div className="space-y-3 p-3.5 rounded-2xl bg-[#F6FAFA] dark:bg-[#0D1A1C] border border-[#E4EFEF] dark:border-[#1B3134]">
+                <h3 className="text-[11px] font-black text-[#0B6A6D] dark:text-[#55E3A8] uppercase tracking-widest">Ke Rekening</h3>
 
-                <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest px-1">Pilih Anggota</label>
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-extrabold text-[#5C7677] dark:text-[#86A4A5] uppercase tracking-wider px-0.5">Anggota Penerima</label>
                   <div className="relative">
                     <select
                       value={toMember}
                       onChange={(e) => {
                         setToMember(e.target.value);
-                        setToAccount(""); // Reset account when member changes
+                        setToAccount("");
                       }}
                       required
-                      className="w-full px-5 py-4 pr-12 bg-gray-50 dark:bg-[#13111C] border border-gray-100 dark:border-gray-800 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-bold text-gray-800 dark:text-white appearance-none cursor-pointer"
+                      className="w-full px-4 py-3 pr-10 bg-white dark:bg-[#101E20] border border-[#DCEAEA] dark:border-[#1E3639] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#0B6A6D]/20 focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all text-sm font-bold text-[#0F2324] dark:text-[#EAF3F3] appearance-none cursor-pointer"
                     >
-                      <option value="" disabled className="bg-white dark:bg-[#1E1E2D] text-gray-400">Pilih Anggota Penerima</option>
-                      {members.map(m => <option key={m.id} value={m.id} className="bg-white dark:bg-[#1E1E2D] text-gray-900 dark:text-white font-bold">{m.name}</option>)}
+                      <option value="" disabled className="bg-white dark:bg-[#101E20] text-gray-400">Pilih Anggota Penerima</option>
+                      {members.map(m => <option key={m.id} value={m.id} className="bg-white dark:bg-[#101E20] text-[#0F2324] dark:text-[#EAF3F3] font-bold">{m.name}</option>)}
                     </select>
-                    <ChevronDown className="w-5 h-5 text-gray-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <ChevronDown className="w-4 h-4 text-[#7A9596] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest px-1">Rekening Tujuan</label>
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-extrabold text-[#5C7677] dark:text-[#86A4A5] uppercase tracking-wider px-0.5">Rekening Tujuan</label>
                   <div className="relative">
                     <select
                       value={toAccount}
                       onChange={(e) => setToAccount(e.target.value)}
                       required
                       disabled={!toMember}
-                      className="w-full px-5 py-4 pr-12 bg-gray-50 dark:bg-[#13111C] border border-gray-100 dark:border-gray-800 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-bold text-gray-800 dark:text-white appearance-none disabled:opacity-50 cursor-pointer"
+                      className="w-full px-4 py-3 pr-10 bg-white dark:bg-[#101E20] border border-[#DCEAEA] dark:border-[#1E3639] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#0B6A6D]/20 focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all text-sm font-bold text-[#0F2324] dark:text-[#EAF3F3] appearance-none disabled:opacity-50 cursor-pointer"
                     >
-                      <option value="" className="bg-white dark:bg-[#1E1E2D] text-gray-400">Pilih Rekening Tujuan</option>
+                      <option value="" className="bg-white dark:bg-[#101E20] text-gray-400">Pilih Rekening Tujuan</option>
                       {accounts.filter(a => a.memberId === toMember).map(a => (
-                        <option key={a.id} value={a.id} className="bg-white dark:bg-[#1E1E2D] text-gray-900 dark:text-white font-bold">{a.name}</option>
+                        <option key={a.id} value={a.id} className="bg-white dark:bg-[#101E20] text-[#0F2324] dark:text-[#EAF3F3] font-bold">{a.name}</option>
                       ))}
                     </select>
-                    <ChevronDown className="w-5 h-5 text-gray-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <ChevronDown className="w-4 h-4 text-[#7A9596] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   </div>
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest px-1">Nominal Transfer</label>
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-extrabold text-[#5C7677] dark:text-[#86A4A5] uppercase tracking-wider px-0.5">Nominal Transfer</label>
                 <div className="relative">
-                   <div className="absolute left-5 top-1/2 -translate-y-1/2 font-black text-emerald-600">Rp</div>
+                   <div className="absolute left-4 top-1/2 -translate-y-1/2 font-black text-[#0B6A6D] dark:text-[#55E3A8]">Rp</div>
                    <input
                     type="text"
                     value={transferAmount}
                     onChange={handleAmountChange}
                     placeholder="0"
                     required
-                    className="w-full pl-12 pr-5 py-4 bg-gray-50 dark:bg-[#13111C] border border-gray-100 dark:border-gray-800 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-black text-gray-800 dark:text-white text-xl"
+                    className="w-full pl-11 pr-4 py-3.5 bg-[#F4F8F8] dark:bg-[#0B1718] border border-[#DCEAEA] dark:border-[#1E3639] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#0B6A6D]/20 focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all font-black text-[#0F2324] dark:text-[#EAF3F3] text-lg tabular-nums"
                   />
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest px-1">Keterangan (Opsional)</label>
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-extrabold text-[#5C7677] dark:text-[#86A4A5] uppercase tracking-wider px-0.5">Keterangan <span className="font-semibold opacity-70">(Opsional)</span></label>
                 <input
                   type="text"
                   value={transferDesc}
                   onChange={(e) => setTransferDesc(e.target.value)}
                   placeholder="Contoh: Isi saldo, pindah dana..."
-                  className="w-full px-5 py-4 bg-gray-50 dark:bg-[#13111C] border border-gray-100 dark:border-gray-800 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-bold text-gray-800 dark:text-white"
+                  className="w-full px-4 py-3 bg-[#F4F8F8] dark:bg-[#0B1718] border border-[#DCEAEA] dark:border-[#1E3639] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#0B6A6D]/20 focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all text-sm font-bold text-[#0F2324] dark:text-[#EAF3F3]"
                 />
               </div>
 
-              <div className="pt-4">
+              <div className="flex items-center gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowTransferModal(false)}
+                  className="flex-1 py-3.5 rounded-2xl border border-[#DCEAEA] dark:border-[#1E3639] bg-white dark:bg-[#142527] text-[#5C7677] dark:text-[#8DA9AA] font-extrabold text-xs uppercase tracking-wider hover:bg-[#F3F8F8] dark:hover:bg-[#1A2F31] transition-colors cursor-pointer"
+                >
+                  Batal
+                </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full py-4 bg-gradient-to-r from-emerald-600 to-teal-500 text-white font-black uppercase tracking-widest rounded-2xl shadow-lg shadow-emerald-500/20 hover:opacity-90 transition-all disabled:opacity-50"
+                  className="flex-[1.7] py-3.5 bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] text-white font-black text-xs uppercase tracking-widest rounded-2xl shadow-lg shadow-teal-900/25 hover:opacity-95 transition-all disabled:opacity-50 cursor-pointer"
                 >
                   {isSubmitting ? "Memproses..." : "Lakukan Transfer"}
                 </button>
               </div>
             </form>
-          </GlassCard>
+          </div>
         </div>, document.body
       )}
       {/* Delete Confirmation Dialog */}
@@ -793,7 +888,7 @@ export default function AccountsClient({ initialAccounts, initialTransferHistory
           return (
             <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
               <div className="fixed inset-0 bg-black/70 backdrop-blur-[8px] animate-in fade-in duration-500" onClick={() => setShowDoubleConfirm(false)} />
-              <GlassCard className="w-full max-w-sm relative z-10 animate-in zoom-in-95 duration-200 overflow-hidden border-rose-500/30 shadow-2xl p-8 flex flex-col items-center text-center bg-white dark:bg-[#1E1E2D]">
+              <GlassCard className="w-full max-w-sm relative z-10 animate-in zoom-in-95 duration-200 overflow-hidden border-rose-500/30 shadow-2xl p-8 flex flex-col items-center text-center bg-white dark:bg-[#101E20]">
                 <div className="w-20 h-20 bg-rose-100 dark:bg-rose-900/30 rounded-full flex items-center justify-center mb-6 animate-pulse">
                   <X className="w-10 h-10 text-rose-600" />
                 </div>
@@ -869,7 +964,7 @@ export default function AccountsClient({ initialAccounts, initialTransferHistory
                           value={transferToAccount}
                           onChange={(e) => setTransferToAccount(e.target.value)}
                           required
-                          className="w-full px-5 py-4 bg-gray-50 dark:bg-[#13111C] border border-gray-100 dark:border-gray-800 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-bold text-gray-800 dark:text-white appearance-none"
+                          className="w-full px-5 py-4 bg-gray-50 dark:bg-[#091314] border border-[#E4EFEF] dark:border-[#1B3134] rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-bold text-gray-800 dark:text-white appearance-none"
                         >
                           <option value="">Pilih Rekening Tujuan</option>
                           {accounts.filter(a => a.id !== accountToDelete).map(a => {
@@ -936,7 +1031,7 @@ export default function AccountsClient({ initialAccounts, initialTransferHistory
                     }
                   }}
                   disabled={isSubmitting || (deleteMode === "TRANSFER" && hasBalance && !transferToAccount) || (deleteMode === "DIRECT" && hasBalance && !isPermanentDeleteConfirmed)}
-                  className={`flex-[1.5] rounded-2xl py-4 text-sm font-bold text-white transition-all shadow-lg active:scale-95 disabled:opacity-50 ${deleteMode === "DIRECT" ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-500/30' : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/30'}`}
+                  className={`flex-[1.5] rounded-2xl py-4 text-sm font-bold text-white transition-all shadow-lg active:scale-95 disabled:opacity-50 ${deleteMode === "DIRECT" ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-500/30' : 'bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] hover:opacity-95 shadow-emerald-500/30'}`}
                 >
                   {isSubmitting ? "Memproses..." : (deleteMode === "DIRECT" && hasBalance ? "Hapus Permanen" : (hasBalance ? "Pindahkan & Hapus" : "Hapus Sekarang"))}
                 </button>

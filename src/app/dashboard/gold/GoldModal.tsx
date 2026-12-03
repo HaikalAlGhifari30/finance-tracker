@@ -193,16 +193,16 @@ export default function GoldModal({ isOpen, onClose, members, initialData, onSuc
     <div className="fixed inset-0 z-[99999] flex items-end md:items-center justify-center md:p-4 text-left">
       <div className="fixed inset-0 bg-black/75 backdrop-blur-[12px] animate-in fade-in duration-300" onClick={onClose} />
 
-      <div className="relative w-full md:max-w-lg bg-white dark:bg-[#1E1E2D] rounded-t-[32px] md:rounded-[40px] shadow-[0_40px_100px_rgba(0,0,0,0.5)] overflow-hidden border border-gray-100 dark:border-gray-800 animate-in slide-in-from-bottom md:zoom-in-95 duration-300 flex flex-col max-h-[90dvh] md:max-h-[92vh]">
+      <div className="relative w-full md:max-w-lg bg-white dark:bg-[#101E20] rounded-t-[32px] md:rounded-[40px] shadow-[0_40px_100px_rgba(0,0,0,0.5)] overflow-hidden border border-[#E4EFEF] dark:border-[#1B3134] animate-in slide-in-from-bottom md:zoom-in-95 duration-300 flex flex-col max-h-[90dvh] md:max-h-[92vh]">
         {/* Mobile drag handle */}
         <div className="md:hidden flex justify-center pt-3 pb-1">
           <div className="w-12 h-1.5 rounded-full bg-gray-300 dark:bg-gray-600/80" />
         </div>
 
         {/* Modal Header */}
-        <div className="px-5 md:px-8 py-4 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center bg-gray-50/50 dark:bg-gray-800/30 shrink-0">
+        <div className="px-5 md:px-8 py-4 border-b border-[#E4EFEF] dark:border-[#1B3134] flex justify-between items-center bg-gray-50/50 dark:bg-gray-800/30 shrink-0">
           <div className="flex items-center gap-3 md:gap-4">
-            <div className="p-2.5 md:p-3.5 rounded-[16px] md:rounded-[20px] bg-amber-500 text-white shadow-lg shadow-amber-500/20">
+            <div className="p-2.5 md:p-3.5 rounded-[16px] md:rounded-[20px] bg-gradient-to-br from-[#0B6A6D] to-[#158F8C] text-[#CCF669] shadow-md shadow-teal-900/20">
               <Sparkles className="w-4 h-4 md:w-5 md:h-5" />
             </div>
             <div>
@@ -230,7 +230,7 @@ export default function GoldModal({ isOpen, onClose, members, initialData, onSuc
                   onClick={() => setType("LOGAM_MULIA")}
                   className={`py-2.5 md:py-3 rounded-[16px] font-black text-xs transition-all flex items-center justify-center gap-2 ${
                     type === "LOGAM_MULIA"
-                      ? "bg-amber-500 text-white shadow-md shadow-amber-500/20"
+                      ? "bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] text-white shadow-md shadow-teal-900/20"
                       : "text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"
                   }`}
                 >
@@ -242,7 +242,7 @@ export default function GoldModal({ isOpen, onClose, members, initialData, onSuc
                   onClick={() => setType("PERHIASAN")}
                   className={`py-2.5 md:py-3 rounded-[16px] font-black text-xs transition-all flex items-center justify-center gap-2 ${
                     type === "PERHIASAN"
-                      ? "bg-amber-500 text-white shadow-md shadow-amber-500/20"
+                      ? "bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] text-white shadow-md shadow-teal-900/20"
                       : "text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"
                   }`}
                 >
@@ -260,7 +260,7 @@ export default function GoldModal({ isOpen, onClose, members, initialData, onSuc
                   value={memberId}
                   required
                   onChange={(e) => setMemberId(e.target.value)}
-                  className="w-full pl-11 pr-8 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-amber-500/50 transition-all appearance-none cursor-pointer font-bold text-xs md:text-sm"
+                  className="w-full pl-11 pr-8 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-[#E4EFEF] dark:border-[#1B3134] bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all appearance-none cursor-pointer font-bold text-xs md:text-sm"
                 >
                   {members.map(m => (
                     <option key={m.id} value={m.id}>{m.name}</option>
@@ -280,7 +280,7 @@ export default function GoldModal({ isOpen, onClose, members, initialData, onSuc
                       <select
                         value={brand}
                         onChange={(e) => setBrand(e.target.value)}
-                        className="w-full pl-11 pr-8 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-amber-500/50 transition-all appearance-none cursor-pointer font-bold text-xs md:text-sm"
+                        className="w-full pl-11 pr-8 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-[#E4EFEF] dark:border-[#1B3134] bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all appearance-none cursor-pointer font-bold text-xs md:text-sm"
                       >
                         <option value="Antam">Antam</option>
                         <option value="UBS">UBS</option>
@@ -301,7 +301,7 @@ export default function GoldModal({ isOpen, onClose, members, initialData, onSuc
                       value={productName}
                       onChange={(e) => setProductName(e.target.value)}
                       placeholder="cth: Antam 5 gram (Red-Cert)"
-                      className="w-full px-4 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-amber-500/50 transition-all font-bold text-xs md:text-sm"
+                      className="w-full px-4 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-[#E4EFEF] dark:border-[#1B3134] bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all font-bold text-xs md:text-sm"
                     />
                   </div>
                 </div>
@@ -314,7 +314,7 @@ export default function GoldModal({ isOpen, onClose, members, initialData, onSuc
                     <select
                       value={jewelryType}
                       onChange={(e) => setJewelryType(e.target.value)}
-                      className="w-full px-4 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-amber-500/50 transition-all font-bold text-xs md:text-sm"
+                      className="w-full px-4 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-[#E4EFEF] dark:border-[#1B3134] bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all font-bold text-xs md:text-sm"
                     >
                       <option value="Cincin">Cincin</option>
                       <option value="Kalung">Kalung</option>
@@ -330,7 +330,7 @@ export default function GoldModal({ isOpen, onClose, members, initialData, onSuc
                     <select
                       value={puritySelect}
                       onChange={(e) => setPuritySelect(e.target.value)}
-                      className="w-full px-4 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-amber-500/50 transition-all font-bold text-xs md:text-sm"
+                      className="w-full px-4 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-[#E4EFEF] dark:border-[#1B3134] bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all font-bold text-xs md:text-sm"
                     >
                       <option value="25%">25% (6 Karat)</option>
                       <option value="37.5%">37.5% (9 Karat)</option>
@@ -375,7 +375,7 @@ export default function GoldModal({ isOpen, onClose, members, initialData, onSuc
                     value={brand}
                     onChange={(e) => setBrand(e.target.value)}
                     placeholder="cth: Toko Emas Semar, UBS Jewelry, dll"
-                    className="w-full px-4 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-amber-500/50 transition-all font-bold text-xs md:text-sm"
+                    className="w-full px-4 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-[#E4EFEF] dark:border-[#1B3134] bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all font-bold text-xs md:text-sm"
                   />
                 </div>
               </>
@@ -394,7 +394,7 @@ export default function GoldModal({ isOpen, onClose, members, initialData, onSuc
                   value={weight}
                   onChange={(e) => setWeight(e.target.value)}
                   placeholder="0.00"
-                  className="w-full px-4 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-amber-500/50 transition-all font-black text-base md:text-lg text-amber-600"
+                  className="w-full px-4 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-[#E4EFEF] dark:border-[#1B3134] bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all font-black text-base md:text-lg text-amber-600"
                 />
               </div>
 
@@ -410,7 +410,7 @@ export default function GoldModal({ isOpen, onClose, members, initialData, onSuc
                     value={purchasePrice}
                     onChange={handlePriceChange}
                     placeholder="0"
-                    className="w-full pl-11 pr-4 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-amber-500/50 transition-all font-black text-base md:text-lg text-amber-600"
+                    className="w-full pl-11 pr-4 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-[#E4EFEF] dark:border-[#1B3134] bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all font-black text-base md:text-lg text-amber-600"
                   />
                 </div>
               </div>
@@ -427,7 +427,7 @@ export default function GoldModal({ isOpen, onClose, members, initialData, onSuc
                     autoComplete="off"
                     value={purchaseDate}
                     onChange={(e) => setPurchaseDate(e.target.value)}
-                    className="w-full pl-11 pr-4 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-amber-500/50 transition-all font-bold text-xs md:text-sm"
+                    className="w-full pl-11 pr-4 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-[#E4EFEF] dark:border-[#1B3134] bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all font-bold text-xs md:text-sm"
                   />
                   <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
                 </div>
@@ -443,7 +443,7 @@ export default function GoldModal({ isOpen, onClose, members, initialData, onSuc
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                     placeholder="cth: Pembelian pribadi, kado, dll..."
-                    className="w-full pl-11 pr-4 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-amber-500/50 transition-all font-medium text-xs md:text-sm"
+                    className="w-full pl-11 pr-4 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-[#E4EFEF] dark:border-[#1B3134] bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all font-medium text-xs md:text-sm"
                   />
                   <FileText className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
                 </div>
@@ -457,14 +457,14 @@ export default function GoldModal({ isOpen, onClose, members, initialData, onSuc
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 px-4 py-3 md:py-5 rounded-[16px] md:rounded-[28px] border-2 border-gray-100 dark:border-gray-800 font-black text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800 transition-all active:scale-95 text-[10px] md:text-[11px] uppercase tracking-[0.2em]"
+              className="flex-1 px-4 py-3 md:py-5 rounded-[16px] md:rounded-[28px] border-2 border-[#E4EFEF] dark:border-[#1B3134] font-black text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800 transition-all active:scale-95 text-[10px] md:text-[11px] uppercase tracking-[0.2em]"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={isPending}
-              className="flex-[1.5] bg-amber-500 hover:bg-amber-600 text-white font-black py-3 md:py-5 rounded-[16px] md:rounded-[28px] shadow-xl shadow-amber-500/30 disabled:opacity-70 transition-all active:scale-95 flex items-center justify-center text-[10px] md:text-[11px] uppercase tracking-[0.2em]"
+              className="flex-[1.5] bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] hover:opacity-95 text-white font-black py-3 md:py-5 rounded-[16px] md:rounded-[28px] shadow-lg shadow-teal-900/25 disabled:opacity-70 transition-all active:scale-95 flex items-center justify-center text-[10px] md:text-[11px] uppercase tracking-[0.2em] cursor-pointer"
             >
               {isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : (isEdit ? "Simpan Perubahan" : "Konfirmasi Aset")}
             </button>

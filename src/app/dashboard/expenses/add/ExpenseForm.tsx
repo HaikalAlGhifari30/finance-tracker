@@ -70,7 +70,7 @@ export function ExpenseForm({ categories }: { categories: any[] }) {
           value={categoryId}
           onChange={(e) => setCategoryId(e.target.value)}
           required
-          className="w-full px-4 py-3 rounded-2xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white dark:bg-[#1E1E2D]"
+          className="w-full px-4 py-3 rounded-2xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white dark:bg-[#101E20]"
         >
           {categories.map((c) => (
             <option key={c.id} value={c.id}>{c.name}</option>
@@ -115,7 +115,7 @@ export function ExpenseForm({ categories }: { categories: any[] }) {
       <button
         type="submit"
         disabled={loading}
-        className="w-full mt-4 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-700 hover:to-teal-600 text-white font-semibold py-4 px-4 rounded-2xl transition-all disabled:opacity-70 flex justify-center items-center gap-2 shadow-lg hover:shadow-xl"
+        className="w-full mt-4 bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] hover:from-emerald-700 hover:to-teal-600 text-white font-semibold py-4 px-4 rounded-2xl transition-all disabled:opacity-70 flex justify-center items-center gap-2 shadow-lg hover:shadow-xl"
       >
         {loading && <Loader2 className="animate-spin h-5 w-5" />}
         {loading ? "Menyimpan..." : "Simpan Pengeluaran"}

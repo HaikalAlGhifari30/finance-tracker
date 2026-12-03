@@ -51,7 +51,7 @@ export default function GoalActionMenu({ goal, onEdit }: GoalActionMenuProps) {
                         }}
                     />
                     <div 
-                        className="absolute right-0 mt-2 w-48 bg-white dark:bg-[#1E1E2D] rounded-2xl shadow-2xl border border-gray-100 dark:border-gray-800 py-2 z-50 animate-in fade-in zoom-in-95 duration-200"
+                        className="absolute right-0 mt-2 w-48 bg-white dark:bg-[#101E20] rounded-2xl shadow-2xl border border-[#E4EFEF] dark:border-[#1B3134] py-2 z-50 animate-in fade-in zoom-in-95 duration-200"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <button

@@ -19,7 +19,7 @@ export default function ActivityLogClient({ activities }: { activities: any[] })
 
   if (activities.length === 0) {
     return (
-      <div className="p-20 text-center text-gray-400 italic font-bold bg-white dark:bg-[#1E1E2D]/20 rounded-2xl border border-gray-100 dark:border-gray-800">
+      <div className="p-20 text-center text-gray-400 italic font-bold bg-white dark:bg-[#101E20]/20 rounded-2xl border border-[#E4EFEF] dark:border-[#1B3134]">
         Belum ada aktivitas keuangan tercatat.
       </div>
     );

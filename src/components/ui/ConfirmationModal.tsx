@@ -53,7 +53,7 @@ export default function ConfirmationModal({
         onClick={onClose} 
       />
       
-      <GlassCard className="relative w-full max-w-md bg-white dark:bg-[#1E1E2D] p-0 overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300 rounded-[2.5rem] border border-gray-100 dark:border-gray-800">
+      <GlassCard className="relative w-full max-w-md bg-white dark:bg-[#101E20] p-0 overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300 rounded-[2.5rem] border border-[#E4EFEF] dark:border-[#1B3134]">
         <div className="p-8 flex flex-col items-center text-center">
           <div className={`w-16 h-16 rounded-3xl flex items-center justify-center mb-6 ${iconStyles[variant]}`}>
             <AlertTriangle className="w-8 h-8" />

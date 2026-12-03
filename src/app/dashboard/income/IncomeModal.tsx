@@ -128,14 +128,14 @@ export default function IncomeModal({ isOpen, onClose, mode, initialData, catego
         <div className="fixed inset-0 z-[99999] flex items-end md:items-center justify-center md:p-4 text-left">
             <div className="fixed inset-0 bg-black/75 backdrop-blur-[12px] animate-in fade-in duration-300" onClick={onClose} />
 
-            <div className="relative w-full md:max-w-lg bg-white dark:bg-[#1E1E2D] rounded-t-[32px] md:rounded-[48px] shadow-[0_40px_100px_rgba(0,0,0,0.5)] overflow-hidden border border-gray-100 dark:border-gray-800 animate-in slide-in-from-bottom md:zoom-in-95 duration-300 flex flex-col max-h-[85dvh] md:max-h-[90vh]">
+            <div className="relative w-full md:max-w-lg bg-white dark:bg-[#101E20] rounded-t-[32px] md:rounded-[48px] shadow-[0_40px_100px_rgba(0,0,0,0.5)] overflow-hidden border border-[#E4EFEF] dark:border-[#1B3134] animate-in slide-in-from-bottom md:zoom-in-95 duration-300 flex flex-col max-h-[85dvh] md:max-h-[90vh]">
                 {/* Mobile drag handle */}
                 <div className="md:hidden flex justify-center pt-3 pb-1">
                     <div className="w-12 h-1.5 rounded-full bg-gray-300 dark:bg-gray-600/80" />
                 </div>
-                <div className="px-5 md:px-10 py-3.5 md:py-8 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center bg-gray-50/50 dark:bg-gray-800/30">
+                <div className="px-5 md:px-10 py-3.5 md:py-8 border-b border-[#E4EFEF] dark:border-[#1B3134] flex justify-between items-center bg-gray-50/50 dark:bg-gray-800/30">
                     <div className="flex items-center gap-3 md:gap-5 text-left">
-                        <div className="p-2.5 md:p-4 bg-blue-500 text-white rounded-[16px] md:rounded-[24px] shadow-lg shadow-blue-500/20">
+                        <div className="p-2.5 md:p-4 bg-gradient-to-br from-[#0B6A6D] to-[#158F8C] text-white rounded-[16px] md:rounded-[24px] shadow-md shadow-teal-900/20">
                             <ShieldCheck className="w-4 h-4 md:w-6 md:h-6" />
                         </div>
                         <div>
@@ -156,8 +156,8 @@ export default function IncomeModal({ isOpen, onClose, mode, initialData, catego
                             <label className="text-[10px] md:text-[11px] font-black text-gray-400 uppercase tracking-[0.2em] px-1">Jumlah Nominal (Rp)</label>
                             <div className="relative group">
                                 <div className="absolute left-4 md:left-6 top-1/2 -translate-y-1/2 flex items-center gap-2 pointer-events-none z-10">
-                                    <Banknote className="hidden sm:block w-7 h-7 text-gray-300 group-hover:text-blue-400 transition-colors" />
-                                    <span className="font-black text-base md:text-2xl text-blue-500 group-focus-within:text-blue-600 transition-colors">Rp</span>
+                                    <Banknote className="hidden sm:block w-7 h-7 text-[#8DA7A8] group-hover:text-[#0B6A6D] transition-colors" />
+                                    <span className="font-black text-base md:text-2xl text-[#0B6A6D] dark:text-[#55E3A8] transition-colors">Rp</span>
                                 </div>
                                 <input
                                     type="text"
@@ -166,7 +166,7 @@ export default function IncomeModal({ isOpen, onClose, mode, initialData, catego
                                     value={amount}
                                     onChange={handleAmountChange}
                                     placeholder="0"
-                                    className="w-full pl-14 sm:pl-24 pr-4 md:pr-8 py-3 md:py-5 rounded-[18px] md:rounded-[32px] border-2 border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-blue-500/50 transition-all font-black text-xl md:text-3xl text-blue-600 shadow-inner group-hover:border-blue-200 dark:group-hover:border-blue-800 no-spinner"
+                                    className="w-full pl-14 sm:pl-24 pr-4 md:pr-8 py-3 md:py-5 rounded-[18px] md:rounded-[32px] border-2 border-[#DCEAEA] dark:border-[#1E3639] bg-[#F4F8F8] dark:bg-[#0B1718] focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all font-black text-xl md:text-3xl text-[#0B6A6D] dark:text-[#55E3A8] no-spinner tabular-nums"
                                 />
                             </div>
                         </div>
@@ -178,11 +178,11 @@ export default function IncomeModal({ isOpen, onClose, mode, initialData, catego
                                     value={memberId}
                                     required
                                     onChange={(e) => setMemberId(e.target.value)}
-                                    className="w-full pl-11 pr-8 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-blue-500/50 transition-all appearance-none cursor-pointer font-bold text-xs md:text-sm group-hover:border-blue-200 dark:group-hover:border-blue-800"
+                                    className="w-full pl-11 pr-8 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-[#DCEAEA] dark:border-[#1E3639] bg-[#F4F8F8] dark:bg-[#0B1718] text-[#0F2324] dark:text-[#EAF3F3] focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all appearance-none cursor-pointer font-bold text-xs md:text-sm"
                                 >
-                                    <option value="" disabled className="bg-white dark:bg-[#1E1E2D] text-gray-400">Pilih Anggota</option>
+                                    <option value="" disabled className="bg-white dark:bg-[#101E20] text-gray-400">Pilih Anggota</option>
                                     {members.map(m => (
-                                        <option key={m.id} value={m.id} className="bg-white dark:bg-[#1E1E2D] text-gray-900 dark:text-white font-bold">{m.name}</option>
+                                        <option key={m.id} value={m.id} className="bg-white dark:bg-[#101E20] text-gray-900 dark:text-white font-bold">{m.name}</option>
                                     ))}
                                 </select>
                                 <Wallet className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
@@ -198,7 +198,7 @@ export default function IncomeModal({ isOpen, onClose, mode, initialData, catego
                                         value={accountId}
                                         required
                                         onChange={(e) => setAccountId(e.target.value)}
-                                        className="w-full pl-11 pr-8 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-blue-500/50 transition-all appearance-none cursor-pointer font-bold text-xs md:text-sm group-hover:border-blue-200 dark:group-hover:border-blue-800"
+                                        className="w-full pl-11 pr-8 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-[#DCEAEA] dark:border-[#1E3639] bg-[#F4F8F8] dark:bg-[#0B1718] text-[#0F2324] dark:text-[#EAF3F3] focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all appearance-none cursor-pointer font-bold text-xs md:text-sm"
                                     >
                                         <option value="" disabled>Pilih Rekening</option>
                                         {filteredAccounts.map(acc => (
@@ -220,7 +220,7 @@ export default function IncomeModal({ isOpen, onClose, mode, initialData, catego
                                         value={categoryId}
                                         required
                                         onChange={(e) => setCategoryId(e.target.value)}
-                                        className="w-full pl-11 pr-8 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-blue-500/50 transition-all appearance-none cursor-pointer font-bold text-xs md:text-sm group-hover:border-blue-200 dark:group-hover:border-blue-800"
+                                        className="w-full pl-11 pr-8 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-[#DCEAEA] dark:border-[#1E3639] bg-[#F4F8F8] dark:bg-[#0B1718] text-[#0F2324] dark:text-[#EAF3F3] focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all appearance-none cursor-pointer font-bold text-xs md:text-sm"
                                     >
                                         {categories.map(cat => (
                                             <option key={cat.id} value={cat.id}>{cat.name}</option>
@@ -239,7 +239,7 @@ export default function IncomeModal({ isOpen, onClose, mode, initialData, catego
                                         required
                                         value={date}
                                         onChange={(e) => setDate(e.target.value)}
-                                        className="w-full pl-11 pr-8 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-blue-500/50 transition-all font-bold text-xs md:text-sm group-hover:border-blue-200 dark:group-hover:border-blue-800"
+                                        className="w-full pl-11 pr-8 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-[#DCEAEA] dark:border-[#1E3639] bg-[#F4F8F8] dark:bg-[#0B1718] text-[#0F2324] dark:text-[#EAF3F3] focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all font-bold text-xs md:text-sm"
                                     />
                                     <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
                                 </div>
@@ -254,7 +254,7 @@ export default function IncomeModal({ isOpen, onClose, mode, initialData, catego
                                     value={description}
                                     onChange={(e) => setDescription(e.target.value)}
                                     placeholder="cth: Gaji, Bonus, Penjualan, dll..."
-                                    className="w-full pl-11 pr-8 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-blue-500/50 transition-all font-medium text-xs md:text-sm group-hover:border-blue-200 dark:group-hover:border-blue-800"
+                                    className="w-full pl-11 pr-8 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-[#DCEAEA] dark:border-[#1E3639] bg-[#F4F8F8] dark:bg-[#0B1718] text-[#0F2324] dark:text-[#EAF3F3] focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all font-medium text-xs md:text-sm"
                                 />
                                 <FileText className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
                             </div>
@@ -265,14 +265,14 @@ export default function IncomeModal({ isOpen, onClose, mode, initialData, catego
                         <button
                             type="button"
                             onClick={onClose}
-                            className="flex-1 px-4 py-3 md:py-5 rounded-[16px] md:rounded-[28px] border-2 border-gray-100 dark:border-gray-800 font-black text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800 transition-all active:scale-95 text-[10px] md:text-[11px] uppercase tracking-[0.2em]"
+                            className="flex-1 px-4 py-3 md:py-5 rounded-[16px] md:rounded-[28px] border-2 border-[#E4EFEF] dark:border-[#1B3134] font-black text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800 transition-all active:scale-95 text-[10px] md:text-[11px] uppercase tracking-[0.2em]"
                         >
                             Batal
                         </button>
                         <button
                             type="submit"
                             disabled={isPending}
-                            className="flex-[1.5] bg-emerald-600 hover:bg-emerald-700 text-white font-black py-3 md:py-5 rounded-[16px] md:rounded-[28px] shadow-xl shadow-emerald-500/30 disabled:opacity-70 transition-all active:scale-95 flex items-center justify-center text-[10px] md:text-[11px] uppercase tracking-[0.2em]"
+                            className="flex-[1.5] bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] hover:opacity-95 text-white font-black py-3 md:py-5 rounded-[16px] md:rounded-[28px] shadow-xl shadow-emerald-500/30 disabled:opacity-70 transition-all active:scale-95 flex items-center justify-center text-[10px] md:text-[11px] uppercase tracking-[0.2em]"
                         >
                             {isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : (mode === "create" ? "Konfirmasi" : "Simpan Perubahan")}
                         </button>

@@ -23,7 +23,7 @@ export default function SplashScreen({ onComplete }: SplashScreenProps) {
     <div
       className="fixed inset-0 z-[9999] flex flex-col items-center justify-center"
       style={{
-        background: "linear-gradient(160deg, #13111C 0%, #1E1E2D 60%, #13111C 100%)",
+        background: "linear-gradient(160deg, #091314 0%, #101E20 60%, #091314 100%)",
         paddingTop: "env(safe-area-inset-top)",
         paddingBottom: "env(safe-area-inset-bottom)",
         opacity: exiting ? 0 : 1,

@@ -43,14 +43,14 @@ export default function GoldDetailModal({
     <div className="fixed inset-0 z-[99999] flex items-end md:items-center justify-center md:p-4 text-left">
       <div className="fixed inset-0 bg-black/75 backdrop-blur-[12px] animate-in fade-in duration-300" onClick={onClose} />
 
-      <div className="relative w-full md:max-w-lg bg-white dark:bg-[#1E1E2D] rounded-t-[32px] md:rounded-[48px] shadow-[0_40px_100px_rgba(0,0,0,0.5)] overflow-hidden border border-gray-100 dark:border-gray-800 animate-in slide-in-from-bottom md:zoom-in-95 duration-300 flex flex-col max-h-[85dvh] md:max-h-[90vh]">
+      <div className="relative w-full md:max-w-lg bg-white dark:bg-[#101E20] rounded-t-[32px] md:rounded-[48px] shadow-[0_40px_100px_rgba(0,0,0,0.5)] overflow-hidden border border-[#E4EFEF] dark:border-[#1B3134] animate-in slide-in-from-bottom md:zoom-in-95 duration-300 flex flex-col max-h-[85dvh] md:max-h-[90vh]">
         {/* Mobile drag handle */}
         <div className="md:hidden flex justify-center pt-3 pb-1">
           <div className="w-12 h-1.5 rounded-full bg-gray-300 dark:bg-gray-600/80" />
         </div>
 
         {/* Modal Header */}
-        <div className="px-5 md:px-8 py-4 border-b border-gray-100 dark:border-gray-800/80 flex justify-between items-center bg-gray-50/50 dark:bg-gray-800/30">
+        <div className="px-5 md:px-8 py-4 border-b border-[#E4EFEF] dark:border-[#1B3134] flex justify-between items-center bg-gray-50/50 dark:bg-gray-800/30">
           <div className="flex items-center gap-3">
             <div className={`p-3 rounded-2xl text-2xl flex items-center justify-center ${
               asset.type === "LOGAM_MULIA" 
@@ -99,15 +99,15 @@ export default function GoldDetailModal({
           {/* Detailed Info Grid */}
           <div className="space-y-3">
             <h5 className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Spesifikasi & Info Aset</h5>
-            <div className="bg-gray-50 dark:bg-gray-900/60 rounded-[20px] p-4 border border-gray-100 dark:border-gray-800 space-y-3">
-              <div className="flex justify-between items-center py-1 border-b border-gray-100 dark:border-gray-800/60 text-xs">
+            <div className="bg-gray-50 dark:bg-gray-900/60 rounded-[20px] p-4 border border-[#E4EFEF] dark:border-[#1B3134] space-y-3">
+              <div className="flex justify-between items-center py-1 border-b border-[#E4EFEF] dark:border-[#1B3134] text-xs">
                 <span className="font-bold text-gray-400 flex items-center gap-2">
                   <User className="w-3.5 h-3.5" /> Pemilik:
                 </span>
                 <span className={memberTagClass}>{asset.memberName || "Haikal"}</span>
               </div>
 
-              <div className="flex justify-between items-center py-1 border-b border-gray-100 dark:border-gray-800/60 text-xs">
+              <div className="flex justify-between items-center py-1 border-b border-[#E4EFEF] dark:border-[#1B3134] text-xs">
                 <span className="font-bold text-gray-400 flex items-center gap-2">
                   <Banknote className="w-3.5 h-3.5 text-emerald-500" /> Harga Beli (Modal):
                 </span>
@@ -116,7 +116,7 @@ export default function GoldDetailModal({
                 </span>
               </div>
 
-              <div className="flex justify-between items-center py-1 border-b border-gray-100 dark:border-gray-800/60 text-xs">
+              <div className="flex justify-between items-center py-1 border-b border-[#E4EFEF] dark:border-[#1B3134] text-xs">
                 <span className="font-bold text-gray-400 flex items-center gap-2">
                   <Award className="w-3.5 h-3.5" /> Jenis Emas:
                 </span>
@@ -126,7 +126,7 @@ export default function GoldDetailModal({
               </div>
 
               {asset.brand && (
-                <div className="flex justify-between items-center py-1 border-b border-gray-100 dark:border-gray-800/60 text-xs">
+                <div className="flex justify-between items-center py-1 border-b border-[#E4EFEF] dark:border-[#1B3134] text-xs">
                   <span className="font-bold text-gray-400">Brand / Toko:</span>
                   <span className="font-bold text-gray-800 dark:text-gray-200">{asset.brand}</span>
                 </div>
@@ -135,13 +135,13 @@ export default function GoldDetailModal({
               {asset.type === "PERHIASAN" && (
                 <>
                   {asset.jewelryType && (
-                    <div className="flex justify-between items-center py-1 border-b border-gray-100 dark:border-gray-800/60 text-xs">
+                    <div className="flex justify-between items-center py-1 border-b border-[#E4EFEF] dark:border-[#1B3134] text-xs">
                       <span className="font-bold text-gray-400">Jenis Perhiasan:</span>
                       <span className="font-bold text-gray-800 dark:text-gray-200">{asset.jewelryType}</span>
                     </div>
                   )}
                   {asset.purity && (
-                    <div className="flex justify-between items-center py-1 border-b border-gray-100 dark:border-gray-800/60 text-xs">
+                    <div className="flex justify-between items-center py-1 border-b border-[#E4EFEF] dark:border-[#1B3134] text-xs">
                       <span className="font-bold text-gray-400">Kadar Emas:</span>
                       <span className="font-bold text-amber-600 dark:text-amber-400">{asset.purity}</span>
                     </div>
@@ -149,7 +149,7 @@ export default function GoldDetailModal({
                 </>
               )}
 
-              <div className="flex justify-between items-center py-1 border-b border-gray-100 dark:border-gray-800/60 text-xs">
+              <div className="flex justify-between items-center py-1 border-b border-[#E4EFEF] dark:border-[#1B3134] text-xs">
                 <span className="font-bold text-gray-400 flex items-center gap-2">
                   <Calendar className="w-3.5 h-3.5" /> Tanggal Pembelian:
                 </span>
@@ -207,7 +207,7 @@ export default function GoldDetailModal({
                   onClose();
                   onSell(asset);
                 }}
-                className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-black py-3.5 rounded-2xl shadow-lg shadow-emerald-500/20 text-xs transition-all active:scale-95 flex items-center justify-center gap-1.5"
+                className="flex-1 bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] hover:opacity-95 text-white font-black py-3.5 rounded-2xl shadow-lg shadow-emerald-500/20 text-xs transition-all active:scale-95 flex items-center justify-center gap-1.5"
               >
                 <Banknote className="w-4 h-4" />
                 <span>Jual Emas</span>

@@ -51,7 +51,7 @@ export function CategoryManager({ initialCategories }: { initialCategories: any[
         <button 
           disabled={loading}
           type="submit" 
-          className="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 rounded-2xl font-medium flex items-center justify-center gap-2 disabled:opacity-70"
+          className="bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] hover:opacity-95 text-white px-6 py-3 rounded-2xl font-medium flex items-center justify-center gap-2 disabled:opacity-70"
         >
           {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Plus className="w-5 h-5" />}
           Tambah

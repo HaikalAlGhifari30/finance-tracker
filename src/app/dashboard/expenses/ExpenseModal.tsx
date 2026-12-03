@@ -185,12 +185,12 @@ export default function ExpenseModal({ isOpen, onClose, mode, initialData, categ
   const content = (
     <div className="fixed inset-0 z-[99999] flex items-end md:items-center justify-center md:p-4 text-left">
       <div className="fixed inset-0 bg-black/75 backdrop-blur-[12px] animate-in fade-in duration-300" onClick={onClose} />
-      <div className="relative w-full md:max-w-lg bg-white dark:bg-[#1E1E2D] rounded-t-[32px] md:rounded-[48px] shadow-[0_40px_100px_rgba(0,0,0,0.5)] overflow-hidden border border-gray-100 dark:border-gray-800 animate-in slide-in-from-bottom md:zoom-in-95 duration-300 flex flex-col max-h-[85dvh] md:max-h-[90vh]">
+      <div className="relative w-full md:max-w-lg bg-white dark:bg-[#101E20] rounded-t-[32px] md:rounded-[48px] shadow-[0_40px_100px_rgba(0,0,0,0.5)] overflow-hidden border border-[#E4EFEF] dark:border-[#1B3134] animate-in slide-in-from-bottom md:zoom-in-95 duration-300 flex flex-col max-h-[85dvh] md:max-h-[90vh]">
         {/* Mobile drag handle */}
         <div className="md:hidden flex justify-center pt-3 pb-1">
           <div className="w-12 h-1.5 rounded-full bg-gray-300 dark:bg-gray-600/80" />
         </div>
-        <div className="px-5 md:px-10 py-3.5 md:py-8 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center bg-gray-50/50 dark:bg-gray-800/30">
+        <div className="px-5 md:px-10 py-3.5 md:py-8 border-b border-[#E4EFEF] dark:border-[#1B3134] flex justify-between items-center bg-gray-50/50 dark:bg-gray-800/30">
           <div className="flex items-center gap-3 md:gap-5">
             <div className="p-2.5 md:p-4 rounded-[16px] md:rounded-[24px] bg-rose-600 text-white shadow-lg shadow-rose-500/20">
               <CreditCard className="w-4 h-4 md:w-6 md:h-6" />
@@ -223,7 +223,7 @@ export default function ExpenseModal({ isOpen, onClose, mode, initialData, categ
                   value={amount}
                   onChange={handleAmountChange}
                   placeholder="0"
-                  className="w-full pl-14 sm:pl-24 pr-4 md:pr-8 py-3 md:py-5 rounded-[18px] md:rounded-[32px] border-2 border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-rose-500/50 transition-all font-black text-xl md:text-3xl text-rose-600 shadow-inner group-hover:border-rose-200 dark:group-hover:border-rose-800 no-spinner"
+                  className="w-full pl-14 sm:pl-24 pr-4 md:pr-8 py-3 md:py-5 rounded-[18px] md:rounded-[32px] border-2 border-[#E4EFEF] dark:border-[#1B3134] bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-rose-500/50 transition-all font-black text-xl md:text-3xl text-rose-600 shadow-inner group-hover:border-rose-200 dark:group-hover:border-rose-800 no-spinner"
                 />
               </div>
             </div>
@@ -235,11 +235,11 @@ export default function ExpenseModal({ isOpen, onClose, mode, initialData, categ
                   value={memberId}
                   required
                   onChange={(e) => setMemberId(e.target.value)}
-                  className="w-full pl-11 pr-8 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-rose-500/50 transition-all appearance-none cursor-pointer font-bold text-xs md:text-sm group-hover:border-rose-200 dark:group-hover:border-rose-800"
+                  className="w-full pl-11 pr-8 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-[#E4EFEF] dark:border-[#1B3134] bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-rose-500/50 transition-all appearance-none cursor-pointer font-bold text-xs md:text-sm group-hover:border-rose-200 dark:group-hover:border-rose-800"
                 >
-                  <option value="" disabled className="bg-white dark:bg-[#1E1E2D] text-gray-400">Pilih Anggota</option>
+                  <option value="" disabled className="bg-white dark:bg-[#101E20] text-gray-400">Pilih Anggota</option>
                   {members.map(m => (
-                    <option key={m.id} value={m.id} className="bg-white dark:bg-[#1E1E2D] text-gray-900 dark:text-white font-bold">{m.name}</option>
+                    <option key={m.id} value={m.id} className="bg-white dark:bg-[#101E20] text-gray-900 dark:text-white font-bold">{m.name}</option>
                   ))}
                 </select>
                 <Wallet className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
@@ -255,7 +255,7 @@ export default function ExpenseModal({ isOpen, onClose, mode, initialData, categ
                     value={accountId}
                     required
                     onChange={(e) => setAccountId(e.target.value)}
-                    className="w-full pl-11 pr-8 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-emerald-500/50 transition-all appearance-none cursor-pointer font-bold text-xs md:text-sm group-hover:border-emerald-200 dark:group-hover:border-emerald-800"
+                    className="w-full pl-11 pr-8 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-[#E4EFEF] dark:border-[#1B3134] bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-emerald-500/50 transition-all appearance-none cursor-pointer font-bold text-xs md:text-sm group-hover:border-emerald-200 dark:group-hover:border-emerald-800"
                   >
                     <option value="" disabled>Pilih Sumber Dana</option>
                     <optgroup label="Rekening Personal">
@@ -286,7 +286,7 @@ export default function ExpenseModal({ isOpen, onClose, mode, initialData, categ
                     value={categoryId}
                     required
                     onChange={(e) => setCategoryId(e.target.value)}
-                    className="w-full pl-11 pr-8 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-rose-500/50 transition-all appearance-none cursor-pointer font-bold text-xs md:text-sm group-hover:border-rose-200 dark:group-hover:border-rose-800"
+                    className="w-full pl-11 pr-8 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-[#E4EFEF] dark:border-[#1B3134] bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-rose-500/50 transition-all appearance-none cursor-pointer font-bold text-xs md:text-sm group-hover:border-rose-200 dark:group-hover:border-rose-800"
                   >
                     {filteredCategories.map(cat => {
                       const budget = budgetItems.find(item => item.categoryId === cat.id);
@@ -347,7 +347,7 @@ export default function ExpenseModal({ isOpen, onClose, mode, initialData, categ
                     required
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="w-full pl-11 pr-8 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-rose-500/50 transition-all font-bold text-xs md:text-sm group-hover:border-rose-200 dark:group-hover:border-rose-800"
+                    className="w-full pl-11 pr-8 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-[#E4EFEF] dark:border-[#1B3134] bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-rose-500/50 transition-all font-bold text-xs md:text-sm group-hover:border-rose-200 dark:group-hover:border-rose-800"
                   />
                   <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
                 </div>
@@ -362,7 +362,7 @@ export default function ExpenseModal({ isOpen, onClose, mode, initialData, categ
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="cth: Makan siang, bayar kos, dll..."
-                  className="w-full pl-11 pr-8 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-rose-500/50 transition-all font-medium text-xs md:text-sm group-hover:border-rose-200 dark:group-hover:border-rose-800"
+                  className="w-full pl-11 pr-8 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-[#E4EFEF] dark:border-[#1B3134] bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-rose-500/50 transition-all font-medium text-xs md:text-sm group-hover:border-rose-200 dark:group-hover:border-rose-800"
                 />
                 <FileText className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
               </div>
@@ -373,7 +373,7 @@ export default function ExpenseModal({ isOpen, onClose, mode, initialData, categ
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 px-4 py-3 md:py-5 rounded-[16px] md:rounded-[28px] border-2 border-gray-100 dark:border-gray-800 font-black text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800 transition-all active:scale-95 text-[10px] md:text-[11px] uppercase tracking-[0.2em]"
+              className="flex-1 px-4 py-3 md:py-5 rounded-[16px] md:rounded-[28px] border-2 border-[#E4EFEF] dark:border-[#1B3134] font-black text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800 transition-all active:scale-95 text-[10px] md:text-[11px] uppercase tracking-[0.2em]"
             >
               Batal
             </button>

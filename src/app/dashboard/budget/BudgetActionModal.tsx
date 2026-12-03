@@ -263,7 +263,7 @@ export default function BudgetActionModal({
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/70 backdrop-blur-[12px] animate-in fade-in duration-500" onClick={onClose} />
       
-      <GlassCard className="relative w-full max-w-2xl bg-white dark:bg-[#1E1E2D] p-0 overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300 rounded-[2.5rem] border border-gray-100 dark:border-gray-800 flex flex-col max-h-[90vh]">
+      <GlassCard className="relative w-full max-w-2xl bg-white dark:bg-[#101E20] p-0 overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300 rounded-[2.5rem] border border-[#E4EFEF] dark:border-[#1B3134] flex flex-col max-h-[90vh]">
         <div className="p-6 md:p-8 border-b border-gray-50 dark:border-gray-800 flex justify-between items-center bg-gray-50/50 dark:bg-gray-800/30">
           <div>
             <h3 className="text-2xl font-black text-gray-900 dark:text-white tracking-tight">Edit Alokasi Dana</h3>
@@ -345,7 +345,7 @@ export default function BudgetActionModal({
                 className={`flex flex-col sm:flex-row items-end gap-3 p-5 rounded-3xl border group transition-all ${
                   item.locked
                     ? "bg-amber-50/5 dark:bg-amber-950/10 border-amber-500/30 dark:border-amber-500/20"
-                    : "bg-gray-50 dark:bg-gray-900/50 border-gray-100 dark:border-gray-800 hover:border-emerald-500/30"
+                    : "bg-gray-50 dark:bg-gray-900/50 border-[#E4EFEF] dark:border-[#1B3134] hover:border-emerald-500/30"
                 }`}
               >
                 <div className="flex-1 space-y-2 w-full">
@@ -414,7 +414,7 @@ export default function BudgetActionModal({
             ))}
 
             {items.length === 0 && (
-              <div className="py-12 text-center border-2 border-dashed border-gray-200 dark:border-gray-800 rounded-3xl">
+              <div className="py-12 text-center border-2 border-dashed border-[#DAE8E8] dark:border-[#1F373A] rounded-3xl">
                 <AlertCircle className="w-10 h-10 text-gray-200 mx-auto mb-3" />
                 <p className="text-sm font-bold text-gray-400">Belum ada kategori ditambahkan</p>
               </div>
@@ -423,13 +423,13 @@ export default function BudgetActionModal({
             <button
               type="button"
               onClick={handleAddItem}
-              className="w-full py-4 border-2 border-dashed border-gray-200 dark:border-gray-800 rounded-3xl text-gray-400 hover:text-emerald-500 hover:border-emerald-500/30 transition-all flex items-center justify-center gap-2 font-black text-xs uppercase tracking-widest"
+              className="w-full py-4 border-2 border-dashed border-[#DAE8E8] dark:border-[#1F373A] rounded-3xl text-gray-400 hover:text-emerald-500 hover:border-emerald-500/30 transition-all flex items-center justify-center gap-2 font-black text-xs uppercase tracking-widest"
             >
               <Plus className="w-4 h-4" /> Tambah Kategori
             </button>
           </div>
 
-          <div className="pt-6 border-t border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row gap-3 md:gap-4 shrink-0">
+          <div className="pt-6 border-t border-[#E4EFEF] dark:border-[#1B3134] flex flex-col sm:flex-row gap-3 md:gap-4 shrink-0">
             <button
               type="button"
               onClick={onClose}
@@ -440,7 +440,7 @@ export default function BudgetActionModal({
             <button
               type="submit"
               disabled={isPending}
-              className="flex-1 px-8 py-3 md:py-4 bg-emerald-600 text-white font-black text-xs uppercase tracking-widest rounded-2xl hover:bg-emerald-500 transition-all shadow-xl shadow-emerald-500/20 flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50"
+              className="flex-1 px-8 py-3 md:py-4 bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] text-white font-black text-xs uppercase tracking-widest rounded-2xl hover:opacity-95 transition-all shadow-lg shadow-teal-900/20 flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 cursor-pointer"
             >
               {isPending ? "Menyimpan..." : <><Save className="w-4 h-4" /> Simpan Alokasi</>}
             </button>

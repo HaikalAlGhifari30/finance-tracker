@@ -4,7 +4,8 @@ import { useState, useTransition, useRef } from "react";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
-import { Loader2, Camera, LogOut, User, Check, X, Image as ImageIcon, Smartphone, Moon, Sun } from "lucide-react";
+import { Loader2, Camera, LogOut, User, Check, X, Image as ImageIcon, Smartphone, Moon, Sun, ArrowLeft, ChevronRight, Pencil } from "lucide-react";
+import Link from "next/link";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { createPortal } from "react-dom";
 import { useTheme } from "@/components/ThemeProvider";
@@ -122,7 +123,7 @@ export default function ProfileContent({ user }: { user: any }) {
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
       <div className="fixed inset-0 bg-black/60 backdrop-blur-md animate-in fade-in duration-300" onClick={() => setShowEditModal(false)} />
       
-      <div className="relative w-full max-w-md bg-white dark:bg-[#1E1E2D] rounded-[32px] shadow-2xl overflow-hidden border border-gray-100 dark:border-gray-800 animate-in zoom-in-95 duration-300">
+      <div className="relative w-full max-w-md bg-white dark:bg-[#101E20] rounded-[32px] shadow-2xl overflow-hidden border border-[#E4EFEF] dark:border-[#1B3134] animate-in zoom-in-95 duration-300">
         <div className="px-8 py-6 border-b border-gray-50 dark:border-gray-800 flex justify-between items-center bg-gray-50/50 dark:bg-gray-800/30">
           <h3 className="font-bold text-gray-900 dark:text-white">Edit Profil</h3>
           <button onClick={() => setShowEditModal(false)} className="text-gray-400 hover:text-gray-600 transition-colors">
@@ -134,7 +135,7 @@ export default function ProfileContent({ user }: { user: any }) {
           {/* Avatar Edit Section */}
           <div className="flex flex-col items-center gap-4">
             <div className="relative group">
-              <div className="w-24 h-24 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white text-3xl font-bold shadow-lg overflow-hidden border-4 border-white dark:border-gray-800">
+              <div className="w-24 h-24 rounded-full bg-gradient-to-tr from-[#0B6A6D] to-[#158F8C] flex items-center justify-center text-white text-3xl font-bold shadow-lg overflow-hidden border-4 border-white dark:border-gray-800">
                 {previewImage || image ? (
                   <img src={previewImage || image} alt="Preview" className="w-full h-full object-cover" />
                 ) : (
@@ -161,7 +162,7 @@ export default function ProfileContent({ user }: { user: any }) {
                   type="text" 
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-4 py-3.5 rounded-2xl border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900/50 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition-all font-medium"
+                  className="w-full px-4 py-3.5 rounded-2xl border border-[#E4EFEF] dark:border-[#1B3134] bg-gray-50 dark:bg-gray-900/50 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition-all font-medium"
                   placeholder="Masukkan nama lengkap"
                 />
                 <User className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
@@ -183,7 +184,7 @@ export default function ProfileContent({ user }: { user: any }) {
             <button 
               onClick={handleUpdate}
               disabled={isPending}
-              className="flex-[1.5] bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-4 rounded-2xl shadow-lg shadow-emerald-500/20 disabled:opacity-70 flex items-center justify-center"
+              className="flex-[1.5] bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] hover:opacity-95 text-white font-bold py-4 rounded-2xl shadow-lg shadow-emerald-500/20 disabled:opacity-70 flex items-center justify-center"
             >
               {isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : "Simpan"}
             </button>
@@ -202,7 +203,7 @@ export default function ProfileContent({ user }: { user: any }) {
             <div className="space-y-3">
               <button 
                 onClick={triggerGallery}
-                className="w-full flex items-center gap-4 p-4 rounded-2xl hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border border-gray-100 dark:border-gray-800"
+                className="w-full flex items-center gap-4 p-4 rounded-2xl hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border border-[#E4EFEF] dark:border-[#1B3134]"
               >
                 <div className="p-3 bg-emerald-50 dark:bg-emerald-900/30 rounded-xl text-emerald-600">
                   <ImageIcon className="w-5 h-5" />
@@ -215,7 +216,7 @@ export default function ProfileContent({ user }: { user: any }) {
 
               <button 
                 onClick={triggerCamera}
-                className="w-full flex items-center gap-4 p-4 rounded-2xl hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border border-gray-100 dark:border-gray-800"
+                className="w-full flex items-center gap-4 p-4 rounded-2xl hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border border-[#E4EFEF] dark:border-[#1B3134]"
               >
                 <div className="p-3 bg-blue-50 dark:bg-blue-900/30 rounded-xl text-blue-600">
                   <Smartphone className="w-5 h-5" />
@@ -233,103 +234,183 @@ export default function ProfileContent({ user }: { user: any }) {
   );
 
   return (
-    <div className="space-y-6 md:space-y-8 animate-fade-in px-2 md:px-4 max-w-2xl mx-auto pb-10">
-      <div className="text-center mb-6 md:mb-10">
-        <h2 className="text-2xl md:text-3xl font-black text-gray-800 dark:text-white tracking-tight">Profil Pengguna</h2>
-        <p className="text-xs md:text-sm text-gray-500 dark:text-gray-400 font-medium mt-1">Informasi personal akun Anda</p>
-      </div>
+    <>
+      {/* ==================== MOBILE PROFILE LAYOUT (Single Unified Deep Teal Hero) ==================== */}
+      <div className="md:hidden animate-fade-in text-left">
+        {/* Full-Bleed Deep Teal Geometric Profile Hero */}
+        <section className="fintrack-teal-hero text-white overflow-hidden pt-[max(env(safe-area-inset-top),16px)] pb-12 px-4">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 fintrack-geo-pattern" />
 
-      {success && (
-        <div className="p-4 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 text-xs md:text-sm font-bold rounded-2xl border border-emerald-100 dark:border-emerald-900/50 text-center flex items-center justify-center gap-2 mb-4 animate-in fade-in slide-in-from-top-2">
-          <Check className="w-4 h-4" /> Profil berhasil diperbarui!
-        </div>
-      )}
+          <div className="relative z-10">
+            {/* Top Bar: Back + Title on Left */}
+            <div className="flex items-center justify-between gap-3 mb-6">
+              <div className="flex items-center gap-3">
+                <Link
+                  href="/dashboard"
+                  aria-label="Kembali ke Utama"
+                  className="w-10 h-10 rounded-full bg-white/15 border border-white/25 backdrop-blur-md flex items-center justify-center text-white active:scale-95 transition-transform"
+                >
+                  <ArrowLeft className="w-5 h-5" />
+                </Link>
+                <div>
+                  <h1 className="text-base font-black text-white leading-tight">Profil Saya</h1>
+                  <p className="text-[11px] font-medium text-white/75">Pengaturan akun & tampilan</p>
+                </div>
+              </div>
+            </div>
 
-      <GlassCard className="p-8 md:p-12 flex flex-col items-center gap-6 md:gap-8 shadow-xl border border-gray-100 dark:border-gray-800/50 relative overflow-hidden group">
-        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-600 to-teal-500" />
-        
-        <div className="w-28 h-28 md:w-40 md:h-40 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white text-4xl md:text-5xl font-black shadow-2xl overflow-hidden border-4 border-white dark:border-gray-800 group-hover:scale-105 transition-transform duration-500">
-          {image ? (
-            <img src={image} alt={user.name} className="w-full h-full object-cover" />
-          ) : (
-            <span>{user.name?.charAt(0).toUpperCase()}</span>
-          )}
-        </div>
+            {/* Single Centered Avatar + Identity */}
+            <div className="flex flex-col items-center text-center">
+              <div className="relative">
+                <div className="w-24 h-24 rounded-full bg-white/20 ring-4 ring-white/30 backdrop-blur-md flex items-center justify-center text-white text-3xl font-black shadow-xl overflow-hidden">
+                  {image ? (
+                    <img src={image} alt={user.name} className="w-full h-full object-cover" />
+                  ) : (
+                    <span>{user.name?.charAt(0).toUpperCase()}</span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowEditModal(true)}
+                  aria-label="Edit foto dan profil"
+                  className="absolute bottom-0 right-0 w-8 h-8 rounded-full fintrack-glow-btn text-[#07484A] flex items-center justify-center active:scale-90 transition-transform"
+                >
+                  <Camera className="w-4 h-4 stroke-[2.4px]" />
+                </button>
+              </div>
 
-        <div className="text-center space-y-1.5">
-          <h3 className="text-xl md:text-2xl font-black text-gray-900 dark:text-white tracking-tight">{user.name}</h3>
-          <div className="flex items-center justify-center gap-2 text-gray-500 dark:text-gray-400">
-            <User className="w-3.5 h-3.5" />
-            <p className="text-xs md:text-sm font-medium">{user.email}</p>
+              <h2 className="mt-3.5 text-xl font-black text-white tracking-tight">
+                {user.name}
+              </h2>
+              <p className="text-xs font-medium text-white/80 mt-0.5">{user.email}</p>
+            </div>
           </div>
-        </div>
+        </section>
 
-        <button 
-          onClick={() => setShowEditModal(true)}
-          className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs md:text-sm uppercase tracking-widest px-10 py-4 rounded-2xl shadow-lg shadow-emerald-500/20 transition-all active:scale-95 cursor-pointer"
-        >
-          Edit Profil
-        </button>
-
-        <div className="w-full h-px bg-gray-100 dark:bg-gray-800/60 my-1 md:hidden" />
-
-        {/* Action Items: Theme & Logout (Mobile Only) */}
-        <div className="w-full space-y-3 md:hidden">
-          {/* Mode Switcher */}
-          <button
-            onClick={() => setTheme(isDark ? "light" : "dark")}
-            className="w-full p-4 rounded-2xl bg-gray-50/80 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 flex items-center justify-between hover:bg-gray-100 dark:hover:bg-gray-800/60 transition-colors text-left cursor-pointer"
-          >
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-500 dark:bg-emerald-500/10 dark:text-emerald-400">
-                {isDark ? <Moon className="w-5 h-5 text-emerald-400" /> : <Sun className="w-5 h-5 text-amber-500" />}
-              </div>
-              <div>
-                <p className="text-xs md:text-sm font-bold text-gray-800 dark:text-gray-100">
-                  Mode Tampilan
-                </p>
-                <p className="text-[11px] text-gray-400 font-medium">
-                  {isDark ? "Mode Gelap (Dark)" : "Mode Terang (Light)"}
-                </p>
-              </div>
+        {/* Curved Sheet Content */}
+        <div className="-mt-6 relative z-20 rounded-t-[30px] bg-[#F3F6F6] dark:bg-[#091314] px-4 pt-5 space-y-3.5">
+          {success && (
+            <div className="p-3.5 bg-[#E9F7F5] dark:bg-[#132E30] text-[#0B6A6D] dark:text-[#55E3A8] text-xs font-bold rounded-2xl border border-[#CBE7E7] dark:border-[#1E4448] flex items-center justify-center gap-2 animate-in fade-in slide-in-from-top-2">
+              <Check className="w-4 h-4" /> Profil berhasil diperbarui!
             </div>
+          )}
 
-            <div className="w-12 h-6 bg-gray-300 dark:bg-emerald-600 rounded-full relative transition-colors p-0.5">
-              <div
-                className={`w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-300 flex items-center justify-center ${
-                  isDark ? "translate-x-[24px]" : "translate-x-0"
-                }`}
-              >
-                {isDark ? (
-                  <Moon className="w-3 h-3 text-emerald-600" />
-                ) : (
-                  <Sun className="w-3 h-3 text-amber-500" />
-                )}
+          {/* Menu Pengaturan Akun */}
+          <div className="bg-white dark:bg-[#101E20] rounded-[24px] border border-[#E6EFEF] dark:border-[#1B3134] shadow-[0_8px_28px_-12px_rgba(11,106,109,0.08)] overflow-hidden divide-y divide-[#EEF5F5] dark:divide-[#1B3134]">
+            <button
+              type="button"
+              onClick={() => setShowEditModal(true)}
+              className="w-full p-4 flex items-center justify-between gap-3 hover:bg-[#F6FAFA] dark:hover:bg-[#152628] transition-colors text-left active:bg-[#EDF6F6]"
+            >
+              <div className="flex items-center gap-3.5">
+                <div className="w-10 h-10 rounded-[14px] bg-[#E9F7F5] dark:bg-[#132E30] text-[#0B6A6D] dark:text-[#55E3A8] flex items-center justify-center shrink-0">
+                  <Pencil className="w-[18px] h-[18px]" />
+                </div>
+                <div>
+                  <p className="text-sm font-extrabold text-[#0F2324] dark:text-[#EAF3F3]">Edit Profil & Foto</p>
+                  <p className="text-[11px] font-medium text-[#6B8586] dark:text-[#86A4A5]">Ubah nama lengkap atau foto profil</p>
+                </div>
               </div>
-            </div>
-          </button>
+              <ChevronRight className="w-4 h-4 text-[#8DA7A8] shrink-0" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setTheme(isDark ? "light" : "dark")}
+              className="w-full p-4 flex items-center justify-between gap-3 hover:bg-[#F6FAFA] dark:hover:bg-[#152628] transition-colors text-left"
+            >
+              <div className="flex items-center gap-3.5">
+                <div className="w-10 h-10 rounded-[14px] bg-[#E9F7F5] dark:bg-[#132E30] text-[#0B6A6D] dark:text-[#CCF669] flex items-center justify-center shrink-0">
+                  {isDark ? <Moon className="w-[18px] h-[18px]" /> : <Sun className="w-[18px] h-[18px]" />}
+                </div>
+                <div>
+                  <p className="text-sm font-extrabold text-[#0F2324] dark:text-[#EAF3F3]">Mode Tampilan</p>
+                  <p className="text-[11px] font-medium text-[#6B8586] dark:text-[#86A4A5]">
+                    {isDark ? "Mode Gelap (Dark)" : "Mode Terang (Light)"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="w-12 h-6 bg-[#C7DADA] dark:bg-[#0E787B] rounded-full relative transition-colors p-0.5 shrink-0">
+                <div
+                  className={`w-5 h-5 bg-white dark:bg-[#091314] rounded-full shadow-md transition-transform duration-300 flex items-center justify-center ${
+                    isDark ? "translate-x-[24px]" : "translate-x-0"
+                  }`}
+                >
+                  {isDark ? (
+                    <Moon className="w-3 h-3 text-[#CCF669]" />
+                  ) : (
+                    <Sun className="w-3 h-3 text-[#0B6A6D]" />
+                  )}
+                </div>
+              </div>
+            </button>
+          </div>
 
           {/* Tombol Keluar */}
           <button
+            type="button"
             onClick={() => setShowLogout(true)}
-            className="w-full p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/20 border border-rose-100 dark:border-rose-900/30 flex items-center justify-between hover:bg-rose-100/70 dark:hover:bg-rose-900/30 transition-colors text-left cursor-pointer group"
+            className="w-full p-4 rounded-[22px] bg-white dark:bg-[#101E20] border border-rose-100 dark:border-rose-900/35 flex items-center justify-between gap-3 hover:bg-rose-50/70 dark:hover:bg-rose-950/25 transition-colors text-left shadow-xs active:scale-[0.99]"
           >
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 group-hover:scale-110 transition-transform">
-                <LogOut className="w-5 h-5" />
+            <div className="flex items-center gap-3.5">
+              <div className="w-10 h-10 rounded-[14px] bg-rose-50 dark:bg-rose-950/40 text-rose-500 flex items-center justify-center shrink-0">
+                <LogOut className="w-[18px] h-[18px]" />
               </div>
               <div>
-                <p className="text-xs md:text-sm font-bold text-rose-600 dark:text-rose-400">
-                  Keluar dari Akun
-                </p>
-                <p className="text-[11px] text-rose-400 dark:text-rose-500/80 font-medium">
-                  Selesaikan dan akhiri sesi akun ini
-                </p>
+                <p className="text-sm font-extrabold text-rose-600 dark:text-rose-400">Keluar dari Akun</p>
+                <p className="text-[11px] font-medium text-rose-400 dark:text-rose-500/80">Akhiri sesi login di perangkat ini</p>
               </div>
             </div>
+            <ChevronRight className="w-4 h-4 text-rose-300 shrink-0" />
           </button>
         </div>
-      </GlassCard>
+      </div>
+
+      {/* ==================== DESKTOP PROFILE LAYOUT ==================== */}
+      <div className="hidden md:block space-y-8 animate-fade-in px-4 max-w-2xl mx-auto pb-10">
+        <div className="text-center mb-8">
+          <h2 className="text-3xl font-black text-[#0F2324] dark:text-[#EAF3F3] tracking-tight">Profil Pengguna</h2>
+          <p className="text-sm text-[#6B8586] dark:text-[#86A4A5] font-medium mt-1">Informasi personal akun Anda</p>
+        </div>
+
+        {success && (
+          <div className="p-4 bg-[#E9F7F5] dark:bg-[#132E30] text-[#0B6A6D] dark:text-[#55E3A8] text-sm font-bold rounded-2xl border border-[#CBE7E7] dark:border-[#1E4448] text-center flex items-center justify-center gap-2 mb-4 animate-in fade-in slide-in-from-top-2">
+            <Check className="w-4 h-4" /> Profil berhasil diperbarui!
+          </div>
+        )}
+
+        <GlassCard className="p-0 overflow-hidden shadow-[0_14px_38px_-14px_rgba(11,106,109,0.16)] relative group">
+          <div className="h-32 fintrack-teal-hero relative overflow-hidden">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 fintrack-geo-pattern" />
+          </div>
+
+          <div className="px-10 pb-10 -mt-16 flex flex-col items-center gap-6 relative z-10">
+            <div className="w-32 h-32 rounded-full bg-gradient-to-tr from-[#0B6A6D] to-[#158F8C] flex items-center justify-center text-white text-4xl font-black shadow-2xl overflow-hidden border-4 border-white dark:border-[#101E20] group-hover:scale-105 transition-transform duration-500">
+              {image ? (
+                <img src={image} alt={user.name} className="w-full h-full object-cover" />
+              ) : (
+                <span>{user.name?.charAt(0).toUpperCase()}</span>
+              )}
+            </div>
+
+            <div className="text-center space-y-1">
+              <h3 className="text-2xl font-black text-[#0F2324] dark:text-[#EAF3F3] tracking-tight">{user.name}</h3>
+              <div className="flex items-center justify-center gap-2 text-[#6B8586] dark:text-[#86A4A5]">
+                <User className="w-3.5 h-3.5" />
+                <p className="text-sm font-medium">{user.email}</p>
+              </div>
+            </div>
+
+            <button
+              onClick={() => setShowEditModal(true)}
+              className="bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] hover:opacity-95 text-white font-black text-sm uppercase tracking-widest px-10 py-3.5 rounded-2xl shadow-lg shadow-teal-900/20 transition-all active:scale-95 cursor-pointer"
+            >
+              Edit Profil
+            </button>
+          </div>
+        </GlassCard>
+      </div>
 
       {/* Hidden Inputs */}
       <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" className="hidden" />
@@ -347,6 +428,6 @@ export default function ProfileContent({ user }: { user: any }) {
         onConfirm={handleLogout}
         onCancel={() => setShowLogout(false)}
       />
-    </div>
+    </>
   );
 }

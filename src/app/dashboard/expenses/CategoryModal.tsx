@@ -62,8 +62,8 @@ export default function CategoryModal({ isOpen, onClose, categories }: Props) {
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
       <div className="fixed inset-0 bg-black/60 backdrop-blur-[6px] animate-in fade-in duration-300" onClick={onClose} />
 
-      <div className="relative w-full max-w-xl bg-white dark:bg-[#1E1E2D] rounded-[32px] shadow-[0_20px_50px_rgba(0,0,0,0.3)] overflow-hidden border border-gray-100 dark:border-gray-800 animate-in zoom-in-95 duration-300 flex flex-col max-h-[85vh]">
-        <div className="px-6 md:px-10 py-6 md:py-8 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center bg-gray-50/50 dark:bg-gray-800/30">
+      <div className="relative w-full max-w-xl bg-white dark:bg-[#101E20] rounded-[32px] shadow-[0_20px_50px_rgba(0,0,0,0.3)] overflow-hidden border border-[#E4EFEF] dark:border-[#1B3134] animate-in zoom-in-95 duration-300 flex flex-col max-h-[85vh]">
+        <div className="px-6 md:px-10 py-6 md:py-8 border-b border-[#E4EFEF] dark:border-[#1B3134] flex justify-between items-center bg-gray-50/50 dark:bg-gray-800/30">
           <div className="flex items-center gap-4 text-left">
             <div className="p-3 bg-emerald-100 dark:bg-emerald-900/40 rounded-2xl">
               <ListPlus className="w-6 h-6 text-emerald-600" />
@@ -89,7 +89,7 @@ export default function CategoryModal({ isOpen, onClose, categories }: Props) {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="cth: Makanan, Transport..."
-                  className="w-full px-4 md:px-6 py-3 md:py-4 rounded-2xl border-2 border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-rose-500/50 transition-all font-bold"
+                  className="w-full px-4 md:px-6 py-3 md:py-4 rounded-2xl border-2 border-[#E4EFEF] dark:border-[#1B3134] bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-rose-500/50 transition-all font-bold"
                 />
                 {isSaving(name) && <Award className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-amber-500 animate-pulse" />}
               </div>
@@ -106,7 +106,7 @@ export default function CategoryModal({ isOpen, onClose, categories }: Props) {
           <div className="space-y-4">
             <h4 className="text-[11px] font-black text-gray-400 uppercase tracking-widest px-1">Daftar Kategori</h4>
             {categories.length === 0 ? (
-              <div className="p-12 text-center border-2 border-dashed border-gray-100 dark:border-gray-800 rounded-[32px]">
+              <div className="p-12 text-center border-2 border-dashed border-[#E4EFEF] dark:border-[#1B3134] rounded-[32px]">
                 <p className="text-gray-400 font-bold italic">Belum ada kategori yang terdaftar.</p>
               </div>
             ) : (

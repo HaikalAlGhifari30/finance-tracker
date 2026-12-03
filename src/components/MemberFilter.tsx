@@ -46,29 +46,29 @@ export function MemberFilter({ members, className = "", hideAll = false, value, 
     <div className={`relative ${className} z-30`}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center gap-2 md:gap-3 px-3 md:px-5 py-3 rounded-2xl bg-white dark:bg-[#1E1E2D] border border-gray-100 dark:border-gray-800 shadow-sm hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-all text-xs md:text-sm font-bold text-gray-700 dark:text-gray-300 min-w-0 justify-between"
+        className="w-full flex items-center gap-2 px-3.5 py-2.5 rounded-[18px] bg-white dark:bg-[#101E20] border border-[#E4EFEF] dark:border-[#1B3134] shadow-xs hover:bg-[#F3F8F8] dark:hover:bg-[#16292B] transition-all text-xs font-extrabold text-[#0F2324] dark:text-[#EAF3F3] min-w-0 justify-between cursor-pointer"
       >
         <div className="flex items-center gap-1.5 md:gap-2 min-w-0 overflow-hidden">
-          {currentMember === "all" ? <Users className="w-4 h-4 text-emerald-500 shrink-0" /> : <User className="w-4 h-4 text-blue-500 shrink-0" />}
+          {currentMember === "all" ? <Users className="w-4 h-4 text-[#0B6A6D] dark:text-[#55E3A8] shrink-0" /> : <User className="w-4 h-4 text-[#0B6A6D] dark:text-[#55E3A8] shrink-0" />}
           <span className="truncate">{currentLabel}</span>
         </div>
-        <ChevronDown className={`w-3.5 h-3.5 md:w-4 md:h-4 text-gray-400 shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`w-3.5 h-3.5 text-[#7A9596] shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
       {isOpen && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)}></div>
-          <div className="absolute top-full left-0 mt-2 w-56 bg-white dark:bg-[#1E1E2D] rounded-2xl shadow-2xl border border-gray-100 dark:border-gray-800 py-2 z-50 animate-in fade-in zoom-in duration-200">
-            <div className="px-5 py-2 mb-1 border-b border-gray-50 dark:border-gray-800/50">
-              <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">Pilih Anggota</span>
+          <div className="absolute top-full left-0 mt-2 w-56 bg-white dark:bg-[#101E20] rounded-2xl shadow-2xl border border-[#E4EFEF] dark:border-[#1B3134] py-2 z-50 animate-in fade-in zoom-in-95 duration-200">
+            <div className="px-5 py-2 mb-1 border-b border-[#EDF5F5] dark:border-[#1B3134]">
+              <span className="text-[10px] font-black uppercase tracking-widest text-[#7A9596]">Pilih Anggota</span>
             </div>
             
             {!hideAll && (
               <button
                 onClick={() => handleMemberChange("all")}
-                className={`w-full flex items-center gap-3 px-5 py-3 text-xs font-bold transition-colors ${currentMember === 'all' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20' : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800/50'}`}
+                className={`w-full flex items-center gap-3 px-5 py-3 text-xs font-bold transition-colors cursor-pointer ${currentMember === 'all' ? 'bg-[#EBF6F6] text-[#0B6A6D] dark:bg-[#143032] dark:text-[#55E3A8]' : 'text-[#4F6B6C] dark:text-[#98B4B5] hover:bg-[#F3F8F8] dark:hover:bg-[#16292B]'}`}
               >
-                <Users className={`w-4 h-4 ${currentMember === 'all' ? 'text-emerald-500' : 'text-gray-400'}`} />
+                <Users className={`w-4 h-4 ${currentMember === 'all' ? 'text-[#0B6A6D] dark:text-[#55E3A8]' : 'text-[#7A9596]'}`} />
                 Semua Anggota
               </button>
             )}
@@ -80,7 +80,7 @@ export function MemberFilter({ members, className = "", hideAll = false, value, 
                 <button
                   key={member.id}
                   onClick={() => handleMemberChange(member.id)}
-                  className={`w-full flex items-center gap-3 px-5 py-3 text-xs font-bold transition-colors ${isSelected ? `${color.bg} ${color.text}` : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800/50'}`}
+                  className={`w-full flex items-center gap-3 px-5 py-3 text-xs font-bold transition-colors cursor-pointer ${isSelected ? `${color.bg} ${color.text}` : 'text-[#4F6B6C] dark:text-[#98B4B5] hover:bg-[#F3F8F8] dark:hover:bg-[#16292B]'}`}
                 >
                   <div className={`w-2.5 h-2.5 rounded-full ${color.dot}`} />
                   {member.name}

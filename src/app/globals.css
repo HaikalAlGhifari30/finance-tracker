@@ -7,26 +7,65 @@
 }
 
 :root {
-  --background: #F8F9FD;
-  --foreground: #171717;
+  --background: #F3F6F6;
+  --foreground: #0F2324;
+  --fintrack-teal-dark: #095C5F;
+  --fintrack-teal: #0E787B;
+  --fintrack-teal-light: #169896;
+  --fintrack-lime: #B8F25A;
+}
+
+.dark {
+  --background: #091314;
+  --foreground: #EAF3F3;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #13111C;
-    --foreground: #ededed;
+  :root:not(.light) {
+    --background: #091314;
+    --foreground: #EAF3F3;
   }
 }
 
 /* Prevent blank white flash during page transitions on mobile */
 html {
-  background: #13111C;
+  background: var(--background);
 }
 
 body {
   color: var(--foreground);
   background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+}
+
+/* Signature Deep Teal Geometric FinTech Hero */
+.fintrack-teal-hero {
+  background-color: #0B6A6D;
+  background-image:
+    radial-gradient(ellipse 85% 60% at 85% 10%, rgba(184, 242, 90, 0.16), transparent 58%),
+    radial-gradient(ellipse 75% 55% at 10% 90%, rgba(28, 181, 163, 0.25), transparent 60%),
+    linear-gradient(155deg, #095B5E 0%, #0E7C7E 48%, #0A6367 100%);
+  position: relative;
+}
+
+.dark .fintrack-teal-hero {
+  background-color: #06393B;
+  background-image:
+    radial-gradient(ellipse 85% 60% at 85% 10%, rgba(184, 242, 90, 0.14), transparent 58%),
+    radial-gradient(ellipse 75% 55% at 10% 90%, rgba(28, 181, 163, 0.2), transparent 60%),
+    linear-gradient(155deg, #063638 0%, #0A5356 50%, #063134 100%);
+}
+
+.fintrack-geo-pattern {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.11' stroke-width='1'%3E%3Cpath d='M36 0L72 36L36 72L0 36Z'/%3E%3Cpath d='M36 12L60 36L36 60L12 36Z'/%3E%3Cpath d='M0 0L24 0L0 24ZM72 0L48 0L72 24ZM0 72L24 72L0 48ZM72 72L48 72L72 48Z'/%3E%3Ccircle cx='36' cy='36' r='3' fill='%23ffffff' fill-opacity='0.08'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 72px 72px;
+}
+
+.fintrack-glow-btn {
+  background: linear-gradient(135deg, #CCF669 0%, #3FE0A3 55%, #129E96 100%);
+  box-shadow:
+    0 0 0 2px rgba(204, 246, 105, 0.35),
+    0 8px 22px -4px rgba(184, 242, 90, 0.45);
 }
 
 @layer utilities {
@@ -137,10 +176,10 @@ input:-webkit-autofill:active {
 .dark input:-webkit-autofill:hover, 
 .dark input:-webkit-autofill:focus, 
 .dark input:-webkit-autofill:active {
-    -webkit-box-shadow: 0 0 0 1000px #1E1E2D inset !important;
-    -webkit-text-fill-color: #ededed !important;
-    background-color: #1E1E2D !important;
-    color: #ededed !important;
+    -webkit-box-shadow: 0 0 0 1000px #101E20 inset !important;
+    -webkit-text-fill-color: #EAF3F3 !important;
+    background-color: #101E20 !important;
+    color: #EAF3F3 !important;
 }
 
 /* Fix for iOS / Webkit date input native icon overlaying text */

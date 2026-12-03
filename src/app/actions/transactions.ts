@@ -1,11 +1,13 @@
 "use server";
 
 import { db } from "@/db";
-import { transactions } from "@/db/schema";
+import { transactions, categories, goals } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { eq, and } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
+import { getAccounts } from "./accounts";
+import { getMembers } from "./members";
 
 export async function addTransaction(data: {
   amount: number;
@@ -94,6 +96,7 @@ export async function addTransaction(data: {
     revalidatePath("/dashboard/expenses");
     revalidatePath("/dashboard/accounts");
     revalidatePath("/dashboard/savings");
+    revalidatePath("/dashboard/budget");
     return { success: true };
   } catch (error: unknown) {
     console.error("Failed to add transaction:", error);
@@ -174,9 +177,54 @@ export async function updateTransaction(id: string, data: {
     revalidatePath("/dashboard/expenses");
     revalidatePath("/dashboard/accounts");
     revalidatePath("/dashboard/savings");
+    revalidatePath("/dashboard/budget");
     return { success: true };
   } catch (error) {
     console.error("Failed to update transaction:", error);
     return { error: "Failed to update transaction" };
   }
+}
+
+export async function getQuickExpenseContext() {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session?.user) return null;
+
+  const userId = session.user.id;
+
+  const [expenseCategories, userGoals, userAccounts, userMembers, allSavingsRelated] = await Promise.all([
+    db.select().from(categories).where(and(eq(categories.userId, userId), eq(categories.type, "EXPENSE"))).execute(),
+    db.select().from(goals).where(eq(goals.userId, userId)).execute(),
+    getAccounts(),
+    getMembers(),
+    db.select({
+      type: transactions.type,
+      amount: transactions.amount,
+      accountId: transactions.accountId,
+    })
+    .from(transactions)
+    .where(
+      and(
+        eq(transactions.userId, userId),
+        sql`${transactions.type} IN ('SAVING', 'WITHDRAWAL') OR (${transactions.type} = 'EXPENSE' AND ${transactions.accountId} IS NULL)`
+      )
+    )
+    .execute(),
+  ]);
+
+  const totalSavings = allSavingsRelated.reduce((acc, t) => {
+    const amt = Number(t.amount);
+    if (t.type === "SAVING") return acc + amt;
+    return acc - amt;
+  }, 0);
+
+  return {
+    categories: expenseCategories,
+    goals: userGoals,
+    accounts: userAccounts,
+    members: userMembers,
+    totalSavings,
+  };
 }

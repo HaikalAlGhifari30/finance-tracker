@@ -174,17 +174,17 @@ export default function SavingsActionModal({ isOpen, onClose, mode, accounts, go
     <div className="fixed inset-0 z-[99999] flex items-end md:items-center justify-center md:p-4 text-left">
       <div className="fixed inset-0 bg-black/75 backdrop-blur-[12px] animate-in fade-in duration-300" onClick={onClose} />
 
-      <div className="relative w-full md:max-w-lg bg-white dark:bg-[#1E1E2D] rounded-t-[32px] md:rounded-[48px] shadow-[0_40px_100px_rgba(0,0,0,0.5)] overflow-hidden border border-gray-100 dark:border-gray-800 animate-in slide-in-from-bottom md:zoom-in-95 duration-300 flex flex-col max-h-[85dvh] md:max-h-[90vh]">
+      <div className="relative w-full md:max-w-lg bg-white dark:bg-[#101E20] rounded-t-[32px] md:rounded-[48px] shadow-[0_40px_100px_rgba(0,0,0,0.5)] overflow-hidden border border-[#E4EFEF] dark:border-[#1B3134] animate-in slide-in-from-bottom md:zoom-in-95 duration-300 flex flex-col max-h-[85dvh] md:max-h-[90vh]">
         {/* Mobile drag handle */}
         <div className="md:hidden flex justify-center pt-3 pb-1">
           <div className="w-12 h-1.5 rounded-full bg-gray-300 dark:bg-gray-600/80" />
         </div>
-        <div className="px-5 md:px-10 py-3.5 md:py-8 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center bg-gray-50/50 dark:bg-gray-800/30">
+        <div className="px-5 md:px-10 py-3.5 md:py-8 border-b border-[#E4EFEF] dark:border-[#1B3134] flex justify-between items-center bg-gray-50/50 dark:bg-gray-800/30">
           <div className="flex items-center gap-3 md:gap-5">
-            <div className={`p-2.5 md:p-4 rounded-[16px] md:rounded-[24px] transition-all duration-500 shadow-lg ${
+            <div className={`p-2.5 md:p-4 rounded-[16px] md:rounded-[24px] transition-all duration-300 shadow-md ${
               mode === 'WITHDRAWAL' 
-                ? 'bg-blue-600 text-white shadow-blue-500/20' 
-                : 'bg-amber-500 text-white shadow-amber-500/20'
+                ? 'bg-rose-600 text-white shadow-rose-500/20' 
+                : 'bg-gradient-to-br from-[#0B6A6D] to-[#158F8C] text-white shadow-teal-900/20'
               }`}>
               {mode === 'SAVING' ? <ArrowUpCircle className="w-4 h-4 md:w-6 md:h-6" /> :
                 mode === 'WITHDRAWAL' ? <ArrowDownCircle className="w-4 h-4 md:w-6 md:h-6" /> :
@@ -210,8 +210,8 @@ export default function SavingsActionModal({ isOpen, onClose, mode, accounts, go
               <label className="text-[10px] md:text-[11px] font-black text-gray-400 uppercase tracking-[0.2em] px-1">Jumlah Nominal (Rp)</label>
               <div className="relative group">
                 <div className="absolute left-4 md:left-6 top-1/2 -translate-y-1/2 flex items-center gap-2 pointer-events-none z-10">
-                  <Banknote className={`hidden sm:block w-7 h-7 text-gray-300 transition-colors ${mode === 'WITHDRAWAL' ? 'group-hover:text-blue-400' : 'group-hover:text-amber-400'}`} />
-                  <span className={`font-black text-base md:text-2xl group-focus-within:opacity-100 transition-colors ${mode === 'WITHDRAWAL' ? 'text-blue-500' : 'text-amber-500'}`}>Rp</span>
+                  <Banknote className={`hidden sm:block w-7 h-7 text-[#8DA7A8] transition-colors ${mode === 'WITHDRAWAL' ? 'group-hover:text-rose-500' : 'group-hover:text-[#0B6A6D]'}`} />
+                  <span className={`font-black text-base md:text-2xl transition-colors ${mode === 'WITHDRAWAL' ? 'text-rose-600 dark:text-rose-400' : 'text-[#0B6A6D] dark:text-[#55E3A8]'}`}>Rp</span>
                 </div>
                 <input
                   type="text"
@@ -220,7 +220,7 @@ export default function SavingsActionModal({ isOpen, onClose, mode, accounts, go
                   value={amount}
                   onChange={handleAmountChange}
                   placeholder="0"
-                  className={`w-full pl-14 sm:pl-24 pr-4 md:pr-8 py-3 md:py-5 rounded-[18px] md:rounded-[32px] border-2 border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none transition-all font-black text-xl md:text-3xl shadow-inner ${mode === 'WITHDRAWAL' ? 'text-blue-600 focus:border-blue-500/50' : 'text-amber-600 focus:border-amber-500/50'}`}
+                  className={`w-full pl-14 sm:pl-24 pr-4 md:pr-8 py-3 md:py-5 rounded-[18px] md:rounded-[32px] border-2 border-[#DCEAEA] dark:border-[#1E3639] bg-[#F4F8F8] dark:bg-[#0B1718] focus:outline-none transition-all font-black text-xl md:text-3xl tabular-nums ${mode === 'WITHDRAWAL' ? 'text-rose-600 dark:text-rose-400 focus:border-rose-500' : 'text-[#0B6A6D] dark:text-[#55E3A8] focus:border-[#0B6A6D] dark:focus:border-[#55E3A8]'}`}
                 />
               </div>
             </div>
@@ -234,7 +234,7 @@ export default function SavingsActionModal({ isOpen, onClose, mode, accounts, go
                       value={memberId}
                       required
                       onChange={(e) => setMemberId(e.target.value)}
-                      className="w-full pl-12 pr-8 py-4 md:py-5 rounded-[20px] md:rounded-[24px] border-2 border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-amber-500/50 transition-all appearance-none cursor-pointer font-bold text-xs md:text-sm"
+                      className="w-full pl-12 pr-8 py-4 md:py-5 rounded-[20px] md:rounded-[24px] border-2 border-[#DCEAEA] dark:border-[#1E3639] bg-[#F4F8F8] dark:bg-[#0B1718] text-[#0F2324] dark:text-[#EAF3F3] focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all appearance-none cursor-pointer font-bold text-xs md:text-sm"
                     >
                       <option value="" disabled>Pilih Anggota</option>
                       {members.map(m => (
@@ -255,15 +255,15 @@ export default function SavingsActionModal({ isOpen, onClose, mode, accounts, go
                       value={goalId}
                       required
                       onChange={(e) => setGoalId(e.target.value)}
-                      className="w-full pl-12 pr-8 py-4 md:py-5 rounded-[20px] md:rounded-[24px] border-2 border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-amber-500/50 transition-all appearance-none cursor-pointer font-bold text-xs md:text-sm"
+                      className="w-full pl-12 pr-8 py-4 md:py-5 rounded-[20px] md:rounded-[24px] border-2 border-[#DCEAEA] dark:border-[#1E3639] bg-[#F4F8F8] dark:bg-[#0B1718] text-[#0F2324] dark:text-[#EAF3F3] focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all appearance-none cursor-pointer font-bold text-xs md:text-sm"
                     >
                       <option value="" disabled>Pilih Target Goal</option>
                       {goals.map(goal => (
                         <option key={goal.id} value={goal.id}>{goal.name} (Saldo: Rp {Number(goal.balance).toLocaleString('id-ID')})</option>
                       ))}
                     </select>
-                    <Target className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-amber-500" />
-                    <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-amber-500" />
+                    <Target className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#0B6A6D] dark:text-[#55E3A8]" />
+                    <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#0B6A6D] dark:text-[#55E3A8]" />
                   </div>
                 </div>
               ) : (
@@ -278,7 +278,7 @@ export default function SavingsActionModal({ isOpen, onClose, mode, accounts, go
                           value={accountId}
                           required
                           onChange={(e) => setAccountId(e.target.value)}
-                          className="w-full pl-12 pr-8 py-4 md:py-5 rounded-[20px] md:rounded-[24px] border-2 border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-amber-500/50 transition-all appearance-none cursor-pointer font-bold text-xs md:text-sm"
+                          className="w-full pl-12 pr-8 py-4 md:py-5 rounded-[20px] md:rounded-[24px] border-2 border-[#DCEAEA] dark:border-[#1E3639] bg-[#F4F8F8] dark:bg-[#0B1718] text-[#0F2324] dark:text-[#EAF3F3] focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all appearance-none cursor-pointer font-bold text-xs md:text-sm"
                         >
                           <option value="" disabled>Pilih Rekening</option>
                           {filteredAccounts.map(acc => (
@@ -299,7 +299,7 @@ export default function SavingsActionModal({ isOpen, onClose, mode, accounts, go
                       <select
                         value={goalId}
                         onChange={(e) => setGoalId(e.target.value)}
-                        className="w-full pl-12 pr-8 py-4 md:py-5 rounded-[20px] md:rounded-[24px] border-2 border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-amber-500/50 transition-all appearance-none cursor-pointer font-bold text-xs md:text-sm"
+                        className="w-full pl-12 pr-8 py-4 md:py-5 rounded-[20px] md:rounded-[24px] border-2 border-[#DCEAEA] dark:border-[#1E3639] bg-[#F4F8F8] dark:bg-[#0B1718] text-[#0F2324] dark:text-[#EAF3F3] focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all appearance-none cursor-pointer font-bold text-xs md:text-sm"
                       >
                         <option value="">
                           {mode === 'SAVING' ? "Tabungan Umum (Tanpa Alokasi)" : `Tabungan Umum (Pindahkan Balik)`}
@@ -308,8 +308,8 @@ export default function SavingsActionModal({ isOpen, onClose, mode, accounts, go
                           <option key={goal.id} value={goal.id}>{goal.name} (Saldo: Rp {Number(goal.balance).toLocaleString('id-ID')})</option>
                         ))}
                       </select>
-                      <Target className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-amber-500" />
-                      <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-amber-500" />
+                      <Target className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#0B6A6D] dark:text-[#55E3A8]" />
+                      <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#0B6A6D] dark:text-[#55E3A8]" />
                     </div>
                   </div>
                 </>
@@ -324,7 +324,7 @@ export default function SavingsActionModal({ isOpen, onClose, mode, accounts, go
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder={mode === 'SAVING' ? "cth: Setoran bulanan..." : "cth: Tarik untuk kebutuhan..."}
-                  className="w-full pl-12 pr-8 py-4 md:py-5 rounded-[20px] md:rounded-[24px] border-2 border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-amber-500/50 transition-all font-medium text-xs md:text-sm"
+                  className="w-full pl-12 pr-8 py-4 md:py-5 rounded-[20px] md:rounded-[24px] border-2 border-[#DCEAEA] dark:border-[#1E3639] bg-[#F4F8F8] dark:bg-[#0B1718] text-[#0F2324] dark:text-[#EAF3F3] focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all font-medium text-xs md:text-sm"
                 />
                 <FileText className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
               </div>
@@ -338,7 +338,7 @@ export default function SavingsActionModal({ isOpen, onClose, mode, accounts, go
                   required
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
-                  className="w-full pl-12 pr-8 py-4 md:py-5 rounded-[20px] md:rounded-[24px] border-2 border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-amber-500/50 transition-all font-bold text-xs md:text-sm"
+                  className="w-full pl-12 pr-8 py-4 md:py-5 rounded-[20px] md:rounded-[24px] border-2 border-[#DCEAEA] dark:border-[#1E3639] bg-[#F4F8F8] dark:bg-[#0B1718] text-[#0F2324] dark:text-[#EAF3F3] focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all font-bold text-xs md:text-sm"
                 />
                 <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
               </div>
@@ -351,15 +351,15 @@ export default function SavingsActionModal({ isOpen, onClose, mode, accounts, go
                 onClick={() => setFromBudget(v => !v)}
                 className={`w-full flex items-center justify-between gap-4 px-5 py-4 rounded-[20px] border-2 transition-all duration-300 ${
                   fromBudget
-                    ? 'border-amber-500/40 bg-amber-500/5 dark:bg-amber-500/10'
-                    : 'border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/50'
+                    ? 'border-[#0B6A6D]/40 bg-[#E9F7F5]/60 dark:bg-[#143032]/70'
+                    : 'border-[#E4EFEF] dark:border-[#1B3134] bg-[#F7FAFA] dark:bg-[#0D1A1C]'
                 }`}
               >
                 <div className="text-left">
-                  <p className="text-xs font-bold text-gray-800 dark:text-gray-200">
+                  <p className="text-xs font-bold text-[#0F2324] dark:text-[#EAF3F3]">
                     Potong dari Budget Alokasi?
                   </p>
-                  <p className="text-[10px] text-gray-400 font-medium mt-0.5">
+                  <p className="text-[10px] text-[#6B8586] dark:text-[#86A4A5] font-medium mt-0.5">
                     {fromBudget
                       ? 'Tabungan ini akan mengurangi Budget Alokasi bulan ini'
                       : 'Tabungan dari pemasukan tambahan, tidak mempengaruhi budget'
@@ -367,7 +367,7 @@ export default function SavingsActionModal({ isOpen, onClose, mode, accounts, go
                   </p>
                 </div>
                 <div className={`relative w-12 h-6 rounded-full transition-all duration-300 shrink-0 ${
-                  fromBudget ? 'bg-amber-500' : 'bg-gray-200 dark:bg-gray-700'
+                  fromBudget ? 'bg-[#0B6A6D]' : 'bg-[#D3E3E3] dark:bg-[#1E3538]'
                 }`}>
                   <div className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all duration-300 ${
                     fromBudget ? 'left-[calc(100%-1.375rem)]' : 'left-0.5'
@@ -382,17 +382,17 @@ export default function SavingsActionModal({ isOpen, onClose, mode, accounts, go
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 px-4 py-3 md:py-5 rounded-[16px] md:rounded-[28px] border-2 border-gray-100 dark:border-gray-800 font-black text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800 transition-all active:scale-95 text-[10px] md:text-[11px] uppercase tracking-[0.2em]"
+              className="flex-1 px-4 py-3 md:py-5 rounded-[16px] md:rounded-[28px] border-2 border-[#E4EFEF] dark:border-[#1B3134] font-black text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800 transition-all active:scale-95 text-[10px] md:text-[11px] uppercase tracking-[0.2em]"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={isPending}
-              className={`flex-[1.5] text-white font-black py-3 md:py-5 rounded-[16px] md:rounded-[28px] shadow-xl disabled:opacity-70 transition-all active:scale-95 flex items-center justify-center text-[10px] md:text-[11px] uppercase tracking-[0.2em] ${
+              className={`flex-[1.5] text-white font-black py-3 md:py-5 rounded-[16px] md:rounded-[28px] shadow-lg disabled:opacity-70 transition-all active:scale-95 flex items-center justify-center text-[10px] md:text-[11px] uppercase tracking-[0.2em] cursor-pointer ${
                 mode === 'WITHDRAWAL' 
-                  ? 'bg-blue-600 hover:bg-blue-700 shadow-blue-500/30' 
-                  : 'bg-amber-500 hover:bg-amber-600 shadow-amber-500/30'
+                  ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-500/25' 
+                  : 'bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] hover:opacity-95 shadow-teal-900/25'
               }`}
             >
               {isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : "Konfirmasi Transaksi"}
