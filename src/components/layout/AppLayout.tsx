@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, Home, Users, List, Plus, CreditCard, Moon, Sun, Settings, ChevronLeft, ChevronRight, TrendingUp, Trophy, TrendingDown, Wallet, LayoutGrid, ArrowLeft, Loader2 } from "lucide-react";
+import { LogOut, Home, Users, List, Plus, CreditCard, Moon, Sun, Settings, ChevronLeft, ChevronRight, TrendingUp, Trophy, TrendingDown, Wallet, LayoutGrid, ArrowLeft } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import Link from "next/link";
 import { useEffect, useState, useRef, useCallback } from "react";
@@ -11,7 +11,21 @@ import { GoldBarIcon } from "@/components/icons/GoldBarIcon";
 import ExpenseModal from "@/app/dashboard/expenses/ExpenseModal";
 import { getQuickExpenseContext } from "@/app/actions/transactions";
 
-export function AppLayout({ children, user }: { children: React.ReactNode, user?: any }) {
+export function AppLayout({
+  children,
+  user,
+  initialQuickExpenseData,
+}: {
+  children: React.ReactNode;
+  user?: any;
+  initialQuickExpenseData?: {
+    categories: any[];
+    goals: any[];
+    accounts: any[];
+    members: any[];
+    totalSavings: number;
+  } | null;
+}) {
   const pathname = usePathname();
   const isHomeMobile = pathname === "/dashboard" || pathname === "/dashboard/profile";
   const router = useRouter();
@@ -23,52 +37,52 @@ export function AppLayout({ children, user }: { children: React.ReactNode, user?
   const [showMobileNav, setShowMobileNav] = useState(true);
   const lastScrollY = useRef(0);
 
-  // Quick Add Expense Modal State (Accessible from floating '+' button on any page)
+  // Quick Add Expense Modal State (Pre-hydrated from layout for 0ms instant open!)
   const [isQuickExpenseOpen, setIsQuickExpenseOpen] = useState(false);
-  const [isLoadingQuickExpense, setIsLoadingQuickExpense] = useState(false);
   const [quickExpenseData, setQuickExpenseData] = useState<{
     categories: any[];
     goals: any[];
     accounts: any[];
     members: any[];
     totalSavings: number;
-  } | null>(null);
+  }>(
+    initialQuickExpenseData ?? {
+      categories: [],
+      goals: [],
+      accounts: [],
+      members: [],
+      totalSavings: 0,
+    }
+  );
+  const isRefreshingQuickExpenseRef = useRef(false);
 
-  const loadQuickExpenseContext = useCallback(async () => {
+  // Keep state synced if server layout revalidates
+  useEffect(() => {
+    if (initialQuickExpenseData) {
+      setQuickExpenseData(initialQuickExpenseData);
+    }
+  }, [initialQuickExpenseData]);
+
+  const refreshQuickExpenseInBackground = useCallback(async () => {
+    if (isRefreshingQuickExpenseRef.current) return;
+    isRefreshingQuickExpenseRef.current = true;
     try {
       const ctx = await getQuickExpenseContext();
       if (ctx) {
         setQuickExpenseData(ctx);
       }
-      return ctx;
     } catch (err) {
-      console.error("Failed to load quick expense context:", err);
-      return null;
+      console.error("Failed to refresh quick expense context:", err);
+    } finally {
+      isRefreshingQuickExpenseRef.current = false;
     }
   }, []);
 
-  // Warm cache quietly in background after mount so '+' tap feels instant
-  useEffect(() => {
-    if (!user) return;
-    const timer = setTimeout(() => {
-      loadQuickExpenseContext();
-    }, 600);
-    return () => clearTimeout(timer);
-  }, [user, loadQuickExpenseContext]);
-
-  const handleOpenQuickExpense = async () => {
-    if (quickExpenseData) {
-      setIsQuickExpenseOpen(true);
-      // Silently refresh balances in background
-      loadQuickExpenseContext();
-      return;
-    }
-    setIsLoadingQuickExpense(true);
-    const ctx = await loadQuickExpenseContext();
-    setIsLoadingQuickExpense(false);
-    if (ctx) {
-      setIsQuickExpenseOpen(true);
-    }
+  const handleOpenQuickExpense = () => {
+    // Open synchronously in 0ms using pre-hydrated data!
+    setIsQuickExpenseOpen(true);
+    // Quietly refresh latest balances in the background without blocking UI
+    refreshQuickExpenseInBackground();
   };
 
   useEffect(() => {
@@ -459,43 +473,35 @@ export function AppLayout({ children, user }: { children: React.ReactNode, user?
             </Link>
           </nav>
 
-          {/* Detached Floating Circular Quick-Expense Button (Coral Rose — Direct Input Modal) */}
+          {/* Detached Floating Circular Quick-Expense Button (Coral Rose — 0ms Instant Modal) */}
           <button
             type="button"
             onClick={handleOpenQuickExpense}
-            disabled={isLoadingQuickExpense}
             aria-label="Catat Pengeluaran"
             title="Catat Pengeluaran"
-            className="pointer-events-auto w-[54px] h-[54px] shrink-0 rounded-full flex items-center justify-center active:scale-90 transition-all cursor-pointer bg-gradient-to-tr from-[#E11D48] via-[#F43F5E] to-[#FB7185] text-white shadow-[0_12px_28px_-6px_rgba(225,29,72,0.55)] ring-2 ring-white/90 dark:ring-[#1F3A3D] disabled:opacity-80"
+            className="pointer-events-auto w-[54px] h-[54px] shrink-0 rounded-full flex items-center justify-center active:scale-90 transition-all cursor-pointer bg-gradient-to-tr from-[#E11D48] via-[#F43F5E] to-[#FB7185] text-white shadow-[0_12px_28px_-6px_rgba(225,29,72,0.55)] ring-2 ring-white/90 dark:ring-[#1F3A3D]"
           >
-            {isLoadingQuickExpense ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
-            ) : (
-              <Plus className="w-6 h-6 stroke-[2.8px]" />
-            )}
+            <Plus className="w-6 h-6 stroke-[2.8px]" />
           </button>
         </div>
       </div>
 
-      {/* Global Quick Add Expense Modal (Direct Input without leaving current page) */}
-      {quickExpenseData && (
-        <ExpenseModal
-          isOpen={isQuickExpenseOpen}
-          onClose={() => {
-            setIsQuickExpenseOpen(false);
-            // Refresh balances and current route data
-            loadQuickExpenseContext();
-            router.refresh();
-          }}
-          mode="create"
-          categories={quickExpenseData.categories}
-          goals={quickExpenseData.goals}
-          accounts={quickExpenseData.accounts}
-          totalSavings={quickExpenseData.totalSavings}
-          members={quickExpenseData.members}
-          currentMember="all"
-        />
-      )}
+      {/* Global Quick Add Expense Modal (0ms Instant Open, Direct Input) */}
+      <ExpenseModal
+        isOpen={isQuickExpenseOpen}
+        onClose={() => {
+          setIsQuickExpenseOpen(false);
+          refreshQuickExpenseInBackground();
+          router.refresh();
+        }}
+        mode="create"
+        categories={quickExpenseData.categories}
+        goals={quickExpenseData.goals}
+        accounts={quickExpenseData.accounts}
+        totalSavings={quickExpenseData.totalSavings}
+        members={quickExpenseData.members}
+        currentMember="all"
+      />
     </div>
   );
 }

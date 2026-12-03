@@ -1,5 +1,6 @@
 import { AppLayout } from "@/components/layout/AppLayout";
 import { auth } from "@/lib/auth";
+import { fetchQuickExpenseContextForUser } from "@/lib/quick-expense";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -16,5 +17,16 @@ export default async function DashboardLayout({
     redirect("/");
   }
 
-  return <AppLayout user={session.user as any}>{children}</AppLayout>;
+  const initialQuickExpenseData = await fetchQuickExpenseContextForUser(
+    session.user.id
+  );
+
+  return (
+    <AppLayout
+      user={session.user as any}
+      initialQuickExpenseData={initialQuickExpenseData}
+    >
+      {children}
+    </AppLayout>
+  );
 }

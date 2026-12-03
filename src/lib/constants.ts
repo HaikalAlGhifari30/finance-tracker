@@ -14,63 +14,96 @@ export interface AccountBrandConfig {
 }
 
 export const ACCOUNT_ICONS: Record<string, AccountBrandConfig> = {
-  // Banks
+  // Banks & Digital Banks
   "BCA": { icon: Landmark, color: "#0066AE", bgColor: "bg-blue-50", logo: "/banks/bca.png" },
+  "BLU": { icon: Landmark, color: "#00C3C8", bgColor: "bg-cyan-50", logo: "/banks/blu.png" },
   "MANDIRI": { icon: Landmark, color: "#003D79", bgColor: "bg-amber-50", logo: "/banks/mandiri.png" },
   "BNI": { icon: Landmark, color: "#E55300", bgColor: "bg-orange-50", logo: "/banks/bni.png" },
   "BRI": { icon: Landmark, color: "#00529C", bgColor: "bg-blue-50" },
-  "NEO": { icon: Smartphone, color: "#D9A400", bgColor: "bg-yellow-50" },
-  "BSI": { icon: Landmark, color: "#00A3AD", bgColor: "bg-teal-50" },
-  
+  "BSI": { icon: Landmark, color: "#00A39D", bgColor: "bg-teal-50", logo: "/banks/bsi.png" },
+  "JAGO": { icon: Landmark, color: "#F5A623", bgColor: "bg-amber-50", logo: "/banks/jago.png" },
+  "NEOBANK": { icon: Smartphone, color: "#D9A400", bgColor: "bg-yellow-50", logo: "/banks/neobank.png" },
+  "NEO": { icon: Smartphone, color: "#D9A400", bgColor: "bg-yellow-50", logo: "/banks/neobank.png" },
+
   // E-Wallets
   "OVO": { icon: Smartphone, color: "#4C2A86", bgColor: "bg-purple-50" },
-  "GOPAY": { icon: Smartphone, color: "#00AED6", bgColor: "bg-cyan-50" },
+  "GOPAY": { icon: Smartphone, color: "#00AED6", bgColor: "bg-cyan-50", logo: "/banks/gopay.png" },
   "DANA": { icon: Smartphone, color: "#118EEA", bgColor: "bg-blue-50", logo: "/banks/dana.png" },
   "SHOPEEPAY": { icon: Smartphone, color: "#EE4D2D", bgColor: "bg-orange-50", logo: "/banks/shopeepay.png" },
   "SHOPEE": { icon: Smartphone, color: "#EE4D2D", bgColor: "bg-orange-50", logo: "/banks/shopeepay.png" },
   "LINKAJA": { icon: Smartphone, color: "#E61B2E", bgColor: "bg-red-50" },
 
   // Cash
-  "CASH": { icon: Banknote, color: "#0B6A6D", bgColor: "bg-[#E9F7F5]" },
-  
+  "CASH": { icon: Banknote, color: "#0B6A6D", bgColor: "bg-[#E9F7F5]", logo: "/banks/cash.svg" },
+
   // Default
   "DEFAULT": { icon: Wallet, color: "#0B6A6D", bgColor: "bg-[#E9F7F5]" },
 };
 
+// Ordered from most-specific to least-specific so e.g. "blu by BCA Digital" matches BLU before BCA
+const BRAND_ALIAS_RULES: Array<{ key: keyof typeof ACCOUNT_ICONS; patterns: string[] }> = [
+  { key: "BLU", patterns: ["bcadigital", "blubybca", "bankblu", "blu"] },
+  { key: "BSI", patterns: ["banksyariahindonesia", "syariahindonesia", "byondbsi", "bsi"] },
+  { key: "JAGO", patterns: ["bankjago", "jagosyariah", "kantongjago", "jago"] },
+  { key: "NEOBANK", patterns: ["bankneocommerce", "neocommerce", "neobank", "bankneo", "bnc", "neo"] },
+  { key: "GOPAY", patterns: ["gopay", "gojek"] },
+  { key: "SHOPEEPAY", patterns: ["shopeepay", "shopee", "spay"] },
+  { key: "DANA", patterns: ["dana"] },
+  { key: "BCA", patterns: ["mybca", "bankbca", "bca"] },
+  { key: "MANDIRI", patterns: ["livinmandiri", "livinbymandiri", "bankmandiri", "mandiri", "livin"] },
+  { key: "BNI", patterns: ["wondrbni", "bankbni", "wondr", "bni"] },
+  { key: "BRI", patterns: ["brimo", "bankbri", "bri"] },
+  { key: "OVO", patterns: ["ovo"] },
+  { key: "LINKAJA", patterns: ["linkaja"] },
+  { key: "CASH", patterns: ["cash", "tunai", "dompet", "kas"] },
+];
+
 export function getAccountBrand(name: string, type: string): AccountBrandConfig {
-  const upper = (name || "").trim().toUpperCase();
+  const raw = (name || "").trim();
+  const upper = raw.toUpperCase();
   if (ACCOUNT_ICONS[upper]) return ACCOUNT_ICONS[upper];
 
-  // Partial brand match (e.g., "BCA Bokal", "Bank Mandiri", "Shopee Pay", "BNI Taplus")
-  if (upper.includes("BCA")) return ACCOUNT_ICONS.BCA;
-  if (upper.includes("MANDIRI")) return ACCOUNT_ICONS.MANDIRI;
-  if (upper.includes("BNI")) return ACCOUNT_ICONS.BNI;
-  if (upper.includes("SHOPEE") || upper.includes("SPAY")) return ACCOUNT_ICONS.SHOPEEPAY;
-  if (upper.includes("BRI")) return ACCOUNT_ICONS.BRI;
-  if (upper.includes("BSI")) return ACCOUNT_ICONS.BSI;
-  if (upper.includes("NEO") || upper.includes("BNC")) return ACCOUNT_ICONS.NEO;
-  if (upper.includes("OVO")) return ACCOUNT_ICONS.OVO;
-  if (upper.includes("GOPAY")) return ACCOUNT_ICONS.GOPAY;
-  if (upper.includes("DANA")) return ACCOUNT_ICONS.DANA;
-  if (upper.includes("LINKAJA")) return ACCOUNT_ICONS.LINKAJA;
-  if (upper.includes("CASH") || upper.includes("TUNAI") || upper.includes("DOMPET")) {
-    return ACCOUNT_ICONS.CASH;
+  // Compact alphanumeric normalization ("Go-Pay", "Go Pay", "B.C.A", "blu by BCA" -> "gopay", "bca", "blubybca")
+  const compact = raw.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const words = raw
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .split(" ")
+    .filter(Boolean);
+
+  for (const rule of BRAND_ALIAS_RULES) {
+    for (const pattern of rule.patterns) {
+      // Avoid short word false-positives like "neo" inside unrelated words; allow word match or substring >= 3 chars
+      if (words.includes(pattern) || (pattern.length >= 3 && compact.includes(pattern))) {
+        return ACCOUNT_ICONS[rule.key];
+      }
+    }
   }
 
   return ACCOUNT_ICONS[type] || ACCOUNT_ICONS.DEFAULT;
 }
 
 export const PRESET_ACCOUNTS = [
+  // Bank & Bank Digital
   { name: "BCA", type: "BANK" },
   { name: "Mandiri", type: "BANK" },
   { name: "BNI", type: "BANK" },
+  { name: "BSI", type: "BANK" },
   { name: "BRI", type: "BANK" },
-  { name: "Neo", type: "EWALLET" },
-  { name: "OVO", type: "EWALLET" },
+  { name: "Bank Jago", type: "BANK" },
+  { name: "blu by BCA", type: "BANK" },
+  { name: "Neobank", type: "BANK" },
+  // E-Wallet & Bank Digital
   { name: "GoPay", type: "EWALLET" },
   { name: "Dana", type: "EWALLET" },
   { name: "ShopeePay", type: "EWALLET" },
-  { name: "Cash", type: "CASH" },
+  { name: "Bank Jago", type: "EWALLET" },
+  { name: "blu by BCA", type: "EWALLET" },
+  { name: "Neobank", type: "EWALLET" },
+  { name: "OVO", type: "EWALLET" },
+  // Cash
+  { name: "Dompet Tunai", type: "CASH" },
 ];
 
 export const getCategoryColorBadge = (categoryName: string | null | undefined) => {

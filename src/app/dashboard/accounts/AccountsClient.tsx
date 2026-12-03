@@ -638,16 +638,23 @@ export default function AccountsClient({ initialAccounts, initialTransferHistory
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-extrabold text-[#5C7677] dark:text-[#86A4A5] uppercase tracking-wider px-0.5">
-                      {type === 'BANK' ? 'Nama Rekening' : type === 'EWALLET' ? 'Nama E-Wallet' : 'Nama Kas'}
-                    </label>
+                    <div className="flex items-center justify-between gap-2 px-0.5">
+                      <label className="text-[11px] font-extrabold text-[#5C7677] dark:text-[#86A4A5] uppercase tracking-wider">
+                        {type === 'BANK' ? 'Nama Rekening' : type === 'EWALLET' ? 'Nama E-Wallet' : 'Nama Kas'}
+                      </label>
+                      {previewBrand.logo && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#E9F7F5] dark:bg-[#143032] px-2 py-0.5 text-[10px] font-extrabold text-[#0B6A6D] dark:text-[#55E3A8]">
+                          ✓ Logo terdeteksi
+                        </span>
+                      )}
+                    </div>
                     <div className="relative">
                       <input
                         type="text"
                         list="preset-accounts"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        placeholder={type === 'BANK' ? "Contoh: BCA, Mandiri, BNI..." : type === 'EWALLET' ? "Contoh: DANA, ShopeePay, GoPay..." : "Contoh: Dompet Tunai, Kas..."}
+                        placeholder={type === 'BANK' ? "Contoh: BCA, Mandiri, BNI, BSI, Jago, blu..." : type === 'EWALLET' ? "Contoh: GoPay, DANA, ShopeePay, Neobank..." : "Contoh: Dompet Tunai, Kas..."}
                         required
                         className="w-full px-4 py-3 bg-[#F4F8F8] dark:bg-[#0B1718] border border-[#DCEAEA] dark:border-[#1E3639] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#0B6A6D]/20 focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all text-sm font-bold text-[#0F2324] dark:text-[#EAF3F3]"
                       />
