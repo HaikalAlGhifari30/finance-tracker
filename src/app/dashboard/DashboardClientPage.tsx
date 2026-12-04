@@ -593,17 +593,17 @@ export default function DashboardClientPage({
       {/* ==================== MOBILE LAYOUT (Deep Teal Geometric FinTech Concept) ==================== */}
       <div className="md:hidden animate-fade-in text-left">
         {/* 1. Full-Bleed Deep Teal Geometric Hero */}
-        <section className="fintrack-teal-hero text-white overflow-hidden pt-[max(env(safe-area-inset-top),16px)] pb-11 px-4">
+        <section className="fintrack-teal-hero text-white overflow-hidden pt-[max(env(safe-area-inset-top),12px)] pb-9 px-4">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 fintrack-geo-pattern" />
 
-          <div className="relative z-10 space-y-5">
+          <div className="relative z-10 space-y-3.5">
             {/* Hero Top Bar: Avatar + Greeting on left; Frosted Circular Buttons on right */}
             <div className="flex items-center justify-between gap-3">
               <Link
                 href="/dashboard/profile"
-                className="flex items-center gap-3 min-w-0 active:opacity-85 transition-opacity"
+                className="flex items-center gap-2.5 min-w-0 active:opacity-85 transition-opacity"
               >
-                <div className="w-10 h-10 rounded-full bg-white/20 ring-2 ring-white/35 backdrop-blur-md flex items-center justify-center overflow-hidden shrink-0 text-sm font-black text-white">
+                <div className="w-9 h-9 rounded-full bg-white/20 ring-2 ring-white/35 backdrop-blur-md flex items-center justify-center overflow-hidden shrink-0 text-xs font-black text-white">
                   {user?.image ? (
                     <img src={user.image} alt="Profile" className="w-full h-full object-cover" />
                   ) : (
@@ -611,10 +611,10 @@ export default function DashboardClientPage({
                   )}
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[15px] font-extrabold text-white leading-tight truncate">
+                  <p className="text-[14px] font-extrabold text-white leading-tight truncate">
                     {user.name || "Pengguna"}
                   </p>
-                  <p className="text-[11px] font-medium text-white/75 truncate mt-0.5">
+                  <p className="text-[10.5px] font-medium text-white/75 truncate mt-0.5">
                     {format(new Date(), "EEEE, dd MMM yyyy", { locale: id })}
                   </p>
                 </div>
@@ -624,19 +624,19 @@ export default function DashboardClientPage({
                 <Link
                   href="/dashboard/accounts"
                   aria-label="Rekening"
-                  className="w-10 h-10 rounded-full bg-white/15 border border-white/25 backdrop-blur-md flex items-center justify-center text-white active:scale-95 transition-transform"
+                  className="w-9 h-9 rounded-full bg-white/15 border border-white/25 backdrop-blur-md flex items-center justify-center text-white active:scale-95 transition-transform"
                 >
-                  <Wallet className="w-[18px] h-[18px]" />
+                  <Wallet className="w-4 h-4" />
                 </Link>
               </div>
             </div>
 
             {/* Centered Hero Total Balance */}
-            <div className="text-center pt-1">
+            <div className="text-center pt-0.5">
               <button
                 type="button"
                 onClick={() => setShowBalances(!showBalances)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-white/80 hover:text-white transition-colors"
+                className="inline-flex items-center gap-1.5 text-[11px] font-medium text-white/80 hover:text-white transition-colors"
               >
                 <span>Total Aset Bersih</span>
                 {showBalances ? (
@@ -647,7 +647,7 @@ export default function DashboardClientPage({
               </button>
 
               <h2
-                className={`mt-1 text-[32px] font-black tracking-tight leading-none ${
+                className={`mt-0.5 text-[28px] font-black tracking-tight leading-none ${
                   overallTotalAssets < 0 && showBalances ? "text-rose-200" : "text-white"
                 }`}
               >
@@ -655,10 +655,10 @@ export default function DashboardClientPage({
               </h2>
 
               {/* Centered Frosted Savings Pill + Glowing Mint-Lime Circle Button */}
-              <div className="mt-3.5 flex items-center justify-center gap-2.5">
+              <div className="mt-2.5 flex items-center justify-center gap-2">
                 <Link
                   href="/dashboard/savings"
-                  className="inline-flex items-center gap-2 rounded-full bg-white/12 border border-[#CCF669]/50 backdrop-blur-md px-4 py-2 text-xs text-white shadow-inner active:scale-95 transition-transform"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white/12 border border-[#CCF669]/50 backdrop-blur-md px-3.5 py-1.5 text-[11px] text-white shadow-inner active:scale-95 transition-transform"
                 >
                   <Wallet className="w-3.5 h-3.5 text-[#CCF669] shrink-0" />
                   <span className="text-white/80 font-medium">Tabungan</span>
@@ -670,46 +670,48 @@ export default function DashboardClientPage({
                 <Link
                   href="/dashboard/accounts"
                   aria-label="Lihat Rekening"
-                  className="w-9 h-9 rounded-full fintrack-glow-btn text-[#07484A] flex items-center justify-center active:scale-90 transition-transform shrink-0"
+                  className="w-8 h-8 rounded-full fintrack-glow-btn text-[#07484A] flex items-center justify-center active:scale-90 transition-transform shrink-0"
                 >
-                  <ArrowUpRight className="w-4 h-4 stroke-[2.6px]" />
+                  <ArrowUpRight className="w-3.5 h-3.5 stroke-[2.6px]" />
                 </Link>
               </div>
             </div>
 
-            {/* 3 Quick-Switch Rounded Pill Cards (1 White Active + 2 Frosted Glass) */}
-            <div className="grid grid-cols-3 gap-2.5 pt-1">
+            {/* 3 Quick-Switch Compact Horizontal Cards (Icon left + Text right — fills width cleanly) */}
+            <div className="grid grid-cols-3 gap-2 pt-0.5">
               {heroQuickCards.map((card) => {
                 const Icon = card.icon;
                 return (
                   <Link
                     key={card.href + card.label}
                     href={card.href}
-                    className={`rounded-[20px] px-2.5 py-3 flex flex-col items-center justify-center text-center gap-1 transition-transform active:scale-95 ${
+                    className={`rounded-[18px] px-3 py-3 flex flex-col gap-1.5 transition-transform active:scale-95 min-w-0 ${
                       card.featured
-                        ? "bg-white text-[#0B6A6D] shadow-[0_10px_24px_-8px_rgba(0,0,0,0.22)]"
+                        ? "bg-white text-[#0B6A6D] shadow-[0_8px_20px_-8px_rgba(0,0,0,0.22)]"
                         : "bg-white/15 border border-white/20 text-white backdrop-blur-md"
                     }`}
                   >
-                    <Icon
-                      className={`w-5 h-5 ${
-                        card.featured ? "text-[#0B6A6D]" : "text-white"
-                      }`}
-                    />
-                    <span
-                      className={`text-[11px] font-bold leading-tight truncate w-full ${
-                        card.featured ? "text-[#0B6A6D]" : "text-white"
-                      }`}
-                    >
-                      {card.label}
-                    </span>
-                    <span
-                      className={`text-[9.5px] font-semibold leading-none truncate w-full ${
-                        card.featured ? "text-[#587879]" : "text-white/75"
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <Icon
+                        className={`w-4 h-4 shrink-0 ${
+                          card.featured ? "text-[#0B6A6D]" : "text-white"
+                        }`}
+                      />
+                      <p
+                        className={`text-[12px] font-extrabold leading-tight truncate ${
+                          card.featured ? "text-[#0B6A6D]" : "text-white"
+                        }`}
+                      >
+                        {card.label}
+                      </p>
+                    </div>
+                    <p
+                      className={`text-[12.5px] font-black tracking-tight leading-tight truncate tabular-nums ${
+                        card.featured ? "text-[#0F2324]" : "text-white"
                       }`}
                     >
                       {card.sub}
-                    </span>
+                    </p>
                   </Link>
                 );
               })}
@@ -718,7 +720,7 @@ export default function DashboardClientPage({
         </section>
 
         {/* 2. Curved Light Sheet Overlapping the Hero */}
-        <div className="-mt-6 relative z-20 rounded-t-[30px] bg-[#F3F6F6] dark:bg-[#091314] px-4 pt-4 space-y-3.5">
+        <div className="-mt-5 relative z-20 rounded-t-[26px] bg-[#F3F6F6] dark:bg-[#091314] px-4 pt-3.5 space-y-3">
           {/* Highlight Cashflow Card with Integrated Period Selector */}
           <div className="bg-white dark:bg-[#101E20] rounded-[22px] border border-[#E6EFEF] dark:border-[#1B3134] shadow-[0_6px_22px_-12px_rgba(11,106,109,0.1)] overflow-hidden">
             {/* Top Period Bar */}
@@ -790,16 +792,16 @@ export default function DashboardClientPage({
             </Link>
           </div>
 
-          {/* Menu Keuangan — Clean 3-Column Service Grid (Top 3 by default + expandable "Lainnya") */}
-          <div className="bg-white dark:bg-[#101E20] rounded-[26px] p-4 border border-[#E6EFEF] dark:border-[#1B3134] shadow-[0_8px_28px_-12px_rgba(11,106,109,0.08)]">
-            <div className="flex items-center justify-between gap-2 mb-3.5">
-              <h3 className="text-[16px] font-black text-[#0F2324] dark:text-[#EAF3F3] tracking-tight">
+          {/* Menu Keuangan — Slim 4-Column Service Grid (Top 4 by default + expandable "Lainnya") */}
+          <div className="bg-white dark:bg-[#101E20] rounded-[22px] p-3.5 border border-[#E6EFEF] dark:border-[#1B3134] shadow-[0_8px_28px_-12px_rgba(11,106,109,0.08)]">
+            <div className="flex items-center justify-between gap-2 mb-2.5">
+              <h3 className="text-[15px] font-black text-[#0F2324] dark:text-[#EAF3F3] tracking-tight">
                 Menu Keuangan
               </h3>
               <button
                 type="button"
                 onClick={() => setShowAllMenus(!showAllMenus)}
-                className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#0B6A6D] dark:text-[#55E3A8] bg-[#EBF6F6] dark:bg-[#152D30] hover:bg-[#DCF0F0] dark:hover:bg-[#1B3A3E] px-3 py-1 rounded-full active:scale-95 transition-all cursor-pointer"
+                className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#0B6A6D] dark:text-[#55E3A8] bg-[#EBF6F6] dark:bg-[#152D30] hover:bg-[#DCF0F0] dark:hover:bg-[#1B3A3E] px-2.5 py-1 rounded-full active:scale-95 transition-all cursor-pointer"
               >
                 <span>{showAllMenus ? "Ringkas" : "Lainnya"}</span>
                 <ChevronDown
@@ -810,30 +812,29 @@ export default function DashboardClientPage({
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5">
-              {(showAllMenus ? serviceTiles : serviceTiles.slice(0, 3)).map((tile) => {
+            <div className="grid grid-cols-4 gap-y-3 gap-x-2">
+              {(showAllMenus ? serviceTiles : serviceTiles.slice(0, 4)).map((tile) => {
                 const Icon = tile.icon;
                 return (
                   <Link
                     key={tile.href}
                     href={tile.href}
-                    className="relative overflow-hidden rounded-[20px] bg-[#F4F8F8] dark:bg-[#152628] hover:bg-[#E7F3F3] dark:hover:bg-[#1B3336] border border-[#EDF4F4] dark:border-[#1E3639] px-2 py-4 flex flex-col items-center justify-center text-center gap-2 active:scale-95 transition-all"
+                    className="group flex flex-col items-center text-center gap-1.5 active:scale-95 transition-transform"
                   >
-                    {tile.ribbon && (
-                      <span className="absolute -right-6 top-2.5 rotate-45 bg-gradient-to-r from-[#139B93] to-[#9BE95D] px-6 py-0.5 text-[8px] font-black uppercase tracking-wider text-white shadow-xs">
-                        {tile.ribbon}
-                      </span>
-                    )}
-
-                    <div className="relative">
-                      <Icon className="w-6 h-6 text-[#0B6A6D] dark:text-[#55E3A8]" />
+                    <div className="relative w-12 h-12 rounded-[16px] bg-[#F2F7F7] dark:bg-[#152628] group-hover:bg-[#E4F2F2] dark:group-hover:bg-[#1B3336] border border-[#E5EFEF] dark:border-[#1E3639] flex items-center justify-center transition-colors">
+                      <Icon className="w-[21px] h-[21px] text-[#0B6A6D] dark:text-[#55E3A8]" />
                       {tile.count !== undefined && (
-                        <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#E5533D] text-white text-[9px] font-black flex items-center justify-center shadow-xs">
+                        <span className="absolute -top-1.5 -right-1.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#E5533D] text-white text-[9px] font-black flex items-center justify-center shadow-xs ring-2 ring-white dark:ring-[#101E20]">
                           {tile.count}
                         </span>
                       )}
+                      {tile.ribbon && (
+                        <span className="absolute -top-1.5 -right-2 rounded-full bg-gradient-to-r from-[#139B93] to-[#74D66D] px-1.5 py-0.5 text-[7px] font-black uppercase tracking-wider text-white shadow-xs ring-2 ring-white dark:ring-[#101E20]">
+                          {tile.ribbon}
+                        </span>
+                      )}
                     </div>
-                    <span className="text-[11px] font-bold text-[#1B3334] dark:text-[#D5E9E9] leading-tight">
+                    <span className="text-[10.5px] font-bold text-[#1B3334] dark:text-[#D5E9E9] leading-tight truncate max-w-full">
                       {tile.label}
                     </span>
                   </Link>
