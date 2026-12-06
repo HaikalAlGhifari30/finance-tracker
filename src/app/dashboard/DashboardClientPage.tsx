@@ -593,7 +593,7 @@ export default function DashboardClientPage({
       {/* ==================== MOBILE LAYOUT (Deep Teal Geometric FinTech Concept) ==================== */}
       <div className="md:hidden animate-fade-in text-left">
         {/* 1. Full-Bleed Deep Teal Geometric Hero */}
-        <section className="fintrack-teal-hero text-white overflow-hidden pt-[max(env(safe-area-inset-top),12px)] pb-9 px-4">
+        <section className="fintrack-teal-hero text-white overflow-hidden pt-[calc(env(safe-area-inset-top,0px)+14px)] pb-9 px-4">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 fintrack-geo-pattern" />
 
           <div className="relative z-10 space-y-3.5">
@@ -603,9 +603,9 @@ export default function DashboardClientPage({
                 href="/dashboard/profile"
                 className="flex items-center gap-2.5 min-w-0 active:opacity-85 transition-opacity"
               >
-                <div className="w-9 h-9 rounded-full bg-white/20 ring-2 ring-white/35 backdrop-blur-md flex items-center justify-center overflow-hidden shrink-0 text-xs font-black text-white">
+                <div className="w-9 h-9 rounded-full bg-white/20 ring-2 ring-white/35 flex items-center justify-center overflow-hidden shrink-0 text-xs font-black text-white">
                   {user?.image ? (
-                    <img src={user.image} alt="Profile" className="w-full h-full object-cover" />
+                    <img src={user.image} alt="Profile" className="w-full h-full object-cover rounded-full" />
                   ) : (
                     <span>{user?.name ? user.name.charAt(0).toUpperCase() : "U"}</span>
                   )}
@@ -756,19 +756,19 @@ export default function DashboardClientPage({
             {/* Cashflow Status Row */}
             <Link
               href="/dashboard/budget"
-              className="flex items-center gap-3.5 px-4 py-3.5 active:bg-[#F5FAFA] dark:active:bg-[#15282A] transition-colors"
+              className="flex items-center gap-3 px-4 py-3 active:bg-[#F5FAFA] dark:active:bg-[#15282A] transition-colors"
             >
               <div
-                className={`w-10 h-10 rounded-[14px] flex items-center justify-center shrink-0 ${
+                className={`w-9 h-9 rounded-[12px] flex items-center justify-center shrink-0 ${
                   isSurplus
                     ? "bg-[#E9F7F5] dark:bg-[#132F31] text-[#0B6A6D] dark:text-[#55E3A8]"
                     : "bg-rose-50 dark:bg-rose-950/40 text-rose-500"
                 }`}
               >
                 {isSurplus ? (
-                  <CheckCircle2 className="w-5 h-5" />
+                  <CheckCircle2 className="w-[18px] h-[18px]" />
                 ) : (
-                  <AlertTriangle className="w-5 h-5" />
+                  <AlertTriangle className="w-[18px] h-[18px]" />
                 )}
               </div>
               <div className="flex-1 min-w-0">
@@ -778,7 +778,7 @@ export default function DashboardClientPage({
                 <p className="text-[11px] font-medium text-[#6B8586] dark:text-[#86A4A5] truncate mt-0.5">
                   Selisih {format(currentDate, "MMM yyyy", { locale: id })}:{" "}
                   <span
-                    className={`font-bold ${
+                    className={`font-bold tabular-nums ${
                       isSurplus
                         ? "text-[#0B6A6D] dark:text-[#55E3A8]"
                         : "text-rose-500 dark:text-rose-400"
@@ -790,6 +790,75 @@ export default function DashboardClientPage({
               </div>
               <ChevronRight className="w-4 h-4 text-[#8DA7A8] shrink-0" />
             </Link>
+
+            {/* Pemasukan & Pengeluaran Split Row (Directly tied to Periode Arus Kas) */}
+            <div className="grid grid-cols-2 divide-x divide-[#EEF5F5] dark:divide-[#1B3134] border-t border-[#EEF5F5] dark:border-[#1B3134]">
+              <Link
+                href="/dashboard/income"
+                className="px-3.5 py-3 active:bg-[#F5FAFA] dark:active:bg-[#15282A] transition-colors flex flex-col justify-between min-w-0"
+              >
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <div className="w-5 h-5 rounded-md bg-[#E9F7F5] dark:bg-[#132E30] text-[#0B6A6D] dark:text-[#55E3A8] flex items-center justify-center shrink-0">
+                      <TrendingUp className="w-3 h-3" />
+                    </div>
+                    <span className="text-[10px] font-extrabold text-[#6B8586] dark:text-[#86A4A5] uppercase tracking-wider truncate">
+                      Pemasukan
+                    </span>
+                  </div>
+                  <h3 className="text-[15px] font-black text-[#0B6A6D] dark:text-[#55E3A8] tracking-tight tabular-nums mt-1.5 leading-none">
+                    Rp {stats.income.toLocaleString("id-ID")}
+                  </h3>
+                </div>
+                {members?.length > 0 && (
+                  <div className="mt-2 pt-1.5 border-t border-dashed border-[#EEF5F5] dark:border-[#1B3134] space-y-0.5">
+                    {members.map((m) => (
+                      <div key={m.id} className="flex justify-between items-center text-[10px] gap-1">
+                        <span className="font-medium text-[#7A9596] dark:text-[#7E9C9D] truncate">
+                          {m.name}
+                        </span>
+                        <span className="font-bold text-[#0F2324] dark:text-[#D9ECEC] shrink-0 tabular-nums">
+                          Rp {(stats.incomeByMember[m.id] || 0).toLocaleString("id-ID")}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Link>
+
+              <Link
+                href="/dashboard/expenses"
+                className="px-3.5 py-3 active:bg-[#F5FAFA] dark:active:bg-[#15282A] transition-colors flex flex-col justify-between min-w-0"
+              >
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <div className="w-5 h-5 rounded-md bg-rose-50 dark:bg-rose-950/40 text-rose-500 dark:text-rose-400 flex items-center justify-center shrink-0">
+                      <TrendingDown className="w-3 h-3" />
+                    </div>
+                    <span className="text-[10px] font-extrabold text-[#6B8586] dark:text-[#86A4A5] uppercase tracking-wider truncate">
+                      Pengeluaran
+                    </span>
+                  </div>
+                  <h3 className="text-[15px] font-black text-rose-600 dark:text-rose-400 tracking-tight tabular-nums mt-1.5 leading-none">
+                    Rp {stats.expense.toLocaleString("id-ID")}
+                  </h3>
+                </div>
+                {members?.length > 0 && (
+                  <div className="mt-2 pt-1.5 border-t border-dashed border-[#EEF5F5] dark:border-[#1B3134] space-y-0.5">
+                    {members.map((m) => (
+                      <div key={m.id} className="flex justify-between items-center text-[10px] gap-1">
+                        <span className="font-medium text-[#7A9596] dark:text-[#7E9C9D] truncate">
+                          {m.name}
+                        </span>
+                        <span className="font-bold text-[#0F2324] dark:text-[#D9ECEC] shrink-0 tabular-nums">
+                          Rp {(stats.expenseByMember[m.id] || 0).toLocaleString("id-ID")}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Link>
+            </div>
           </div>
 
           {/* Menu Keuangan — Slim 4-Column Service Grid (Top 4 by default + expandable "Lainnya") */}
@@ -829,7 +898,7 @@ export default function DashboardClientPage({
                         </span>
                       )}
                       {tile.ribbon && (
-                        <span className="absolute -top-1.5 -right-2 rounded-full bg-gradient-to-r from-[#139B93] to-[#74D66D] px-1.5 py-0.5 text-[7px] font-black uppercase tracking-wider text-white shadow-xs ring-2 ring-white dark:ring-[#101E20]">
+                        <span className="absolute -top-1.5 -right-2 rounded-full bg-gradient-to-r from-[#B45309] via-[#D97706] to-[#F59E0B] px-1.5 py-0.5 text-[7px] font-black uppercase tracking-wider text-white shadow-xs ring-2 ring-white dark:ring-[#101E20]">
                           {tile.ribbon}
                         </span>
                       )}
@@ -841,71 +910,6 @@ export default function DashboardClientPage({
                 );
               })}
             </div>
-          </div>
-
-          {/* Ringkasan Bulanan (Pemasukan & Pengeluaran 2-Column Clean Cards) */}
-          <div className="grid grid-cols-2 gap-3">
-            <Link
-              href="/dashboard/income"
-              className="p-4 rounded-[22px] bg-white dark:bg-[#101E20] border border-[#E6EFEF] dark:border-[#1B3134] shadow-[0_6px_20px_-12px_rgba(11,106,109,0.08)] flex flex-col justify-between active:scale-95 transition-transform"
-            >
-              <div className="flex items-center gap-2 mb-2">
-                <div className="w-7 h-7 rounded-xl bg-[#E9F7F5] dark:bg-[#132E30] text-[#0B6A6D] dark:text-[#55E3A8] flex items-center justify-center shrink-0">
-                  <TrendingUp className="w-3.5 h-3.5" />
-                </div>
-                <span className="text-[10px] font-extrabold text-[#6B8586] dark:text-[#86A4A5] uppercase tracking-wider">
-                  Pemasukan
-                </span>
-              </div>
-              <h3 className="text-[13px] font-black text-[#0B6A6D] dark:text-[#55E3A8] tracking-tight">
-                Rp {stats.income.toLocaleString("id-ID")}
-              </h3>
-              {members?.length > 0 && (
-                <div className="mt-2.5 flex flex-col gap-1 pt-2 border-t border-[#EFF5F5] dark:border-[#1B3134]">
-                  {members.map((m) => (
-                    <div key={m.id} className="flex justify-between items-center text-[9px] gap-1">
-                      <span className="font-semibold text-[#6B8586] dark:text-[#7E9C9D] truncate">
-                        {m.name}
-                      </span>
-                      <span className="font-extrabold text-[#0F2324] dark:text-[#D9ECEC] shrink-0">
-                        Rp {(stats.incomeByMember[m.id] || 0).toLocaleString("id-ID")}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </Link>
-
-            <Link
-              href="/dashboard/expenses"
-              className="p-4 rounded-[22px] bg-white dark:bg-[#101E20] border border-[#E6EFEF] dark:border-[#1B3134] shadow-[0_6px_20px_-12px_rgba(11,106,109,0.08)] flex flex-col justify-between active:scale-95 transition-transform"
-            >
-              <div className="flex items-center gap-2 mb-2">
-                <div className="w-7 h-7 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-500 dark:text-rose-400 flex items-center justify-center shrink-0">
-                  <TrendingDown className="w-3.5 h-3.5" />
-                </div>
-                <span className="text-[10px] font-extrabold text-[#6B8586] dark:text-[#86A4A5] uppercase tracking-wider">
-                  Pengeluaran
-                </span>
-              </div>
-              <h3 className="text-[13px] font-black text-rose-600 dark:text-rose-400 tracking-tight">
-                Rp {stats.expense.toLocaleString("id-ID")}
-              </h3>
-              {members?.length > 0 && (
-                <div className="mt-2.5 flex flex-col gap-1 pt-2 border-t border-[#EFF5F5] dark:border-[#1B3134]">
-                  {members.map((m) => (
-                    <div key={m.id} className="flex justify-between items-center text-[9px] gap-1">
-                      <span className="font-semibold text-[#6B8586] dark:text-[#7E9C9D] truncate">
-                        {m.name}
-                      </span>
-                      <span className="font-extrabold text-[#0F2324] dark:text-[#D9ECEC] shrink-0">
-                        Rp {(stats.expenseByMember[m.id] || 0).toLocaleString("id-ID")}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </Link>
           </div>
 
           {/* Progress Target Tabungan (Mobile) */}

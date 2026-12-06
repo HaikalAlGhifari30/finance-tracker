@@ -238,7 +238,7 @@ export default function ProfileContent({ user }: { user: any }) {
       {/* ==================== MOBILE PROFILE LAYOUT (Single Unified Deep Teal Hero) ==================== */}
       <div className="md:hidden animate-fade-in text-left">
         {/* Full-Bleed Deep Teal Geometric Profile Hero */}
-        <section className="fintrack-teal-hero text-white overflow-hidden pt-[max(env(safe-area-inset-top),16px)] pb-12 px-4">
+        <section className="fintrack-teal-hero text-white overflow-hidden pt-[calc(env(safe-area-inset-top,0px)+14px)] pb-12 px-4">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 fintrack-geo-pattern" />
 
           <div className="relative z-10">
@@ -262,9 +262,9 @@ export default function ProfileContent({ user }: { user: any }) {
             {/* Single Centered Avatar + Identity */}
             <div className="flex flex-col items-center text-center">
               <div className="relative">
-                <div className="w-24 h-24 rounded-full bg-white/20 ring-4 ring-white/30 backdrop-blur-md flex items-center justify-center text-white text-3xl font-black shadow-xl overflow-hidden">
+                <div className="w-24 h-24 rounded-full bg-white/20 ring-4 ring-white/30 flex items-center justify-center text-white text-3xl font-black shadow-xl overflow-hidden">
                   {image ? (
-                    <img src={image} alt={user.name} className="w-full h-full object-cover" />
+                    <img src={image} alt={user.name} className="w-full h-full object-cover rounded-full" />
                   ) : (
                     <span>{user.name?.charAt(0).toUpperCase()}</span>
                   )}

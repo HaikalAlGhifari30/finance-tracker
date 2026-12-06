@@ -219,7 +219,6 @@ export default function ExpenseModal({ isOpen, onClose, mode, initialData, categ
                 <input
                   type="text"
                   required
-                  autoFocus
                   value={amount}
                   onChange={handleAmountChange}
                   placeholder="0"

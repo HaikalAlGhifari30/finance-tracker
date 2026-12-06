@@ -44,13 +44,12 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const cookieStore = await cookies();
-  const theme = cookieStore.get("theme")?.value || "system";
+  const theme = cookieStore.get("theme")?.value || "light";
   const isDark = theme === "dark";
 
   return (
     <html lang="id" className={isDark ? "dark" : ""} suppressHydrationWarning>
       <head>
-        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="google" content="notranslate" />
       </head>
       <body className={`${inter.className} min-h-[100dvh] w-full bg-[#F3F6F6] dark:bg-[#091314] antialiased selection:bg-teal-500/30`} suppressHydrationWarning>

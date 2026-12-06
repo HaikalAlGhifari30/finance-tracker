@@ -2,15 +2,12 @@
 
 import { db } from "@/db";
 import { members } from "@/db/schema";
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
+import { getCachedSession } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 import { eq, and, asc, desc, sql } from "drizzle-orm";
 
 export async function getMembers() {
-  const session = await auth.api.getSession({
-    headers: await headers()
-  });
+  const session = await getCachedSession();
 
   if (!session?.user) return [];
 
@@ -68,9 +65,7 @@ export async function getMembers() {
 }
 
 export async function addMember(name: string) {
-  const session = await auth.api.getSession({
-    headers: await headers()
-  });
+  const session = await getCachedSession();
 
   if (!session?.user) return { error: "Unauthorized" };
 
@@ -93,9 +88,7 @@ export async function addMember(name: string) {
 }
 
 export async function updateMember(id: string, name: string) {
-  const session = await auth.api.getSession({
-    headers: await headers()
-  });
+  const session = await getCachedSession();
 
   if (!session?.user) return { error: "Unauthorized" };
 
@@ -119,9 +112,7 @@ export async function updateMember(id: string, name: string) {
 }
 
 export async function deactivateMember(id: string) {
-  const session = await auth.api.getSession({
-    headers: await headers()
-  });
+  const session = await getCachedSession();
 
   if (!session?.user) return { error: "Unauthorized" };
 

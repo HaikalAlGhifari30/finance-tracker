@@ -1,5 +1,4 @@
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
+import { getCachedSession } from "@/lib/session";
 import { redirect } from "next/navigation";
 import { getBudgetPeriod, getCategoryExpensesForPeriod } from "@/app/actions/budget";
 import { db } from "@/db";
@@ -10,9 +9,7 @@ import { getMembers } from "@/app/actions/members";
 import { getAccounts } from "@/app/actions/accounts";
 
 export default async function BudgetPage() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getCachedSession();
 
   if (!session?.user) redirect("/");
 

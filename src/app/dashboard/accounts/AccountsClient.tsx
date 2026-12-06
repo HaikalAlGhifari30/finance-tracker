@@ -654,7 +654,7 @@ export default function AccountsClient({ initialAccounts, initialTransferHistory
                         list="preset-accounts"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        placeholder={type === 'BANK' ? "Contoh: BCA, Mandiri, BNI, BSI, Jago, blu..." : type === 'EWALLET' ? "Contoh: GoPay, DANA, ShopeePay, Neobank..." : "Contoh: Dompet Tunai, Kas..."}
+                        placeholder={type === 'BANK' ? "Contoh: BCA, Mandiri, BNI, BSI, Jago, blu, Neobank..." : type === 'EWALLET' ? "Contoh: GoPay, DANA, ShopeePay, OVO..." : "Contoh: Dompet Tunai, Kas..."}
                         required
                         className="w-full px-4 py-3 bg-[#F4F8F8] dark:bg-[#0B1718] border border-[#DCEAEA] dark:border-[#1E3639] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#0B6A6D]/20 focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all text-sm font-bold text-[#0F2324] dark:text-[#EAF3F3]"
                       />
@@ -665,7 +665,7 @@ export default function AccountsClient({ initialAccounts, initialTransferHistory
 
                     {/* Quick Preset Chips (with real bank logos!) */}
                     {matchingPresets.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 pt-1">
+                      <div className={matchingPresets.length >= 6 ? "grid grid-cols-3 gap-1.5 pt-1" : "flex flex-wrap gap-1.5 pt-1"}>
                         {matchingPresets.map((preset) => {
                           const pBrand = getAccountBrand(preset.name, preset.type);
                           const isActive = name.trim().toLowerCase() === preset.name.toLowerCase();
@@ -674,16 +674,18 @@ export default function AccountsClient({ initialAccounts, initialTransferHistory
                               key={preset.name}
                               type="button"
                               onClick={() => setName(preset.name)}
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all active:scale-95 cursor-pointer ${
+                              className={`inline-flex items-center ${matchingPresets.length >= 6 ? "justify-start" : "justify-center"} gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold border transition-all active:scale-95 cursor-pointer min-w-0 ${
                                 isActive
                                   ? "border-[#0B6A6D] dark:border-[#55E3A8] bg-[#EBF6F6] dark:bg-[#153134] text-[#0B6A6D] dark:text-[#55E3A8]"
                                   : "border-[#E4EFEF] dark:border-[#1B3134] bg-white dark:bg-[#142527] text-[#4F6B6C] dark:text-[#98B4B5] hover:border-[#0E787B]/40"
                               }`}
                             >
                               {pBrand.logo && (
-                                <img src={pBrand.logo} alt={preset.name} className="h-3 w-auto object-contain" />
+                                <span className="w-6 h-4 flex items-center justify-center shrink-0">
+                                  <img src={pBrand.logo} alt={preset.name} className="max-h-3.5 max-w-full w-auto object-contain" />
+                                </span>
                               )}
-                              <span>{preset.name}</span>
+                              <span className="truncate">{preset.name}</span>
                             </button>
                           );
                         })}

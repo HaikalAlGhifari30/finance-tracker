@@ -2,7 +2,7 @@ import { CreditCard, Wallet, Smartphone, Banknote, Landmark } from "lucide-react
 
 export const ACCOUNT_TYPES = [
   { value: "BANK", label: "Bank", icon: Landmark },
-  { value: "EWALLET", label: "E-Wallet / Bank Digital", icon: Smartphone },
+  { value: "EWALLET", label: "E-Wallet", icon: Smartphone },
   { value: "CASH", label: "Cash", icon: Banknote },
 ];
 
@@ -19,14 +19,18 @@ export const ACCOUNT_ICONS: Record<string, AccountBrandConfig> = {
   "BLU": { icon: Landmark, color: "#00C3C8", bgColor: "bg-cyan-50", logo: "/banks/blu.png" },
   "MANDIRI": { icon: Landmark, color: "#003D79", bgColor: "bg-amber-50", logo: "/banks/mandiri.png" },
   "BNI": { icon: Landmark, color: "#E55300", bgColor: "bg-orange-50", logo: "/banks/bni.png" },
-  "BRI": { icon: Landmark, color: "#00529C", bgColor: "bg-blue-50" },
+  "BRI": { icon: Landmark, color: "#00529C", bgColor: "bg-blue-50", logo: "/banks/bri.svg" },
   "BSI": { icon: Landmark, color: "#00A39D", bgColor: "bg-teal-50", logo: "/banks/bsi.png" },
   "JAGO": { icon: Landmark, color: "#F5A623", bgColor: "bg-amber-50", logo: "/banks/jago.png" },
-  "NEOBANK": { icon: Smartphone, color: "#D9A400", bgColor: "bg-yellow-50", logo: "/banks/neobank.png" },
-  "NEO": { icon: Smartphone, color: "#D9A400", bgColor: "bg-yellow-50", logo: "/banks/neobank.png" },
+  "NEOBANK": { icon: Landmark, color: "#D9A400", bgColor: "bg-yellow-50", logo: "/banks/neobank.png" },
+  "NEO": { icon: Landmark, color: "#D9A400", bgColor: "bg-yellow-50", logo: "/banks/neobank.png" },
+  "KROM": { icon: Landmark, color: "#5C2DD5", bgColor: "bg-purple-50", logo: "/banks/krom.png" },
+  "SEABANK": { icon: Landmark, color: "#EE5A00", bgColor: "bg-orange-50", logo: "/banks/seabank.png" },
+  "WONDR": { icon: Landmark, color: "#FF7A00", bgColor: "bg-orange-50", logo: "/banks/wondr.svg" },
+  "OCBC": { icon: Landmark, color: "#D91A21", bgColor: "bg-red-50", logo: "/banks/ocbc.svg" },
 
   // E-Wallets
-  "OVO": { icon: Smartphone, color: "#4C2A86", bgColor: "bg-purple-50" },
+  "OVO": { icon: Smartphone, color: "#4C2A86", bgColor: "bg-purple-50", logo: "/banks/ovo.svg" },
   "GOPAY": { icon: Smartphone, color: "#00AED6", bgColor: "bg-cyan-50", logo: "/banks/gopay.png" },
   "DANA": { icon: Smartphone, color: "#118EEA", bgColor: "bg-blue-50", logo: "/banks/dana.png" },
   "SHOPEEPAY": { icon: Smartphone, color: "#EE4D2D", bgColor: "bg-orange-50", logo: "/banks/shopeepay.png" },
@@ -46,12 +50,16 @@ const BRAND_ALIAS_RULES: Array<{ key: keyof typeof ACCOUNT_ICONS; patterns: stri
   { key: "BSI", patterns: ["banksyariahindonesia", "syariahindonesia", "byondbsi", "bsi"] },
   { key: "JAGO", patterns: ["bankjago", "jagosyariah", "kantongjago", "jago"] },
   { key: "NEOBANK", patterns: ["bankneocommerce", "neocommerce", "neobank", "bankneo", "bnc", "neo"] },
+  { key: "KROM", patterns: ["krombank", "bankkrom", "krom"] },
+  { key: "SEABANK", patterns: ["seabank", "banksea"] },
+  { key: "OCBC", patterns: ["ocbcnisp", "bankocbc", "ocbc", "nisp"] },
   { key: "GOPAY", patterns: ["gopay", "gojek"] },
   { key: "SHOPEEPAY", patterns: ["shopeepay", "shopee", "spay"] },
   { key: "DANA", patterns: ["dana"] },
   { key: "BCA", patterns: ["mybca", "bankbca", "bca"] },
   { key: "MANDIRI", patterns: ["livinmandiri", "livinbymandiri", "bankmandiri", "mandiri", "livin"] },
-  { key: "BNI", patterns: ["wondrbni", "bankbni", "wondr", "bni"] },
+  { key: "WONDR", patterns: ["wondrbybni", "wondrbni", "wondr"] },
+  { key: "BNI", patterns: ["bankbni", "bni"] },
   { key: "BRI", patterns: ["brimo", "bankbri", "bri"] },
   { key: "OVO", patterns: ["ovo"] },
   { key: "LINKAJA", patterns: ["linkaja"] },
@@ -94,13 +102,14 @@ export const PRESET_ACCOUNTS = [
   { name: "Bank Jago", type: "BANK" },
   { name: "blu by BCA", type: "BANK" },
   { name: "Neobank", type: "BANK" },
-  // E-Wallet & Bank Digital
+  { name: "SeaBank", type: "BANK" },
+  { name: "Krom Bank", type: "BANK" },
+  { name: "wondr by BNI", type: "BANK" },
+  { name: "OCBC", type: "BANK" },
+  // E-Wallet
   { name: "GoPay", type: "EWALLET" },
   { name: "Dana", type: "EWALLET" },
   { name: "ShopeePay", type: "EWALLET" },
-  { name: "Bank Jago", type: "EWALLET" },
-  { name: "blu by BCA", type: "EWALLET" },
-  { name: "Neobank", type: "EWALLET" },
   { name: "OVO", type: "EWALLET" },
   // Cash
   { name: "Dompet Tunai", type: "CASH" },

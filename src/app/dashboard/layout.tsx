@@ -1,7 +1,6 @@
 import { AppLayout } from "@/components/layout/AppLayout";
-import { auth } from "@/lib/auth";
+import { getCachedSession } from "@/lib/session";
 import { fetchQuickExpenseContextForUser } from "@/lib/quick-expense";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 export default async function DashboardLayout({
@@ -9,9 +8,7 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getCachedSession();
 
   if (!session?.user) {
     redirect("/");

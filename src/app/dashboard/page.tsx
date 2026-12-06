@@ -1,9 +1,8 @@
 import { GlassCard } from "@/components/ui/GlassCard";
 import { db } from "@/db";
 import { transactions, categories, goals, accounts as accountsTable, members as membersTable } from "@/db/schema";
-import { auth } from "@/lib/auth";
+import { getCachedSession } from "@/lib/session";
 import { eq, desc, sql, and } from "drizzle-orm";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { TrendingUp, TrendingDown, Wallet, ArrowRight, Trophy, Sparkles, CreditCard, Calendar, List } from "lucide-react";
 import Link from "next/link";
@@ -15,9 +14,7 @@ import { getAccounts } from "@/app/actions/accounts";
 import { getMembers } from "@/app/actions/members";
 
 export default async function DashboardPage() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getCachedSession();
 
   if (!session?.user) redirect("/");
 
@@ -26,7 +23,13 @@ export default async function DashboardPage() {
   const [members, accounts, allUserTransactions, recentActivities, [goalData]] = await Promise.all([
     getMembers(),
     getAccounts(),
-    db.select().from(transactions).where(eq(transactions.userId, userId)).execute(),
+    db.select({
+      amount: transactions.amount,
+      type: transactions.type,
+      goalId: transactions.goalId,
+      destinationGoalId: transactions.destinationGoalId,
+      accountId: transactions.accountId,
+    }).from(transactions).where(eq(transactions.userId, userId)).execute(),
     db.select({
       id: transactions.id,
       amount: transactions.amount,
@@ -45,7 +48,7 @@ export default async function DashboardPage() {
     .leftJoin(membersTable, eq(transactions.memberId, membersTable.id))
     .where(eq(transactions.userId, userId))
     .orderBy(desc(transactions.date), desc(transactions.createdAt))
-    .limit(500)
+    .limit(200)
     .execute(),
     db.select().from(goals).where(and(eq(goals.userId, userId), eq(goals.isMain, true))).limit(1).execute()
   ]);

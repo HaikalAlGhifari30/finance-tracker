@@ -201,7 +201,7 @@ export function AppLayout({
               href={item.href}
               prefetch={true}
               title={!mobile && !isSidebarOpen ? item.label : undefined}
-              className={`flex items-center gap-3 rounded-2xl transition-all font-semibold whitespace-nowrap ${ (mobile || isSidebarOpen) ? 'px-3.5 py-2.5' : 'px-0 py-2.5 justify-center w-10 h-10 mx-auto'} ${
+              className={`flex items-center gap-3 rounded-2xl transition-colors font-semibold whitespace-nowrap ${ (mobile || isSidebarOpen) ? 'px-3.5 py-2.5' : 'px-0 py-2.5 justify-center w-10 h-10 mx-auto'} ${
                 isActive 
                   ? "bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] text-white shadow-md shadow-teal-900/15" 
                   : "text-[#587071] dark:text-[#8AA6A7] hover:bg-[#ECF5F5] dark:hover:bg-[#172B2D] hover:text-[#0B6A6D] dark:hover:text-[#55E3A8]"
@@ -230,7 +230,7 @@ export function AppLayout({
                   href={item.href}
                   prefetch={true}
                   title={!mobile && !isSidebarOpen ? item.label : undefined}
-                  className={`flex items-center gap-3 rounded-2xl transition-all font-semibold whitespace-nowrap ${ (mobile || isSidebarOpen) ? 'px-3.5 py-2.5' : 'px-0 py-2.5 justify-center w-10 h-10 mx-auto'} ${
+                  className={`flex items-center gap-3 rounded-2xl transition-colors font-semibold whitespace-nowrap ${ (mobile || isSidebarOpen) ? 'px-3.5 py-2.5' : 'px-0 py-2.5 justify-center w-10 h-10 mx-auto'} ${
                     isActive 
                       ? "bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] text-white shadow-md shadow-teal-900/15" 
                       : "text-[#587071] dark:text-[#8AA6A7] hover:bg-[#ECF5F5] dark:hover:bg-[#172B2D] hover:text-[#0B6A6D] dark:hover:text-[#55E3A8]"
@@ -350,7 +350,7 @@ export function AppLayout({
       
       {/* Mobile Sub-Page Header — Minimal, clean, pattern-free & without duplicate profile */}
       {!isHomeMobile && (
-        <div className="md:hidden sticky top-0 z-30 bg-[#F3F6F6]/90 dark:bg-[#091314]/90 backdrop-blur-xl border-b border-[#E4EFEF]/80 dark:border-[#182B2D]/80">
+        <div className="md:hidden sticky top-0 z-30 bg-[#F3F6F6]/95 dark:bg-[#091314]/95 border-b border-[#E4EFEF]/80 dark:border-[#182B2D]/80">
           <div className="flex items-center justify-between gap-3 px-4 pt-[max(env(safe-area-inset-top),12px)] pb-3">
             <div className="flex items-center gap-3 min-w-0">
               <Link
@@ -419,7 +419,7 @@ export function AppLayout({
       >
         <div className="max-w-md mx-auto flex items-center gap-2.5">
           {/* Frosted Glass Pill Bar */}
-          <nav className="pointer-events-auto flex-1 bg-white/90 dark:bg-[#101E20]/92 backdrop-blur-xl border border-white/80 dark:border-[#1F3A3D] shadow-[0_12px_34px_-8px_rgba(9,91,94,0.2)] dark:shadow-[0_14px_36px_-8px_rgba(0,0,0,0.65)] rounded-full px-2 py-1.5 flex items-center justify-around">
+          <nav className="pointer-events-auto flex-1 bg-white/95 dark:bg-[#101E20]/95 border border-white/80 dark:border-[#1F3A3D] shadow-[0_12px_34px_-8px_rgba(9,91,94,0.2)] dark:shadow-[0_14px_36px_-8px_rgba(0,0,0,0.65)] rounded-full px-2 py-1.5 flex items-center justify-around">
             <Link
               href="/dashboard"
               prefetch={true}

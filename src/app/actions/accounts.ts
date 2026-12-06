@@ -3,6 +3,7 @@
 import { db } from "@/db";
 import { accounts, transactions, categories, expenses, income, members } from "@/db/schema";
 import { auth } from "@/lib/auth";
+import { getCachedSession } from "@/lib/session";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { eq, and, sql, or, desc, aliasedTable } from "drizzle-orm";
@@ -188,9 +189,7 @@ export async function deleteAccount(id: string, destinationAccountId?: string, s
 }
 
 export async function getAccounts(memberId?: string) {
-  const session = await auth.api.getSession({
-    headers: await headers()
-  });
+  const session = await getCachedSession();
 
   if (!session?.user) return [];
 
@@ -212,36 +211,32 @@ export async function getAccounts(memberId?: string) {
       .where(eq(transactions.userId, session.user.id))
       .execute()
     ]);
-    
-    const accountsWithBalance = userAccounts.map((acc) => {
-      let balance = 0;
-      userTransactions.forEach(t => {
-        const amount = Number(t.amount);
-        if (t.type === 'INCOME' && t.accountId === acc.id) {
-          balance += amount;
-        } else if (t.type === 'EXPENSE' && t.accountId === acc.id) {
-          balance -= amount;
-        } else if (t.type === 'TRANSFER') {
-          if (t.destinationAccountId === acc.id) {
-            balance += amount;
-          }
-          if (t.accountId === acc.id) {
-            balance -= amount;
-          }
-        } else if (t.type === 'SAVING' && t.accountId === acc.id) {
-          balance -= amount;
-        } else if (t.type === 'WITHDRAWAL' && t.destinationAccountId === acc.id) {
-          balance += amount;
-        }
-      });
-      
-      return {
-        ...acc,
-        balance
-      };
-    });
 
-    return accountsWithBalance;
+    const balanceMap = new Map<string, number>();
+    for (const t of userTransactions) {
+      const amount = Number(t.amount) || 0;
+      if (t.type === "INCOME" && t.accountId) {
+        balanceMap.set(t.accountId, (balanceMap.get(t.accountId) || 0) + amount);
+      } else if (t.type === "EXPENSE" && t.accountId) {
+        balanceMap.set(t.accountId, (balanceMap.get(t.accountId) || 0) - amount);
+      } else if (t.type === "TRANSFER") {
+        if (t.destinationAccountId) {
+          balanceMap.set(t.destinationAccountId, (balanceMap.get(t.destinationAccountId) || 0) + amount);
+        }
+        if (t.accountId) {
+          balanceMap.set(t.accountId, (balanceMap.get(t.accountId) || 0) - amount);
+        }
+      } else if (t.type === "SAVING" && t.accountId) {
+        balanceMap.set(t.accountId, (balanceMap.get(t.accountId) || 0) - amount);
+      } else if (t.type === "WITHDRAWAL" && t.destinationAccountId) {
+        balanceMap.set(t.destinationAccountId, (balanceMap.get(t.destinationAccountId) || 0) + amount);
+      }
+    }
+
+    return userAccounts.map((acc) => ({
+      ...acc,
+      balance: balanceMap.get(acc.id) || 0,
+    }));
   } catch (error) {
     console.error("Failed to fetch accounts:", error);
     return [];

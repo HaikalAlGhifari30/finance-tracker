@@ -13,8 +13,8 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
-  const [theme, setThemeState] = useState<string>('system');
-  const [isDark, setIsDark] = useState<boolean>(true);
+  const [theme, setThemeState] = useState<string>('light');
+  const [isDark, setIsDark] = useState<boolean>(false);
 
   const updateMetaThemeColor = (dark: boolean) => {
     let metaThemeColor = document.querySelector('meta[name="theme-color"]');
@@ -43,7 +43,7 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   useEffect(() => {
-    const savedTheme = (localStorage.getItem('theme') as Theme) || 'system';
+    const savedTheme = (localStorage.getItem('theme') as Theme) || 'light';
     setThemeState(savedTheme);
     
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
@@ -57,7 +57,7 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     };
 
     const handleChange = () => {
-      const current = (localStorage.getItem('theme') as Theme) || 'system';
+      const current = (localStorage.getItem('theme') as Theme) || 'light';
       applyTheme(current);
     };
 
@@ -87,7 +87,7 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
 export const useTheme = () => {
   const context = useContext(ThemeContext);
   if (context === undefined) {
-    return { theme: 'system', isDark: true, setTheme: () => {} };
+    return { theme: 'light', isDark: false, setTheme: () => {} };
   }
   return context;
 };
