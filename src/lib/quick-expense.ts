@@ -57,6 +57,10 @@ export async function fetchQuickExpenseContextForUser(
 
     if (type === "INCOME" && t.accountId) {
       balanceMap.set(t.accountId, (balanceMap.get(t.accountId) || 0) + amt);
+    } else if (type === "DEBT_IN" && t.accountId) {
+      balanceMap.set(t.accountId, (balanceMap.get(t.accountId) || 0) + amt);
+    } else if (type === "DEBT_OUT" && t.accountId) {
+      balanceMap.set(t.accountId, (balanceMap.get(t.accountId) || 0) - amt);
     } else if (type === "EXPENSE") {
       if (t.accountId) {
         balanceMap.set(t.accountId, (balanceMap.get(t.accountId) || 0) - amt);

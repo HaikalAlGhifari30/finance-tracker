@@ -261,26 +261,35 @@ export default function BudgetActionModal({
 
   const modalContent = (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-[12px] animate-in fade-in duration-500" onClick={onClose} />
+      <div className="fixed inset-0 bg-[#051819]/65 backdrop-blur-sm animate-in fade-in duration-300" onClick={onClose} />
       
-      <GlassCard className="relative w-full max-w-2xl bg-white dark:bg-[#101E20] p-0 overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300 rounded-[2.5rem] border border-[#E4EFEF] dark:border-[#1B3134] flex flex-col max-h-[90vh]">
-        <div className="p-6 md:p-8 border-b border-gray-50 dark:border-gray-800 flex justify-between items-center bg-gray-50/50 dark:bg-gray-800/30">
-          <div>
-            <h3 className="text-2xl font-black text-gray-900 dark:text-white tracking-tight">Edit Alokasi Dana</h3>
-            <p className="text-gray-500 text-xs font-medium mt-1 uppercase tracking-widest">Atur batas pengeluaran per kategori</p>
+      <div className="relative z-10 w-full max-w-2xl bg-white dark:bg-[#101E20] overflow-hidden shadow-2xl animate-in zoom-in-95 duration-200 rounded-[28px] border border-[#E4EFEF] dark:border-[#1B3134] flex flex-col max-h-[88dvh]">
+        <div className="bg-gradient-to-br from-[#0B6A6D] to-[#128684] dark:from-[#0A4D50] dark:to-[#0E6466] px-5 py-4 text-white flex justify-between items-center gap-3 shrink-0">
+          <div className="min-w-0">
+            <h3 className="text-base md:text-lg font-black text-white tracking-tight truncate">Edit Alokasi Dana</h3>
+            <p className="text-[11px] font-medium text-white/80 truncate">Atur batas pengeluaran per kategori</p>
           </div>
-          <button onClick={onClose} className="p-3 hover:bg-white dark:hover:bg-gray-800 rounded-2xl transition-all active:scale-90 shadow-sm border border-transparent hover:border-gray-100 dark:hover:border-gray-700">
-            <X className="w-5 h-5 text-gray-400" />
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup modal"
+            className="w-8 h-8 rounded-full bg-white/15 border border-white/25 hover:bg-white/25 flex items-center justify-center text-white transition-colors shrink-0 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form noValidate onSubmit={handleSubmit} className="p-6 md:p-8 overflow-y-auto custom-scrollbar flex-1 flex flex-col space-y-6">
+        <form noValidate onSubmit={handleSubmit} className="p-4 sm:p-6 overflow-y-auto custom-scrollbar flex-1 flex flex-col space-y-4 sm:space-y-5">
           {/* Total Budget Input */}
-          <div className="p-5 bg-emerald-50/50 dark:bg-emerald-950/10 rounded-3xl border border-emerald-100 dark:border-emerald-900/30 space-y-4">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-              <div className="space-y-1">
-                <label className="text-[10px] font-black text-emerald-800 dark:text-emerald-400 uppercase tracking-widest ml-1">Total Budget Bulanan (Rp)</label>
-                <p className="text-[10px] text-gray-400 dark:text-gray-500 font-medium">Saldo Tersedia: Rp {availableBalance.toLocaleString("id-ID")}</p>
+          <div className="p-4 bg-[#F4F9F8] dark:bg-[#0D1E20] rounded-2xl border border-[#DCEAEA] dark:border-[#1B3538] space-y-3">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2.5">
+              <div className="space-y-0.5">
+                <label className="text-[11px] font-extrabold text-[#0B6A6D] dark:text-[#55E3A8] uppercase tracking-wider block">
+                  Total Budget Bulanan (Rp)
+                </label>
+                <p className="text-[11px] text-[#5C7677] dark:text-[#86A4A5] font-semibold">
+                  Saldo Tersedia: Rp {availableBalance.toLocaleString("id-ID")}
+                </p>
               </div>
               <input
                 type="text"
@@ -288,7 +297,7 @@ export default function BudgetActionModal({
                 value={localTotalBudget}
                 onChange={(e) => setLocalTotalBudget(formatRupiah(e.target.value))}
                 placeholder="Contoh: 4.000.000"
-                className="w-full sm:w-48 bg-white dark:bg-gray-800 rounded-2xl px-4 py-3 text-base font-black text-emerald-600 border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition-all text-right"
+                className="w-full sm:w-48 bg-white dark:bg-[#101E20] rounded-2xl px-4 py-2.5 text-base font-black text-[#0B6A6D] dark:text-[#55E3A8] border border-[#DCEAEA] dark:border-[#1E3639] focus:outline-none focus:border-[#0B6A6D] transition-all text-right tabular-nums"
               />
             </div>
             
@@ -338,22 +347,24 @@ export default function BudgetActionModal({
             )}
           </div>
 
-          <div className="space-y-4 flex-1">
+          <div className="space-y-3 flex-1">
             {items.map((item, index) => (
               <div
                 key={index}
-                className={`flex flex-col sm:flex-row items-end gap-3 p-5 rounded-3xl border group transition-all ${
+                className={`flex flex-col sm:flex-row sm:items-end gap-3 p-4 rounded-2xl border group transition-all ${
                   item.locked
-                    ? "bg-amber-50/5 dark:bg-amber-950/10 border-amber-500/30 dark:border-amber-500/20"
-                    : "bg-gray-50 dark:bg-gray-900/50 border-[#E4EFEF] dark:border-[#1B3134] hover:border-emerald-500/30"
+                    ? "bg-amber-50/40 dark:bg-amber-950/10 border-amber-400/50 dark:border-amber-500/30"
+                    : "bg-[#F7FAFA] dark:bg-[#0D1A1C] border-[#E4EFEF] dark:border-[#1B3134] hover:border-[#0B6A6D]/30"
                 }`}
               >
-                <div className="flex-1 space-y-2 w-full">
-                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Pilih Kategori</label>
+                <div className="flex-1 space-y-1.5 w-full">
+                  <label className="text-[10.5px] font-extrabold text-[#5C7677] dark:text-[#86A4A5] uppercase tracking-wider ml-0.5">
+                    Pilih Kategori
+                  </label>
                   <select
                     value={item.categoryId}
                     onChange={(e) => handleUpdateItem(index, "categoryId", e.target.value)}
-                    className="w-full bg-white dark:bg-gray-800 rounded-2xl px-4 py-3 text-sm font-bold text-gray-900 dark:text-white border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition-all cursor-pointer"
+                    className="w-full bg-white dark:bg-[#101E20] rounded-xl px-3.5 py-2.5 text-sm font-bold text-[#0F2324] dark:text-[#EAF3F3] border border-[#DCEAEA] dark:border-[#1E3639] focus:outline-none focus:border-[#0B6A6D] transition-all cursor-pointer"
                   >
                     {allCategories.map((cat) => (
                       <option
@@ -367,8 +378,8 @@ export default function BudgetActionModal({
                   </select>
                 </div>
                 
-                <div className="flex-1 space-y-2 w-full">
-                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">
+                <div className="flex-1 space-y-1.5 w-full">
+                  <label className="text-[10.5px] font-extrabold text-[#5C7677] dark:text-[#86A4A5] uppercase tracking-wider ml-0.5">
                     Nominal Budget (Rp)
                   </label>
                   <input
@@ -377,76 +388,78 @@ export default function BudgetActionModal({
                     onChange={(e) => handleUpdateItem(index, "amount", e.target.value)}
                     onBlur={() => handleBlurAmount(index)}
                     placeholder="Contoh: 1.000.000"
-                    className={`w-full bg-white dark:bg-gray-800 rounded-2xl px-4 py-3 text-sm font-bold text-gray-900 dark:text-white border focus:outline-none focus:ring-2 transition-all ${
+                    className={`w-full bg-white dark:bg-[#101E20] rounded-xl px-3.5 py-2.5 text-sm font-bold text-[#0F2324] dark:text-[#EAF3F3] border focus:outline-none transition-all ${
                       item.locked
-                        ? "border-amber-400/50 focus:ring-amber-500/20"
-                        : "border-gray-200 dark:border-gray-700 focus:ring-emerald-500/20"
+                        ? "border-amber-400/70 focus:border-amber-500"
+                        : "border-[#DCEAEA] dark:border-[#1E3639] focus:border-[#0B6A6D]"
                     }`}
                   />
                 </div>
 
-                {/* Lock / Unlock toggle button */}
-                <button
-                  type="button"
-                  onClick={() => item.locked ? handleUnlockItem(index) : handleBlurAmount(index)}
-                  title={item.locked ? "Klik untuk buka kunci (nilai bisa berubah)" : "Klik untuk kunci nilai ini"}
-                  className={`p-3 rounded-2xl transition-all shrink-0 ${
-                    item.locked
-                      ? "text-amber-500 bg-amber-500/10 hover:bg-amber-500/20"
-                      : "text-gray-300 dark:text-gray-600 hover:text-gray-500 hover:bg-gray-200 dark:hover:bg-gray-700"
-                  }`}
-                >
-                  {item.locked
-                    ? <Lock className="w-5 h-5" />
-                    : <Unlock className="w-5 h-5" />
-                  }
-                </button>
+                {/* Lock & Delete buttons aligned horizontally */}
+                <div className="flex items-center justify-end gap-1.5 w-full sm:w-auto shrink-0 pt-1 sm:pt-0">
+                  <button
+                    type="button"
+                    onClick={() => item.locked ? handleUnlockItem(index) : handleBlurAmount(index)}
+                    title={item.locked ? "Klik untuk buka kunci (nilai bisa berubah)" : "Klik untuk kunci nilai ini"}
+                    className={`p-2.5 rounded-xl transition-all cursor-pointer ${
+                      item.locked
+                        ? "text-amber-600 bg-amber-100/80 dark:bg-amber-500/15 hover:bg-amber-200/80"
+                        : "text-[#8CA3A4] dark:text-gray-500 hover:text-[#0B6A6D] hover:bg-[#EBF6F6] dark:hover:bg-[#162C2E]"
+                    }`}
+                  >
+                    {item.locked
+                      ? <Lock className="w-4 h-4" />
+                      : <Unlock className="w-4 h-4" />
+                    }
+                  </button>
 
-                {/* Delete button */}
-                <button
-                  type="button"
-                  onClick={() => handleRemoveItem(index)}
-                  className="p-3 text-gray-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-2xl transition-all shrink-0"
-                >
-                  <Trash2 className="w-5 h-5" />
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveItem(index)}
+                    title="Hapus kategori"
+                    className="p-2.5 text-[#8CA3A4] hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-xl transition-all cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             ))}
 
             {items.length === 0 && (
-              <div className="py-12 text-center border-2 border-dashed border-[#DAE8E8] dark:border-[#1F373A] rounded-3xl">
-                <AlertCircle className="w-10 h-10 text-gray-200 mx-auto mb-3" />
-                <p className="text-sm font-bold text-gray-400">Belum ada kategori ditambahkan</p>
+              <div className="py-10 text-center border-2 border-dashed border-[#DAE8E8] dark:border-[#1F373A] rounded-2xl">
+                <AlertCircle className="w-9 h-9 text-[#9BB4B5] mx-auto mb-2" />
+                <p className="text-xs font-bold text-[#6B8586]">Belum ada kategori ditambahkan</p>
               </div>
             )}
 
             <button
               type="button"
               onClick={handleAddItem}
-              className="w-full py-4 border-2 border-dashed border-[#DAE8E8] dark:border-[#1F373A] rounded-3xl text-gray-400 hover:text-emerald-500 hover:border-emerald-500/30 transition-all flex items-center justify-center gap-2 font-black text-xs uppercase tracking-widest"
+              className="w-full py-3.5 border-2 border-dashed border-[#DAE8E8] dark:border-[#1F373A] rounded-2xl text-[#5C7677] hover:text-[#0B6A6D] hover:border-[#0B6A6D]/40 transition-all flex items-center justify-center gap-2 font-black text-xs uppercase tracking-wider cursor-pointer"
             >
               <Plus className="w-4 h-4" /> Tambah Kategori
             </button>
           </div>
 
-          <div className="pt-6 border-t border-[#E4EFEF] dark:border-[#1B3134] flex flex-col sm:flex-row gap-3 md:gap-4 shrink-0">
+          <div className="pt-4 border-t border-[#E4EFEF] dark:border-[#1B3134] flex gap-2.5 shrink-0">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 px-8 py-3 md:py-4 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 font-black text-xs uppercase tracking-widest rounded-2xl hover:bg-gray-200 transition-all active:scale-95"
+              className="flex-1 px-4 py-3 bg-[#F4F8F8] dark:bg-[#142527] text-[#5C7677] dark:text-[#98B4B5] font-extrabold text-xs uppercase tracking-wider rounded-2xl border border-[#DCEAEA] dark:border-[#1E3639] hover:bg-[#EAF3F3] transition-all active:scale-95 cursor-pointer"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={isPending}
-              className="flex-1 px-8 py-3 md:py-4 bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] text-white font-black text-xs uppercase tracking-widest rounded-2xl hover:opacity-95 transition-all shadow-lg shadow-teal-900/20 flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 cursor-pointer"
+              className="flex-[1.5] px-4 py-3 bg-gradient-to-r from-[#0B6A6D] to-[#128684] text-white font-black text-xs uppercase tracking-wider rounded-2xl hover:brightness-110 transition-all shadow-md flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 cursor-pointer"
             >
               {isPending ? "Menyimpan..." : <><Save className="w-4 h-4" /> Simpan Alokasi</>}
             </button>
           </div>
         </form>
-      </GlassCard>
+      </div>
 
       <ConfirmationModal
         isOpen={isDeleteConfirmOpen}

@@ -32,7 +32,7 @@ export default function ActivityLogClient({ activities }: { activities: any[] })
           <div key={tx.id} className="p-4 md:p-6 flex flex-col sm:flex-row sm:items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors group gap-4">
             <div className="flex items-center gap-4 md:gap-5">
               <div className={`p-2.5 md:p-3 rounded-2xl transition-all ${
-                  tx.type === 'INCOME' 
+                  tx.type === 'INCOME' || tx.type === 'DEBT_IN'
                   ? 'bg-blue-100 dark:bg-blue-900/20 text-blue-600' 
                   : tx.type === 'TRANSFER'
                   ? 'bg-purple-100 dark:bg-purple-900/20 text-purple-600'
@@ -42,7 +42,7 @@ export default function ActivityLogClient({ activities }: { activities: any[] })
                   ? 'bg-blue-100 dark:bg-blue-900/20 text-blue-600'
                   : 'bg-orange-100 dark:bg-orange-900/20 text-orange-600'
               }`}>
-                {tx.type === 'INCOME' ? <TrendingUp className="w-4 h-4 md:w-5 md:h-5" /> : 
+                {tx.type === 'INCOME' || tx.type === 'DEBT_IN' ? <TrendingUp className="w-4 h-4 md:w-5 md:h-5" /> : 
                  tx.type === 'TRANSFER' ? <ArrowRightLeft className="w-4 h-4 md:w-5 md:h-5" /> : 
                  tx.type === 'SAVING' ? <TrendingUp className="w-4 h-4 md:w-5 md:h-5" /> :
                  tx.type === 'WITHDRAWAL' ? <TrendingDown className="w-4 h-4 md:w-5 md:h-5" /> :
@@ -52,7 +52,7 @@ export default function ActivityLogClient({ activities }: { activities: any[] })
                 <div className="flex flex-wrap items-center gap-2 text-left">
                     <p className="text-sm font-black text-gray-900 dark:text-gray-100 truncate max-w-[150px] sm:max-w-none">{tx.description || tx.categoryName || (tx.type === 'SAVING' ? 'Menabung' : tx.type === 'WITHDRAWAL' ? 'Tarik Tabungan' : 'Umum')}</p>
                     <span className={`text-[7px] md:text-[8px] font-black px-1.5 md:px-2 py-0.5 rounded-full uppercase tracking-tighter ${
-                        tx.type === 'INCOME' 
+                        tx.type === 'INCOME' || tx.type === 'DEBT_IN'
                         ? 'bg-blue-100 text-blue-600' 
                         : tx.type === 'TRANSFER'
                         ? 'bg-purple-100 text-purple-600'
@@ -63,6 +63,8 @@ export default function ActivityLogClient({ activities }: { activities: any[] })
                         : 'bg-orange-100 text-orange-600'
                     }`}>
                         {tx.type === 'INCOME' ? 'Pemasukan' : 
+                         tx.type === 'DEBT_IN' ? 'Hutang/Piutang (+)' :
+                         tx.type === 'DEBT_OUT' ? 'Hutang/Piutang (-)' :
                          tx.type === 'TRANSFER' ? 'Transfer' : 
                          tx.type === 'SAVING' ? 'Tabungan' :
                          tx.type === 'WITHDRAWAL' ? 'Penarikan' :
@@ -98,13 +100,13 @@ export default function ActivityLogClient({ activities }: { activities: any[] })
             </div>
             <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center pl-12 sm:pl-0">
               <p className={`text-sm md:text-base font-black tracking-tight ${
-                  tx.type === 'INCOME' ? 'text-blue-600' : 
+                  tx.type === 'INCOME' || tx.type === 'DEBT_IN' ? 'text-blue-600' : 
                   tx.type === 'TRANSFER' ? 'text-purple-600' : 
                   tx.type === 'SAVING' ? 'text-amber-600' :
                   tx.type === 'WITHDRAWAL' ? 'text-blue-600' :
                   'text-orange-600'
               }`}>
-                {tx.type === 'INCOME' ? '+' : 
+                {tx.type === 'INCOME' || tx.type === 'DEBT_IN' ? '+' : 
                  tx.type === 'SAVING' ? '-' : 
                  tx.type === 'WITHDRAWAL' ? '+' :
                  tx.type === 'TRANSFER' ? '' : '-'} Rp {Number(tx.amount).toLocaleString("id-ID")}
@@ -113,6 +115,7 @@ export default function ActivityLogClient({ activities }: { activities: any[] })
                 {tx.type === 'TRANSFER' ? 'Internal' : 
                  tx.type === 'SAVING' ? 'Deposit' :
                  tx.type === 'WITHDRAWAL' ? 'Withdrawal' :
+                 tx.type === 'DEBT_IN' || tx.type === 'DEBT_OUT' ? 'Pinjaman' :
                  tx.categoryName || 'Umum'}
               </p>
             </div>

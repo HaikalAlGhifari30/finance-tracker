@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, boolean, decimal } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, decimal, integer } from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", {
 	id: text("id").primaryKey(),
@@ -162,5 +162,62 @@ export const goldAssets = pgTable("gold_assets", {
 	note: text("note"),
 	createdAt: timestamp("createdAt").notNull(),
 	updatedAt: timestamp("updatedAt").notNull(),
+});
+
+export const recurringBills = pgTable("recurring_bills", {
+	id: text("id").primaryKey(),
+	userId: text("userId").notNull().references(() => user.id, { onDelete: "cascade" }),
+	memberId: text("memberId").references(() => members.id, { onDelete: "cascade" }),
+	name: text("name").notNull(),
+	billType: text("billType").notNull().default("RECURRING"), // RECURRING | INSTALLMENT
+	amount: decimal("amount", { precision: 15, scale: 2 }).notNull(),
+	totalAmount: decimal("totalAmount", { precision: 15, scale: 2 }),
+	initialPaidAmount: decimal("initialPaidAmount", { precision: 15, scale: 2 }).notNull().default("0"),
+	dueDay: integer("dueDay").notNull().default(1),
+	startMonth: integer("startMonth"),
+	startYear: integer("startYear"),
+	categoryId: text("categoryId").references(() => categories.id, { onDelete: "set null" }),
+	accountId: text("accountId").references(() => accounts.id, { onDelete: "set null" }),
+	note: text("note"),
+	isActive: boolean("isActive").notNull().default(true),
+	createdAt: timestamp("createdAt").notNull(),
+	updatedAt: timestamp("updatedAt").notNull(),
+});
+
+export const billPayments = pgTable("bill_payments", {
+	id: text("id").primaryKey(),
+	billId: text("billId").notNull().references(() => recurringBills.id, { onDelete: "cascade" }),
+	userId: text("userId").notNull().references(() => user.id, { onDelete: "cascade" }),
+	periodKey: text("periodKey").notNull(),
+	amount: decimal("amount", { precision: 15, scale: 2 }).notNull(),
+	transactionId: text("transactionId").references(() => transactions.id, { onDelete: "set null" }),
+	paidAt: timestamp("paidAt").notNull(),
+	createdAt: timestamp("createdAt").notNull(),
+});
+
+export const debts = pgTable("debts", {
+	id: text("id").primaryKey(),
+	userId: text("userId").notNull().references(() => user.id, { onDelete: "cascade" }),
+	memberId: text("memberId").references(() => members.id, { onDelete: "cascade" }),
+	type: text("type").notNull(), // RECEIVABLE (Piutang) | PAYABLE (Hutang)
+	personName: text("personName").notNull(),
+	amount: decimal("amount", { precision: 15, scale: 2 }).notNull(),
+	dueDate: timestamp("dueDate"),
+	note: text("note"),
+	initialTransactionId: text("initialTransactionId").references(() => transactions.id, { onDelete: "set null" }),
+	createdAt: timestamp("createdAt").notNull(),
+	updatedAt: timestamp("updatedAt").notNull(),
+});
+
+export const debtPayments = pgTable("debt_payments", {
+	id: text("id").primaryKey(),
+	debtId: text("debtId").notNull().references(() => debts.id, { onDelete: "cascade" }),
+	userId: text("userId").notNull().references(() => user.id, { onDelete: "cascade" }),
+	amount: decimal("amount", { precision: 15, scale: 2 }).notNull(),
+	accountId: text("accountId").references(() => accounts.id, { onDelete: "set null" }),
+	transactionId: text("transactionId").references(() => transactions.id, { onDelete: "set null" }),
+	paidAt: timestamp("paidAt").notNull(),
+	note: text("note"),
+	createdAt: timestamp("createdAt").notNull(),
 });
 

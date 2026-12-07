@@ -1,35 +1,56 @@
-import { GlassCard } from "@/components/ui/GlassCard";
 import { db } from "@/db";
-import { categories } from "@/db/schema";
-import { auth } from "@/lib/auth";
-import { eq } from "drizzle-orm";
-import { headers } from "next/headers";
+import { categories, recurringBills, transactions } from "@/db/schema";
+import { getCachedSession } from "@/lib/session";
+import { eq, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { CategoryManager } from "./CategoryManager";
 
 export default async function CategoriesPage() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
+  const session = await getCachedSession();
   if (!session?.user) redirect("/");
 
-  const userCats = await db
-    .select()
-    .from(categories)
-    .where(eq(categories.userId, session.user.id))
-    .orderBy(categories.name);
+  const userId = session.user.id;
+
+  const [userCats, txCounts, billCounts] = await Promise.all([
+    db
+      .select()
+      .from(categories)
+      .where(eq(categories.userId, userId))
+      .orderBy(categories.name)
+      .execute(),
+    db
+      .select({
+        categoryId: transactions.categoryId,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(transactions)
+      .where(eq(transactions.userId, userId))
+      .groupBy(transactions.categoryId)
+      .execute(),
+    db
+      .select({
+        categoryId: recurringBills.categoryId,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(recurringBills)
+      .where(eq(recurringBills.userId, userId))
+      .groupBy(recurringBills.categoryId)
+      .execute(),
+  ]);
+
+  const usageMap: Record<string, number> = {};
+  for (const row of txCounts) {
+    if (row.categoryId) {
+      usageMap[row.categoryId] = (usageMap[row.categoryId] || 0) + Number(row.count || 0);
+    }
+  }
+  for (const row of billCounts) {
+    if (row.categoryId) {
+      usageMap[row.categoryId] = (usageMap[row.categoryId] || 0) + Number(row.count || 0);
+    }
+  }
 
   return (
-    <div className="space-y-6 animate-fade-in fade-in">
-      <div>
-        <h2 className="text-2xl font-bold text-gray-800">Manajemen Kategori</h2>
-        <p className="text-gray-600">Buat kategori spesifik seperti Makan, Minum, Bensin, dll.</p>
-      </div>
-
-      <GlassCard className="p-6 md:p-8">
-        <CategoryManager initialCategories={userCats} />
-      </GlassCard>
-    </div>
+    <CategoryManager initialCategories={userCats} usageMap={usageMap} />
   );
 }

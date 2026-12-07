@@ -2,66 +2,118 @@
 
 import { db } from "@/db";
 import { categories } from "@/db/schema";
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
+import { getCachedSession } from "@/lib/session";
 import { revalidatePath } from "next/cache";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and, ne, sql } from "drizzle-orm";
+
+function revalidateCategoryPaths() {
+  revalidatePath("/dashboard/categories");
+  revalidatePath("/dashboard/expenses");
+  revalidatePath("/dashboard/income");
+  revalidatePath("/dashboard/budget");
+  revalidatePath("/dashboard/bills");
+  revalidatePath("/dashboard");
+}
 
 export async function addCategory(name: string, type: string = "EXPENSE") {
-  const session = await auth.api.getSession({
-    headers: await headers()
-  });
-
+  const session = await getCachedSession();
   if (!session?.user) return { error: "Unauthorized" };
 
+  const trimmed = name.trim();
+  if (!trimmed) return { error: "Nama kategori wajib diisi" };
+
   try {
-    // Check for duplicate within the same type (case-insensitive)
-    const existing = await db.select().from(categories).where(
-      and(
-        eq(categories.userId, session.user.id),
-        eq(categories.type, type),
-        sql`lower(${categories.name}) = lower(${name})`
+    const existing = await db
+      .select()
+      .from(categories)
+      .where(
+        and(
+          eq(categories.userId, session.user.id),
+          eq(categories.type, type),
+          sql`lower(${categories.name}) = lower(${trimmed})`
+        )
       )
-    ).execute();
+      .execute();
 
     if (existing.length > 0) {
       return { error: "Kategori sudah ada" };
     }
 
-    await db.insert(categories).values({
+    const newCategory = {
       id: crypto.randomUUID(),
-      name,
+      name: trimmed,
       userId: session.user.id,
-      type
-    });
-    
-    revalidatePath("/dashboard/expenses");
-    revalidatePath("/dashboard/income");
+      type,
+    };
+
+    await db.insert(categories).values(newCategory);
+
+    revalidateCategoryPaths();
+    return { success: true, category: newCategory };
+  } catch {
+    return { error: "Gagal menambahkan kategori" };
+  }
+}
+
+export async function updateCategory(id: string, name: string) {
+  const session = await getCachedSession();
+  if (!session?.user) return { error: "Unauthorized" };
+
+  const trimmed = name.trim();
+  if (!trimmed) return { error: "Nama kategori wajib diisi" };
+
+  try {
+    const [target] = await db
+      .select()
+      .from(categories)
+      .where(and(eq(categories.id, id), eq(categories.userId, session.user.id)))
+      .limit(1)
+      .execute();
+
+    if (!target) return { error: "Kategori tidak ditemukan" };
+
+    const duplicate = await db
+      .select({ id: categories.id })
+      .from(categories)
+      .where(
+        and(
+          eq(categories.userId, session.user.id),
+          eq(categories.type, target.type),
+          ne(categories.id, id),
+          sql`lower(${categories.name}) = lower(${trimmed})`
+        )
+      )
+      .limit(1)
+      .execute();
+
+    if (duplicate.length > 0) {
+      return { error: "Nama kategori sudah digunakan" };
+    }
+
+    await db
+      .update(categories)
+      .set({ name: trimmed })
+      .where(and(eq(categories.id, id), eq(categories.userId, session.user.id)));
+
+    revalidateCategoryPaths();
     return { success: true };
-  } catch (error) {
-    return { error: "Failed to add category" };
+  } catch {
+    return { error: "Gagal memperbarui kategori" };
   }
 }
 
 export async function deleteCategory(id: string) {
-  const session = await auth.api.getSession({
-    headers: await headers()
-  });
-
+  const session = await getCachedSession();
   if (!session?.user) return { error: "Unauthorized" };
 
   try {
-    await db.delete(categories).where(
-      and(
-        eq(categories.id, id),
-        eq(categories.userId, session.user.id)
-      )
-    );
-    
-    revalidatePath("/dashboard/expenses");
-    revalidatePath("/dashboard/income");
+    await db
+      .delete(categories)
+      .where(and(eq(categories.id, id), eq(categories.userId, session.user.id)));
+
+    revalidateCategoryPaths();
     return { success: true };
-  } catch (error) {
-    return { error: "Failed to delete category" };
+  } catch {
+    return { error: "Gagal menghapus kategori" };
   }
 }

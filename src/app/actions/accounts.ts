@@ -219,6 +219,10 @@ export async function getAccounts(memberId?: string) {
         balanceMap.set(t.accountId, (balanceMap.get(t.accountId) || 0) + amount);
       } else if (t.type === "EXPENSE" && t.accountId) {
         balanceMap.set(t.accountId, (balanceMap.get(t.accountId) || 0) - amount);
+      } else if (t.type === "DEBT_IN" && t.accountId) {
+        balanceMap.set(t.accountId, (balanceMap.get(t.accountId) || 0) + amount);
+      } else if (t.type === "DEBT_OUT" && t.accountId) {
+        balanceMap.set(t.accountId, (balanceMap.get(t.accountId) || 0) - amount);
       } else if (t.type === "TRANSFER") {
         if (t.destinationAccountId) {
           balanceMap.set(t.destinationAccountId, (balanceMap.get(t.destinationAccountId) || 0) + amount);

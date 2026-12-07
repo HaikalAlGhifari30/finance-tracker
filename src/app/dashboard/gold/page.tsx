@@ -1,14 +1,11 @@
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
+import { getCachedSession } from "@/lib/session";
 import { redirect } from "next/navigation";
 import { getMembers } from "@/app/actions/members";
 import { getGoldAssets } from "@/app/actions/gold";
 import GoldClientPage from "./GoldClientPage";
 
 export default async function GoldPage() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getCachedSession();
 
   if (!session?.user) redirect("/");
 

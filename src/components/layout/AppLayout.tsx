@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, Home, Users, List, Plus, CreditCard, Moon, Sun, Settings, ChevronLeft, ChevronRight, TrendingUp, Trophy, TrendingDown, Wallet, LayoutGrid, ArrowLeft } from "lucide-react";
+import { LogOut, Home, Users, List, Plus, CreditCard, Moon, Sun, Settings, ChevronLeft, ChevronRight, TrendingUp, Trophy, TrendingDown, Wallet, LayoutGrid, ArrowLeft, Receipt, Tag, BarChart3, HandCoins } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import Link from "next/link";
 import { useEffect, useState, useRef, useCallback } from "react";
@@ -142,12 +142,16 @@ export function AppLayout({
   const mainNavItems = [
     { label: "Dashboard", href: "/dashboard", icon: Home },
     { label: "Pemasukan", href: "/dashboard/income", icon: TrendingUp },
-    { label: "Alokasi Dana", href: "/dashboard/budget", icon: List },
     { label: "Pengeluaran", href: "/dashboard/expenses", icon: TrendingDown },
+    { label: "Tagihan Rutin", href: "/dashboard/bills", icon: Receipt },
+    { label: "Alokasi Dana", href: "/dashboard/budget", icon: List },
     { label: "Rekening", href: "/dashboard/accounts", icon: Wallet },
     { label: "Tabungan", href: "/dashboard/savings", icon: Trophy },
     { label: "Emas", href: "/dashboard/gold", icon: GoldBarIcon },
     { label: "Anggota", href: "/dashboard/members", icon: Users },
+    { label: "Kategori", href: "/dashboard/categories", icon: Tag },
+    { label: "Hutang & Piutang", href: "/dashboard/debts", icon: HandCoins },
+    { label: "Laporan", href: "/dashboard/reports", icon: BarChart3 },
   ];
 
   const adminNavItems = [
@@ -157,6 +161,7 @@ export function AppLayout({
   const currentPageLabel = (() => {
     if (pathname.startsWith("/dashboard/income")) return "Pemasukan";
     if (pathname.startsWith("/dashboard/expenses")) return "Pengeluaran";
+    if (pathname.startsWith("/dashboard/bills")) return "Tagihan Rutin";
     if (pathname.startsWith("/dashboard/budget")) return "Alokasi Dana";
     if (pathname.startsWith("/dashboard/accounts")) return "Rekening & Transfer";
     if (pathname.startsWith("/dashboard/savings")) return "Tabungan";
@@ -165,6 +170,8 @@ export function AppLayout({
     if (pathname.startsWith("/dashboard/profile")) return "Profil Pengguna";
     if (pathname.startsWith("/dashboard/users")) return "Manajemen Pengguna";
     if (pathname.startsWith("/dashboard/categories")) return "Kategori";
+    if (pathname.startsWith("/dashboard/debts")) return "Hutang & Piutang";
+    if (pathname.startsWith("/dashboard/reports")) return "Laporan & Analitik";
     return "FinTrack";
   })();
 
@@ -460,16 +467,16 @@ export function AppLayout({
             </Link>
 
             <Link
-              href="/dashboard/budget"
+              href="/dashboard/bills"
               prefetch={true}
               className={`flex flex-col items-center justify-center flex-1 py-1.5 rounded-full transition-all active:scale-95 ${
-                pathname === '/dashboard/budget'
+                pathname === '/dashboard/bills'
                   ? 'text-[#0B6A6D] dark:text-[#55E3A8] bg-[#EBF6F6] dark:bg-[#163032]'
                   : 'text-[#6A8182] dark:text-[#7E9B9C]'
               }`}
             >
-              <LayoutGrid className={`w-[18px] h-[18px] mb-0.5 ${pathname === '/dashboard/budget' ? 'stroke-[2.4px]' : 'stroke-[1.8px]'}`} />
-              <span className={`text-[9px] leading-none ${pathname === '/dashboard/budget' ? 'font-extrabold' : 'font-semibold'}`}>Alokasi</span>
+              <Receipt className={`w-[18px] h-[18px] mb-0.5 ${pathname === '/dashboard/bills' ? 'stroke-[2.4px]' : 'stroke-[1.8px]'}`} />
+              <span className={`text-[9px] leading-none ${pathname === '/dashboard/bills' ? 'font-extrabold' : 'font-semibold'}`}>Tagihan</span>
             </Link>
           </nav>
 

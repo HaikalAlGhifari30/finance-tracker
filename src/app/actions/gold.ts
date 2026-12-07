@@ -3,14 +3,13 @@
 import { db } from "@/db";
 import { goldAssets, members } from "@/db/schema";
 import { auth } from "@/lib/auth";
+import { getCachedSession } from "@/lib/session";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { eq, and, desc } from "drizzle-orm";
 
 export async function getGoldAssets(filterMemberId?: string) {
-  const session = await auth.api.getSession({
-    headers: await headers()
-  });
+  const session = await getCachedSession();
 
   if (!session?.user) return [];
 

@@ -1,18 +1,15 @@
 import { db } from "@/db";
 import { transactions, categories, goals, accounts } from "@/db/schema";
-import { auth } from "@/lib/auth";
+import { getCachedSession } from "@/lib/session";
 import { eq, and, sql } from "drizzle-orm";
 import { members } from "@/db/schema";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import SavingsClientPage from "./SavingsClientPage";
 import { getAccounts } from "@/app/actions/accounts";
 import { getMembers } from "@/app/actions/members";
 
 export default async function SavingsPage() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getCachedSession();
 
   if (!session?.user) redirect("/");
 
@@ -20,7 +17,17 @@ export default async function SavingsPage() {
 
   const [goalsData, allUserTransactions, membersData, userAccounts] = await Promise.all([
     db.select().from(goals).where(eq(goals.userId, userId)).execute(),
-    db.select().from(transactions).where(eq(transactions.userId, userId)).execute(),
+    db.select({
+      id: transactions.id,
+      amount: transactions.amount,
+      description: transactions.description,
+      date: transactions.date,
+      type: transactions.type,
+      goalId: transactions.goalId,
+      destinationGoalId: transactions.destinationGoalId,
+      accountId: transactions.accountId,
+      memberId: transactions.memberId,
+    }).from(transactions).where(eq(transactions.userId, userId)).execute(),
     getMembers(),
     getAccounts()
   ]);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { format, addMonths, subMonths, startOfMonth, endOfMonth } from "date-fns";
 import { id } from "date-fns/locale";
@@ -19,10 +19,14 @@ import {
   Target,
   Wallet,
   PiggyBank,
-  ArrowUpRight
+  ArrowUpRight,
+  Receipt,
+  CheckCircle2,
+  Clock
 } from "lucide-react";
+import Link from "next/link";
 import { GlassCard } from "@/components/ui/GlassCard";
-import { getBudgetPeriod, createBudgetPeriod, getCategoryExpensesForPeriod, upsertBudgetItems, deleteBudgetPeriod, getBudgetPeriodSavings } from "@/app/actions/budget";
+import { getBudgetOverview, createBudgetPeriod, upsertBudgetItems, deleteBudgetPeriod, type BudgetOverviewData } from "@/app/actions/budget";
 import BudgetActionModal from "./BudgetActionModal";
 import ConfirmationModal from "@/components/ui/ConfirmationModal";
 import { MemberFilter } from "@/components/MemberFilter";
@@ -36,9 +40,11 @@ interface BudgetClientPageProps {
   initialYear: string;
   members: any[];
   accounts: any[];
+  initialOverview?: BudgetOverviewData;
+  initialMemberId?: string;
 }
 
-export default function BudgetClientPage({ allCategories, initialMonth, initialYear, members, accounts }: BudgetClientPageProps) {
+export default function BudgetClientPage({ allCategories, initialMonth, initialYear, members, accounts, initialOverview, initialMemberId }: BudgetClientPageProps) {
   const searchParams = useSearchParams();
   const currentMember = useMemo(() => {
     const memParam = searchParams.get("member");
@@ -49,16 +55,20 @@ export default function BudgetClientPage({ allCategories, initialMonth, initialY
   }, [searchParams, members]);
   const [viewMode, setViewMode] = useState<"monthly" | "yearly">("monthly");
   const [currentDate, setCurrentDate] = useState(new Date(parseInt(initialYear), parseInt(initialMonth) - 1));
-  const [budgetPeriod, setBudgetPeriod] = useState<any>(null);
-  const [categoryExpenses, setCategoryExpenses] = useState<Record<string, number>>({});
-  const [netSavings, setNetSavings] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [budgetPeriod, setBudgetPeriod] = useState<any>(initialOverview?.period ?? null);
+  const [categoryExpenses, setCategoryExpenses] = useState<Record<string, number>>(initialOverview?.categoryExpenses ?? {});
+  const [netSavings, setNetSavings] = useState(initialOverview?.netSavings ?? 0);
+  const [recurringBills, setRecurringBills] = useState(initialOverview?.recurringBills ?? []);
+  const [billCategoryIds, setBillCategoryIds] = useState<string[]>(initialOverview?.billCategoryIds ?? []);
+  const [loading, setLoading] = useState(!initialOverview);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
   const [isResetFinalConfirmOpen, setIsResetFinalConfirmOpen] = useState(false);
   const [showGenerateModal, setShowGenerateModal] = useState(false);
   const [generateAmount, setGenerateAmount] = useState("");
   const [mounted, setMounted] = useState(false);
+  const requestIdRef = useRef(0);
+  const skippedInitialFetchRef = useRef(false);
 
   useEffect(() => {
     setMounted(true);
@@ -77,33 +87,67 @@ export default function BudgetClientPage({ allCategories, initialMonth, initialY
     setCurrentDate(newDate);
   };
 
-  const fetchBudgetData = async () => {
+  const fetchBudgetData = useCallback(async () => {
+    const reqId = ++requestIdRef.current;
     setLoading(true);
     try {
       const targetMemberId = currentMember === "all" ? undefined : currentMember;
-      const [period, expenses, savingsData] = await Promise.all([
-        getBudgetPeriod(monthStr, yearStr, targetMemberId),
-        getCategoryExpensesForPeriod(monthStr, yearStr, targetMemberId),
-        getBudgetPeriodSavings(monthStr, yearStr, targetMemberId)
-      ]);
-      setBudgetPeriod(period);
-      setCategoryExpenses(expenses);
-      setNetSavings((savingsData?.totalSavings || 0) - (savingsData?.totalWithdrawals || 0));
+      const overview = await getBudgetOverview(monthStr, yearStr, targetMemberId);
+      if (reqId !== requestIdRef.current) return;
+      setBudgetPeriod(overview.period);
+      setCategoryExpenses(overview.categoryExpenses);
+      setNetSavings(overview.netSavings);
+      setRecurringBills(overview.recurringBills);
+      setBillCategoryIds(overview.billCategoryIds);
     } catch (error) {
+      if (reqId !== requestIdRef.current) return;
       toast.error("Gagal mengambil data alokasi");
     } finally {
-      setLoading(false);
+      if (reqId === requestIdRef.current) {
+        setLoading(false);
+      }
     }
-  };
+  }, [monthStr, yearStr, currentMember]);
 
   useEffect(() => {
-    if (viewMode === "monthly") {
-      fetchBudgetData();
-    } else {
-      // Yearly logic could be implemented here, but for now we focus on monthly as per primary budget logic
+    if (viewMode !== "monthly") {
       setLoading(false);
+      return;
     }
-  }, [currentDate, viewMode, currentMember]);
+
+    if (
+      !skippedInitialFetchRef.current &&
+      initialOverview &&
+      monthStr === initialMonth &&
+      yearStr === initialYear &&
+      currentMember === (initialMemberId ?? "")
+    ) {
+      skippedInitialFetchRef.current = true;
+      return;
+    }
+
+    skippedInitialFetchRef.current = true;
+    fetchBudgetData();
+  }, [monthStr, yearStr, viewMode, currentMember, fetchBudgetData, initialOverview, initialMonth, initialYear, initialMemberId]);
+
+  const billCategoryIdSet = useMemo(() => new Set(billCategoryIds), [billCategoryIds]);
+
+  const eligibleExpenseCategories = useMemo(() => {
+    return allCategories.filter(
+      (c) => c.type === "EXPENSE" && !billCategoryIdSet.has(c.id)
+    );
+  }, [allCategories, billCategoryIdSet]);
+
+  const billsSummary = useMemo(() => {
+    let total = 0;
+    let paid = 0;
+    for (const bill of recurringBills) {
+      const amt = bill.status === "PAID" && bill.payment ? bill.payment.amount : bill.amount;
+      total += amt;
+      if (bill.status === "PAID") paid += amt;
+    }
+    return { total, paid };
+  }, [recurringBills]);
 
   const availableBalance = useMemo(() => {
     return accounts
@@ -118,12 +162,11 @@ export default function BudgetClientPage({ allCategories, initialMonth, initialY
       const periodId = await createBudgetPeriod(monthStr, yearStr, copy, targetMemberId, initialTotalBudget);
       
       if (autoGenerate) {
-        const expenseCategories = allCategories.filter(c => c.type === 'EXPENSE');
-        if (expenseCategories.length > 0) {
-          const amountPerCategory = Math.floor(initialTotalBudget / expenseCategories.length);
-          const itemsToCreate = expenseCategories.map((cat, idx) => {
-            const amount = idx === expenseCategories.length - 1
-              ? initialTotalBudget - (amountPerCategory * (expenseCategories.length - 1))
+        if (eligibleExpenseCategories.length > 0) {
+          const amountPerCategory = Math.floor(initialTotalBudget / eligibleExpenseCategories.length);
+          const itemsToCreate = eligibleExpenseCategories.map((cat, idx) => {
+            const amount = idx === eligibleExpenseCategories.length - 1
+              ? initialTotalBudget - (amountPerCategory * (eligibleExpenseCategories.length - 1))
               : amountPerCategory;
             return { categoryId: cat.id, amount };
           });
@@ -136,7 +179,10 @@ export default function BudgetClientPage({ allCategories, initialMonth, initialY
         autoGenerate ? "Alokasi otomatis berhasil dibuat" : 
         "Periode alokasi baru dibuat"
       );
-      fetchBudgetData();
+      await fetchBudgetData();
+      if (!copy && !autoGenerate) {
+        setIsModalOpen(true);
+      }
     } catch (error) {
       toast.error("Gagal membuat periode alokasi");
     } finally {
@@ -171,24 +217,25 @@ export default function BudgetClientPage({ allCategories, initialMonth, initialY
     }
   };
 
+  const flexibleItems = useMemo(() => {
+    if (!budgetPeriod?.items) return [];
+    return budgetPeriod.items.filter((item: any) => !billCategoryIdSet.has(item.categoryId));
+  }, [budgetPeriod, billCategoryIdSet]);
+
   const budgetStats = useMemo(() => {
     const totalBudget = budgetPeriod?.totalBudget || 0;
     let totalSpent = 0;
 
-    if (budgetPeriod) {
-      budgetPeriod.items.forEach((item: any) => {
-        totalSpent += categoryExpenses[item.categoryId] || 0;
-      });
-    }
+    flexibleItems.forEach((item: any) => {
+      totalSpent += categoryExpenses[item.categoryId] || 0;
+    });
 
     return { totalBudget, totalSpent };
-  }, [budgetPeriod, categoryExpenses]);
-
+  }, [budgetPeriod, flexibleItems, categoryExpenses]);
 
   const allocatedSum = useMemo(() => {
-    if (!budgetPeriod) return 0;
-    return budgetPeriod.items.reduce((sum: number, item: any) => sum + item.amount, 0);
-  }, [budgetPeriod]);
+    return flexibleItems.reduce((sum: number, item: any) => sum + item.amount, 0);
+  }, [flexibleItems]);
 
   // Budget Alokasi = totalBudget minus only savings explicitly from budget ([DARI_BUDGET])
   const adjustedTotalBudget = useMemo(() => {
@@ -198,14 +245,14 @@ export default function BudgetClientPage({ allCategories, initialMonth, initialY
   // Proportionally scale each category's budget amount to match adjustedTotalBudget
   // so the category list total is always consistent with the budget summary card
   const adjustedItems = useMemo(() => {
-    if (!budgetPeriod) return [];
-    if (allocatedSum === 0 || adjustedTotalBudget === 0) return budgetPeriod.items;
+    if (flexibleItems.length === 0) return [];
+    if (allocatedSum === 0 || adjustedTotalBudget === 0) return flexibleItems;
 
     const scale = adjustedTotalBudget / allocatedSum;
     let distributed = 0;
 
-    return budgetPeriod.items.map((item: any, idx: number) => {
-      const isLast = idx === budgetPeriod.items.length - 1;
+    return flexibleItems.map((item: any, idx: number) => {
+      const isLast = idx === flexibleItems.length - 1;
       let adjustedAmount: number;
 
       if (isLast) {
@@ -218,7 +265,7 @@ export default function BudgetClientPage({ allCategories, initialMonth, initialY
 
       return { ...item, amount: adjustedAmount };
     });
-  }, [budgetPeriod, allocatedSum, adjustedTotalBudget]);
+  }, [flexibleItems, allocatedSum, adjustedTotalBudget]);
 
   const allocatedPercent = useMemo(() => {
     if (adjustedTotalBudget === 0) return 0;
@@ -271,11 +318,13 @@ export default function BudgetClientPage({ allCategories, initialMonth, initialY
 
       {/* 1. Unified Compact Budget Summary Card FIRST (Replaces 3 tall stacked cards on mobile) */}
       {(() => {
-        const remainingBudget = Math.max(0, adjustedTotalBudget - budgetStats.totalSpent);
-        const spentPercent = adjustedTotalBudget > 0
-          ? Math.min((budgetStats.totalSpent / adjustedTotalBudget) * 100, 100)
+        const combinedTotalBudget = adjustedTotalBudget + billsSummary.total;
+        const combinedTotalSpent = budgetStats.totalSpent + billsSummary.paid;
+        const remainingBudget = Math.max(0, combinedTotalBudget - combinedTotalSpent);
+        const spentPercent = combinedTotalBudget > 0
+          ? Math.min((combinedTotalSpent / combinedTotalBudget) * 100, 100)
           : 0;
-        const isOverTotal = adjustedTotalBudget > 0 && budgetStats.totalSpent > adjustedTotalBudget;
+        const isOverTotal = combinedTotalBudget > 0 && combinedTotalSpent > combinedTotalBudget;
 
         return (
           <div className="p-5 md:p-6 rounded-[24px] bg-gradient-to-br from-[#0B6A6D] to-[#128684] dark:from-[#0A4D50] dark:to-[#0E6466] text-white shadow-[0_14px_32px_-14px_rgba(9,91,94,0.38)]">
@@ -285,7 +334,7 @@ export default function BudgetClientPage({ allCategories, initialMonth, initialY
                   Budget Alokasi • {format(currentDate, "MMM yyyy", { locale: id })}
                 </p>
                 <h2 className="text-2xl md:text-3xl font-black text-white tracking-tight mt-1 tabular-nums leading-none">
-                  Rp {adjustedTotalBudget.toLocaleString("id-ID")}
+                  Rp {combinedTotalBudget.toLocaleString("id-ID")}
                 </h2>
               </div>
               <span className={`inline-flex items-center rounded-full px-3 py-1 text-[10.5px] font-extrabold border shrink-0 ${
@@ -310,7 +359,7 @@ export default function BudgetClientPage({ allCategories, initialMonth, initialY
               <div className="rounded-2xl bg-white/10 border border-white/15 px-3.5 py-2.5">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-white/70">Terpakai</p>
                 <p className="text-sm md:text-base font-black text-white mt-0.5 tabular-nums truncate">
-                  Rp {budgetStats.totalSpent.toLocaleString("id-ID")}
+                  Rp {combinedTotalSpent.toLocaleString("id-ID")}
                 </p>
               </div>
               <div className="rounded-2xl bg-white/10 border border-white/15 px-3.5 py-2.5">
@@ -344,13 +393,81 @@ export default function BudgetClientPage({ allCategories, initialMonth, initialY
         </div>
       </div>
 
+      {/* Auto-Synced Recurring Bills Section (No manual allocation needed!) */}
+      {recurringBills.length > 0 && (
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between gap-2 px-1">
+            <div className="flex items-center gap-2">
+              <div className="p-1.5 rounded-xl bg-[#E9F7F5] dark:bg-[#132E30] text-[#0B6A6D] dark:text-[#55E3A8]">
+                <Receipt className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-sm md:text-base font-black text-[#0F2324] dark:text-[#EAF3F3] leading-tight">
+                  Tagihan Rutin (Otomatis)
+                </h2>
+                <p className="text-[10.5px] font-semibold text-[#6B8586] dark:text-[#86A4A5]">
+                  Langsung terhitung • tidak perlu diatur ulang di Alokasi Dana
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/dashboard/bills"
+              className="text-[11px] font-extrabold text-[#0B6A6D] dark:text-[#55E3A8] hover:underline shrink-0"
+            >
+              Kelola Tagihan →
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {recurringBills.map((bill) => {
+              const isPaid = bill.status === "PAID";
+              const displayAmt = isPaid && bill.payment ? bill.payment.amount : bill.amount;
+              return (
+                <GlassCard
+                  key={bill.id}
+                  className="p-3.5 md:p-4 flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs md:text-sm font-extrabold text-[#0F2324] dark:text-[#EAF3F3] truncate">
+                        {bill.name}
+                      </span>
+                      {bill.billType === "INSTALLMENT" && bill.totalInstallments != null && (
+                        <span className="inline-flex items-center rounded-full bg-orange-50 dark:bg-orange-900/30 px-2 py-0.5 text-[9.5px] font-extrabold text-orange-600 dark:text-orange-300 shrink-0">
+                          {bill.currentInstallment}/{bill.totalInstallments}
+                        </span>
+                      )}
+                      {isPaid ? (
+                        <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 dark:bg-emerald-900/30 px-2 py-0.5 text-[9.5px] font-extrabold text-emerald-700 dark:text-emerald-300 shrink-0">
+                          <CheckCircle2 className="w-2.5 h-2.5" /> Lunas
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-50 dark:bg-amber-900/30 px-2 py-0.5 text-[9.5px] font-extrabold text-amber-700 dark:text-amber-300 shrink-0">
+                          <Clock className="w-2.5 h-2.5" /> Tgl {bill.effectiveDueDay}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[10.5px] font-semibold text-[#6B8586] dark:text-[#86A4A5] mt-0.5 truncate">
+                      {bill.categoryName || "Tagihan Rutin"}
+                    </p>
+                  </div>
+                  <span className="text-xs md:text-sm font-black text-[#0F2324] dark:text-[#EAF3F3] tabular-nums shrink-0">
+                    Rp {displayAmt.toLocaleString("id-ID")}
+                  </span>
+                </GlassCard>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {loading ? (
         <div className="space-y-4">
           {[1, 2, 3].map((i) => (
             <div key={i} className="h-20 bg-gray-100 dark:bg-gray-800/40 animate-pulse rounded-2xl" />
           ))}
         </div>
-      ) : (!budgetPeriod || budgetPeriod.items.length === 0) ? (
+      ) : !budgetPeriod ? (
         <GlassCard className="p-8 md:p-14 text-center flex flex-col items-center gap-5 bg-white dark:bg-[#101E20] border-dashed border-2 border-[#CBE2E2] dark:border-[#1F373A]">
           <div className="w-16 h-16 bg-[#E9F7F5] dark:bg-[#143032] rounded-full flex items-center justify-center">
             <Calendar className="w-7 h-7 text-[#0B6A6D] dark:text-[#55E3A8]" />
@@ -484,8 +601,8 @@ export default function BudgetClientPage({ allCategories, initialMonth, initialY
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
           periodId={budgetPeriod.id}
-          allCategories={allCategories.filter(c => c.type === 'EXPENSE')}
-          existingItems={budgetPeriod.items}
+          allCategories={eligibleExpenseCategories}
+          existingItems={budgetPeriod.items.filter((item: any) => !billCategoryIdSet.has(item.categoryId))}
           onSuccess={fetchBudgetData}
           totalBudget={budgetPeriod.totalBudget}
           totalSpent={budgetStats.totalSpent}

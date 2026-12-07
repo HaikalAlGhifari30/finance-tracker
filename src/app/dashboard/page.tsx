@@ -1,6 +1,6 @@
 import { GlassCard } from "@/components/ui/GlassCard";
 import { db } from "@/db";
-import { transactions, categories, goals, accounts as accountsTable, members as membersTable } from "@/db/schema";
+import { transactions, categories, goals, accounts as accountsTable, members as membersTable, goldAssets } from "@/db/schema";
 import { getCachedSession } from "@/lib/session";
 import { eq, desc, sql, and } from "drizzle-orm";
 import { redirect } from "next/navigation";
@@ -12,6 +12,7 @@ import ActivityLogClient from "./ActivityLogClient";
 import DashboardClientPage from "./DashboardClientPage";
 import { getAccounts } from "@/app/actions/accounts";
 import { getMembers } from "@/app/actions/members";
+import { fetchDebtsOverviewForUser } from "@/app/actions/debts";
 
 export default async function DashboardPage() {
   const session = await getCachedSession();
@@ -20,7 +21,7 @@ export default async function DashboardPage() {
 
   const userId = session.user.id;
 
-  const [members, accounts, allUserTransactions, recentActivities, [goalData]] = await Promise.all([
+  const [members, accounts, allUserTransactions, recentActivities, [goalData], ownedGold, debtsOverview] = await Promise.all([
     getMembers(),
     getAccounts(),
     db.select({
@@ -50,20 +51,28 @@ export default async function DashboardPage() {
     .orderBy(desc(transactions.date), desc(transactions.createdAt))
     .limit(200)
     .execute(),
-    db.select().from(goals).where(and(eq(goals.userId, userId), eq(goals.isMain, true))).limit(1).execute()
+    db.select().from(goals).where(and(eq(goals.userId, userId), eq(goals.isMain, true))).limit(1).execute(),
+    db.select({
+      purchasePrice: goldAssets.purchasePrice,
+    }).from(goldAssets).where(and(eq(goldAssets.userId, userId), eq(goldAssets.status, "OWNED"))).execute(),
+    fetchDebtsOverviewForUser(userId),
   ]);
 
   const liquidAssets = accounts.reduce((acc, curr) => acc + curr.balance, 0);
 
-  // 2. Calculate Total Savings Pool (SAVING - WITHDRAWAL)
+  // 2. Calculate Total Savings Pool (SAVING - WITHDRAWAL - EXPENSE_FROM_SAVINGS)
   const totalSavingsPool = allUserTransactions.reduce((sum, t) => {
     const amount = Number(t.amount);
     if (t.type === 'SAVING') return sum + amount;
     if (t.type === 'WITHDRAWAL') return sum - amount;
+    if (t.type === 'EXPENSE' && !t.accountId) return sum - amount;
     return sum;
   }, 0);
 
-  const totalAssets = liquidAssets + totalSavingsPool;
+  const totalGoldValue = ownedGold.reduce((sum, g) => sum + (Number(g.purchasePrice) || 0), 0);
+  const liquidTotal = liquidAssets + totalSavingsPool;
+  const totalAssets = liquidTotal + totalGoldValue;
+  const totalPayable = debtsOverview.summary.totalPayableRemaining;
 
   let mainGoal = null;
   if (goalData) {
@@ -98,6 +107,9 @@ export default async function DashboardPage() {
       user={session.user} 
       totalAssets={totalAssets}
       totalSavingsPool={totalSavingsPool}
+      totalGoldValue={totalGoldValue}
+      liquidTotal={liquidTotal}
+      totalPayable={totalPayable}
       mainGoal={mainGoal}
       accounts={accounts}
       members={members}

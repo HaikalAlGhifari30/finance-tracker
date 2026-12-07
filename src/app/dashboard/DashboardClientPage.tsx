@@ -5,8 +5,8 @@ import { format, isSameMonth, isSameYear, parseISO } from "date-fns";
 import { id } from "date-fns/locale";
 import { getMemberTagClass } from "@/lib/memberColors";
 import {
-  TrendingUp, TrendingDown, Wallet, ArrowRight, ArrowUpRight, Trophy, Sparkles, Users,
-  CreditCard, Calendar, List, ChevronLeft, ChevronRight, Eye, EyeOff, ChevronDown, AlertTriangle, CheckCircle2
+  TrendingUp, TrendingDown, Wallet, ArrowRight, Trophy, Sparkles, Users,
+  CreditCard, Calendar, List, ChevronLeft, ChevronRight, Eye, EyeOff, ChevronDown, AlertTriangle, CheckCircle2, Receipt, Tag, BarChart3, HandCoins
 } from "lucide-react";
 import Link from "next/link";
 import { GlassCard } from "@/components/ui/GlassCard";
@@ -20,6 +20,9 @@ interface DashboardClientPageProps {
   mainGoal?: any;
   totalAssets: number;
   totalSavingsPool: number;
+  totalGoldValue?: number;
+  liquidTotal?: number;
+  totalPayable?: number;
   accounts: any[];
   members: any[];
 }
@@ -30,6 +33,9 @@ export default function DashboardClientPage({
   mainGoal,
   totalAssets: overallTotalAssets,
   totalSavingsPool,
+  totalGoldValue = 0,
+  liquidTotal = 0,
+  totalPayable = 0,
   accounts,
   members,
 }: DashboardClientPageProps) {
@@ -170,32 +176,6 @@ export default function DashboardClientPage({
 
   // Build 3 hero quick tiles matching the reference 3-pill strip
   const heroQuickCards = useMemo(() => {
-    if (memberBalances.length >= 2) {
-      return [
-        {
-          href: `/dashboard/accounts?member=${memberBalances[0].id}`,
-          label: memberBalances[0].name.split(" ")[0],
-          sub: renderBalance(memberBalances[0].balance, "Rp"),
-          icon: Wallet,
-          featured: true,
-        },
-        {
-          href: `/dashboard/accounts?member=${memberBalances[1].id}`,
-          label: memberBalances[1].name.split(" ")[0],
-          sub: renderBalance(memberBalances[1].balance, "Rp"),
-          icon: CreditCard,
-          featured: false,
-        },
-        {
-          href: "/dashboard/savings",
-          label: "Tabungan",
-          sub: renderBalance(totalSavingsPool, "Rp"),
-          icon: Trophy,
-          featured: false,
-        },
-      ];
-    }
-
     return [
       {
         href: "/dashboard/accounts",
@@ -214,21 +194,32 @@ export default function DashboardClientPage({
       {
         href: "/dashboard/gold",
         label: "Aset Emas",
-        sub: "Portofolio",
+        sub: renderBalance(totalGoldValue, "Rp"),
         icon: GoldBarIcon,
         featured: false,
       },
+      {
+        href: "/dashboard/debts",
+        label: "Hutang",
+        sub: renderBalance(totalPayable, "Rp"),
+        icon: HandCoins,
+        featured: false,
+      },
     ];
-  }, [memberBalances, totalSavingsPool, liquidAssets, showBalances]);
+  }, [liquidAssets, totalSavingsPool, totalGoldValue, totalPayable, showBalances]);
 
   const serviceTiles = [
     { href: "/dashboard/accounts", label: "Rekening", icon: Wallet, count: accounts.length > 0 ? accounts.length : undefined },
     { href: "/dashboard/income", label: "Pemasukan", icon: TrendingUp },
     { href: "/dashboard/expenses", label: "Pengeluaran", icon: TrendingDown },
+    { href: "/dashboard/bills", label: "Tagihan", icon: Receipt },
     { href: "/dashboard/budget", label: "Alokasi Dana", icon: List },
     { href: "/dashboard/savings", label: "Tabungan", icon: Trophy },
     { href: "/dashboard/gold", label: "Aset Emas", icon: GoldBarIcon, ribbon: "ASET" },
     { href: "/dashboard/members", label: "Anggota", icon: Users },
+    { href: "/dashboard/categories", label: "Kategori", icon: Tag },
+    { href: "/dashboard/debts", label: "Hutang/Piutang", icon: HandCoins },
+    { href: "/dashboard/reports", label: "Laporan", icon: BarChart3 },
   ];
 
   const isSurplus = stats.net >= 0;
@@ -313,27 +304,47 @@ export default function DashboardClientPage({
                     {renderBalance(overallTotalAssets)}
                   </h3>
                 </div>
-
-                {/* Glowing Mint-Lime Quick Action Circle */}
-                <Link
-                  href="/dashboard/accounts"
-                  title="Buka Rekening & Transfer"
-                  className="w-12 h-12 shrink-0 rounded-full fintrack-glow-btn text-[#07484A] flex items-center justify-center hover:scale-105 active:scale-95 transition-transform"
-                >
-                  <ArrowUpRight className="w-5 h-5 stroke-[2.5px]" />
-                </Link>
               </div>
 
-              {/* Frosted Wallet Pill */}
+              {/* Frosted Wallet Pills */}
               <div className="flex flex-wrap items-center gap-2.5">
+                <div
+                  className="inline-flex items-center gap-2 rounded-full bg-white/12 border border-[#CCF669]/40 backdrop-blur-md px-4 py-2 text-xs font-bold text-white"
+                  title="Total Rekening + Tabungan"
+                >
+                  <Wallet className="w-3.5 h-3.5 text-[#CCF669]" />
+                  <span className="text-white/80 font-medium">Likuid</span>
+                  <span className="font-black">{renderBalance(liquidTotal)}</span>
+                </div>
+
                 <Link
                   href="/dashboard/savings"
-                  className="inline-flex items-center gap-2 rounded-full bg-white/12 hover:bg-white/20 border border-[#CCF669]/40 backdrop-blur-md px-4 py-2 text-xs font-bold text-white transition-all"
+                  className="inline-flex items-center gap-2 rounded-full bg-white/10 hover:bg-white/18 border border-white/15 backdrop-blur-md px-3.5 py-2 text-[11px] font-bold text-white transition-all"
                 >
                   <Trophy className="w-3.5 h-3.5 text-[#CCF669]" />
-                  <span className="text-white/80 font-medium">Tabungan</span>
-                  <span className="font-black">{renderBalance(totalSavingsPool)}</span>
+                  <span className="text-white/75 font-medium">Tabungan:</span>
+                  <span>{renderBalance(totalSavingsPool)}</span>
                 </Link>
+
+                <Link
+                  href="/dashboard/gold"
+                  className="inline-flex items-center gap-2 rounded-full bg-white/10 hover:bg-white/18 border border-white/15 backdrop-blur-md px-3.5 py-2 text-[11px] font-bold text-white transition-all"
+                >
+                  <GoldBarIcon className="w-3.5 h-3.5 text-amber-300" />
+                  <span className="text-white/75 font-medium">Emas:</span>
+                  <span>{renderBalance(totalGoldValue)}</span>
+                </Link>
+
+                {totalPayable > 0 && (
+                  <Link
+                    href="/dashboard/debts"
+                    className="inline-flex items-center gap-2 rounded-full bg-orange-500/20 hover:bg-orange-500/30 border border-orange-300/35 backdrop-blur-md px-3.5 py-2 text-[11px] font-bold text-orange-100 transition-all"
+                  >
+                    <HandCoins className="w-3.5 h-3.5 text-orange-200" />
+                    <span className="font-medium">Hutang:</span>
+                    <span className="font-black">{renderBalance(totalPayable)}</span>
+                  </Link>
+                )}
 
                 {memberBalances.map((m) => (
                   <Link
@@ -622,11 +633,11 @@ export default function DashboardClientPage({
 
               <div className="flex items-center gap-2 shrink-0">
                 <Link
-                  href="/dashboard/accounts"
-                  aria-label="Rekening"
+                  href="/dashboard/reports"
+                  aria-label="Laporan & Analitik"
                   className="w-9 h-9 rounded-full bg-white/15 border border-white/25 backdrop-blur-md flex items-center justify-center text-white active:scale-95 transition-transform"
                 >
-                  <Wallet className="w-4 h-4" />
+                  <BarChart3 className="w-4 h-4" />
                 </Link>
               </div>
             </div>
@@ -654,31 +665,36 @@ export default function DashboardClientPage({
                 {renderBalance(overallTotalAssets)}
               </h2>
 
-              {/* Centered Frosted Savings Pill + Glowing Mint-Lime Circle Button */}
-              <div className="mt-2.5 flex items-center justify-center gap-2">
-                <Link
-                  href="/dashboard/savings"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white/12 border border-[#CCF669]/50 backdrop-blur-md px-3.5 py-1.5 text-[11px] text-white shadow-inner active:scale-95 transition-transform"
+              {/* Centered Frosted Liquid Pill + Optional Debt Pill */}
+              <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
+                <div
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white/12 border border-[#CCF669]/50 backdrop-blur-md px-3.5 py-1.5 text-[11px] text-white shadow-inner"
+                  title="Total Rekening + Tabungan"
                 >
                   <Wallet className="w-3.5 h-3.5 text-[#CCF669] shrink-0" />
-                  <span className="text-white/80 font-medium">Tabungan</span>
+                  <span className="text-white/80 font-medium">Likuid</span>
                   <span className="font-extrabold tracking-tight">
-                    {renderBalance(totalSavingsPool)}
+                    {renderBalance(liquidTotal)}
                   </span>
-                </Link>
+                </div>
 
-                <Link
-                  href="/dashboard/accounts"
-                  aria-label="Lihat Rekening"
-                  className="w-8 h-8 rounded-full fintrack-glow-btn text-[#07484A] flex items-center justify-center active:scale-90 transition-transform shrink-0"
-                >
-                  <ArrowUpRight className="w-3.5 h-3.5 stroke-[2.6px]" />
-                </Link>
+                {totalPayable > 0 && (
+                  <Link
+                    href="/dashboard/debts"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-orange-500/20 border border-orange-300/40 backdrop-blur-md px-3 py-1.5 text-[11px] text-orange-100 shadow-inner active:scale-95 transition-transform"
+                  >
+                    <HandCoins className="w-3.5 h-3.5 text-orange-200 shrink-0" />
+                    <span className="font-medium">Hutang</span>
+                    <span className="font-extrabold tracking-tight">
+                      {renderBalance(totalPayable)}
+                    </span>
+                  </Link>
+                )}
               </div>
             </div>
 
-            {/* 3 Quick-Switch Compact Horizontal Cards (Icon left + Text right — fills width cleanly) */}
-            <div className="grid grid-cols-3 gap-2 pt-0.5">
+            {/* 4 Quick-Switch Compact Horizontal Cards in 2x2 Grid */}
+            <div className="grid grid-cols-2 gap-2 pt-0.5">
               {heroQuickCards.map((card) => {
                 const Icon = card.icon;
                 return (
@@ -724,7 +740,7 @@ export default function DashboardClientPage({
           {/* Highlight Cashflow Card with Integrated Period Selector */}
           <div className="bg-white dark:bg-[#101E20] rounded-[22px] border border-[#E6EFEF] dark:border-[#1B3134] shadow-[0_6px_22px_-12px_rgba(11,106,109,0.1)] overflow-hidden">
             {/* Top Period Bar */}
-            <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-[#EEF5F5] dark:border-[#1B3134] bg-[#F8FBFB] dark:bg-[#132426]">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2 border-b border-[#EEF5F5] dark:border-[#1B3134] bg-[#F8FBFB] dark:bg-[#132426]">
               <div className="flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-wider text-[#5C7677] dark:text-[#86A4A5]">
                 <Calendar className="w-3.5 h-3.5 text-[#0B6A6D] dark:text-[#55E3A8]" />
                 <span>Periode Arus Kas</span>
@@ -753,71 +769,75 @@ export default function DashboardClientPage({
               </div>
             </div>
 
-            {/* Cashflow Status Row */}
+            {/* Cashflow Status Row -> Link to Reports */}
             <Link
-              href="/dashboard/budget"
-              className="flex items-center gap-3 px-4 py-3 active:bg-[#F5FAFA] dark:active:bg-[#15282A] transition-colors"
+              href="/dashboard/reports"
+              className={`flex items-center gap-2.5 px-3.5 py-2.5 transition-colors border-b border-[#EEF5F5] dark:border-[#1B3134] ${
+                isSurplus
+                  ? "bg-[#F4FAFA] dark:bg-[#122628] active:bg-[#E9F5F5]"
+                  : "bg-rose-50/70 dark:bg-rose-950/25 active:bg-rose-100/70"
+              }`}
             >
               <div
-                className={`w-9 h-9 rounded-[12px] flex items-center justify-center shrink-0 ${
+                className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 shadow-2xs ${
                   isSurplus
-                    ? "bg-[#E9F7F5] dark:bg-[#132F31] text-[#0B6A6D] dark:text-[#55E3A8]"
-                    : "bg-rose-50 dark:bg-rose-950/40 text-rose-500"
+                    ? "bg-gradient-to-br from-[#0B6A6D] to-[#128684] text-white"
+                    : "bg-gradient-to-br from-rose-500 to-rose-600 text-white"
                 }`}
               >
                 {isSurplus ? (
-                  <CheckCircle2 className="w-[18px] h-[18px]" />
+                  <CheckCircle2 className="w-4 h-4" />
                 ) : (
-                  <AlertTriangle className="w-[18px] h-[18px]" />
+                  <AlertTriangle className="w-4 h-4" />
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-[13px] font-extrabold text-[#0F2324] dark:text-[#EAF3F3] leading-snug truncate">
-                  {isSurplus ? "Arus Kas Surplus" : "Pengeluaran Melebihi Masuk"}
+                <p className="text-[12px] font-black text-[#0F2324] dark:text-[#EAF3F3] leading-tight truncate">
+                  {isSurplus ? "Arus Kas Surplus" : "Arus Kas Defisit"}
                 </p>
-                <p className="text-[11px] font-medium text-[#6B8586] dark:text-[#86A4A5] truncate mt-0.5">
-                  Selisih {format(currentDate, "MMM yyyy", { locale: id })}:{" "}
-                  <span
-                    className={`font-bold tabular-nums ${
-                      isSurplus
-                        ? "text-[#0B6A6D] dark:text-[#55E3A8]"
-                        : "text-rose-500 dark:text-rose-400"
-                    }`}
-                  >
-                    {isSurplus ? "+" : "-"}Rp {Math.abs(stats.net).toLocaleString("id-ID")}
-                  </span>
+                <p
+                  className={`text-[13px] font-black tabular-nums leading-tight mt-0.5 ${
+                    isSurplus
+                      ? "text-[#0B6A6D] dark:text-[#55E3A8]"
+                      : "text-rose-600 dark:text-rose-400"
+                  }`}
+                >
+                  {isSurplus ? "+" : "-"}Rp {Math.abs(stats.net).toLocaleString("id-ID")}
                 </p>
               </div>
-              <ChevronRight className="w-4 h-4 text-[#8DA7A8] shrink-0" />
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-white dark:bg-[#101E20] border border-[#DCEAEA] dark:border-[#1E3639] px-2 py-0.5 text-[9.5px] font-extrabold text-[#0B6A6D] dark:text-[#55E3A8] shrink-0">
+                Laporan
+                <ChevronRight className="w-3 h-3" />
+              </span>
             </Link>
 
-            {/* Pemasukan & Pengeluaran Split Row (Directly tied to Periode Arus Kas) */}
-            <div className="grid grid-cols-2 divide-x divide-[#EEF5F5] dark:divide-[#1B3134] border-t border-[#EEF5F5] dark:border-[#1B3134]">
+            {/* Pemasukan & Pengeluaran Split Cards */}
+            <div className="p-2.5 grid grid-cols-2 gap-2">
               <Link
                 href="/dashboard/income"
-                className="px-3.5 py-3 active:bg-[#F5FAFA] dark:active:bg-[#15282A] transition-colors flex flex-col justify-between min-w-0"
+                className="rounded-[14px] bg-[#F4FAFA] dark:bg-[#122628] border border-[#DCEAEA] dark:border-[#1E3B3E] p-2.5 active:scale-[0.98] transition-all flex flex-col justify-between min-w-0"
               >
                 <div>
-                  <div className="flex items-center gap-1.5">
-                    <div className="w-5 h-5 rounded-md bg-[#E9F7F5] dark:bg-[#132E30] text-[#0B6A6D] dark:text-[#55E3A8] flex items-center justify-center shrink-0">
-                      <TrendingUp className="w-3 h-3" />
-                    </div>
-                    <span className="text-[10px] font-extrabold text-[#6B8586] dark:text-[#86A4A5] uppercase tracking-wider truncate">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[9.5px] font-extrabold text-[#5C7677] dark:text-[#86A4A5] uppercase tracking-wider truncate">
                       Pemasukan
                     </span>
+                    <div className="w-5 h-5 rounded-md bg-[#E4F4F3] dark:bg-[#163638] text-[#0B6A6D] dark:text-[#55E3A8] flex items-center justify-center shrink-0">
+                      <TrendingUp className="w-3 h-3" />
+                    </div>
                   </div>
-                  <h3 className="text-[15px] font-black text-[#0B6A6D] dark:text-[#55E3A8] tracking-tight tabular-nums mt-1.5 leading-none">
+                  <h3 className="text-[14px] font-black text-[#0B6A6D] dark:text-[#55E3A8] tracking-tight tabular-nums mt-1.5 leading-none">
                     Rp {stats.income.toLocaleString("id-ID")}
                   </h3>
                 </div>
                 {members?.length > 0 && (
-                  <div className="mt-2 pt-1.5 border-t border-dashed border-[#EEF5F5] dark:border-[#1B3134] space-y-0.5">
+                  <div className="mt-1.5 pt-1.5 border-t border-[#DCEAEA]/80 dark:border-[#1E3B3E] space-y-0.5">
                     {members.map((m) => (
-                      <div key={m.id} className="flex justify-between items-center text-[10px] gap-1">
-                        <span className="font-medium text-[#7A9596] dark:text-[#7E9C9D] truncate">
+                      <div key={m.id} className="flex justify-between items-center text-[9.5px] gap-1">
+                        <span className="font-semibold text-[#6B8586] dark:text-[#7E9C9D] truncate">
                           {m.name}
                         </span>
-                        <span className="font-bold text-[#0F2324] dark:text-[#D9ECEC] shrink-0 tabular-nums">
+                        <span className="font-extrabold text-[#0F2324] dark:text-[#D9ECEC] shrink-0 tabular-nums">
                           Rp {(stats.incomeByMember[m.id] || 0).toLocaleString("id-ID")}
                         </span>
                       </div>
@@ -828,29 +848,29 @@ export default function DashboardClientPage({
 
               <Link
                 href="/dashboard/expenses"
-                className="px-3.5 py-3 active:bg-[#F5FAFA] dark:active:bg-[#15282A] transition-colors flex flex-col justify-between min-w-0"
+                className="rounded-[14px] bg-rose-50/60 dark:bg-rose-950/20 border border-rose-200/70 dark:border-rose-900/40 p-2.5 active:scale-[0.98] transition-all flex flex-col justify-between min-w-0"
               >
                 <div>
-                  <div className="flex items-center gap-1.5">
-                    <div className="w-5 h-5 rounded-md bg-rose-50 dark:bg-rose-950/40 text-rose-500 dark:text-rose-400 flex items-center justify-center shrink-0">
-                      <TrendingDown className="w-3 h-3" />
-                    </div>
-                    <span className="text-[10px] font-extrabold text-[#6B8586] dark:text-[#86A4A5] uppercase tracking-wider truncate">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[9.5px] font-extrabold text-[#5C7677] dark:text-[#86A4A5] uppercase tracking-wider truncate">
                       Pengeluaran
                     </span>
+                    <div className="w-5 h-5 rounded-md bg-rose-100/80 dark:bg-rose-950/50 text-rose-500 dark:text-rose-400 flex items-center justify-center shrink-0">
+                      <TrendingDown className="w-3 h-3" />
+                    </div>
                   </div>
-                  <h3 className="text-[15px] font-black text-rose-600 dark:text-rose-400 tracking-tight tabular-nums mt-1.5 leading-none">
+                  <h3 className="text-[14px] font-black text-rose-600 dark:text-rose-400 tracking-tight tabular-nums mt-1.5 leading-none">
                     Rp {stats.expense.toLocaleString("id-ID")}
                   </h3>
                 </div>
                 {members?.length > 0 && (
-                  <div className="mt-2 pt-1.5 border-t border-dashed border-[#EEF5F5] dark:border-[#1B3134] space-y-0.5">
+                  <div className="mt-1.5 pt-1.5 border-t border-rose-200/60 dark:border-rose-900/40 space-y-0.5">
                     {members.map((m) => (
-                      <div key={m.id} className="flex justify-between items-center text-[10px] gap-1">
-                        <span className="font-medium text-[#7A9596] dark:text-[#7E9C9D] truncate">
+                      <div key={m.id} className="flex justify-between items-center text-[9.5px] gap-1">
+                        <span className="font-semibold text-[#6B8586] dark:text-[#7E9C9D] truncate">
                           {m.name}
                         </span>
-                        <span className="font-bold text-[#0F2324] dark:text-[#D9ECEC] shrink-0 tabular-nums">
+                        <span className="font-extrabold text-[#0F2324] dark:text-[#D9ECEC] shrink-0 tabular-nums">
                           Rp {(stats.expenseByMember[m.id] || 0).toLocaleString("id-ID")}
                         </span>
                       </div>

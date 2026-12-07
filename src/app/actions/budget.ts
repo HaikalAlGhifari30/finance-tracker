@@ -1,12 +1,187 @@
 "use server";
 
 import { db } from "@/db";
-import { budgetPeriods, budgetItems, categories, transactions } from "@/db/schema";
+import { budgetPeriods, budgetItems, categories, transactions, recurringBills } from "@/db/schema";
 import { auth } from "@/lib/auth";
+import { getCachedSession } from "@/lib/session";
+import { fetchBillsOverviewForUser, type RecurringBillItem } from "@/app/actions/bills";
 import { and, eq, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { v4 as uuidv4 } from "uuid";
+
+export interface BudgetOverviewData {
+  period: {
+    id: string;
+    userId: string;
+    month: string;
+    year: string;
+    memberId: string | null;
+    totalBudget: number;
+    createdAt: Date;
+    items: Array<{
+      id: string;
+      categoryId: string;
+      categoryName: string;
+      amount: number;
+    }>;
+  } | null;
+  categoryExpenses: Record<string, number>;
+  netSavings: number;
+  recurringBills: RecurringBillItem[];
+  billCategoryIds: string[];
+}
+
+/**
+ * Returns month start/end boundaries in Asia/Jakarta (+07:00) so early-morning
+ * WIB transactions on the 1st never shift to the previous month on UTC servers.
+ */
+function getMonthBoundsWIB(month: string, year: string) {
+  const m = parseInt(month, 10);
+  const y = parseInt(year, 10);
+  const mStr = String(m).padStart(2, "0");
+  const lastDay = new Date(y, m, 0).getDate();
+  const dStr = String(lastDay).padStart(2, "0");
+  return {
+    startDate: new Date(`${y}-${mStr}-01T00:00:00+07:00`),
+    endDate: new Date(`${y}-${mStr}-${dStr}T23:59:59.999+07:00`),
+  };
+}
+
+/**
+ * Fetches budget period, items, category expenses, and budget-funded savings
+ * in a single server-side roundtrip without duplicate auth checks.
+ */
+export async function fetchBudgetOverviewForUser(
+  userId: string,
+  month: string,
+  year: string,
+  memberId?: string
+): Promise<BudgetOverviewData> {
+  const { startDate, endDate } = getMonthBoundsWIB(month, year);
+  const normalizedMemberId = memberId && memberId !== "all" ? memberId : undefined;
+
+  const [periodRows, expenses, savings, billsOverview] = await Promise.all([
+    db
+      .select()
+      .from(budgetPeriods)
+      .where(
+        and(
+          eq(budgetPeriods.userId, userId),
+          eq(budgetPeriods.month, month),
+          eq(budgetPeriods.year, year),
+          normalizedMemberId
+            ? eq(budgetPeriods.memberId, normalizedMemberId)
+            : sql`${budgetPeriods.memberId} IS NULL`
+        )
+      )
+      .limit(1)
+      .execute(),
+    db
+      .select({
+        categoryId: transactions.categoryId,
+        totalAmount: sql<string>`sum(${transactions.amount})`.as("totalAmount"),
+      })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.userId, userId),
+          eq(transactions.type, "EXPENSE"),
+          sql`COALESCE(${transactions.description}, '') NOT LIKE '[TAGIHAN]%'`,
+          sql`${transactions.date} >= ${startDate} AND ${transactions.date} <= ${endDate}`,
+          normalizedMemberId ? eq(transactions.memberId, normalizedMemberId) : undefined
+        )
+      )
+      .groupBy(transactions.categoryId)
+      .execute(),
+    db
+      .select({
+        type: transactions.type,
+        totalAmount: sql<string>`sum(${transactions.amount})`.as("totalAmount"),
+      })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.userId, userId),
+          sql`${transactions.type} IN ('SAVING', 'WITHDRAWAL')`,
+          sql`${transactions.date} >= ${startDate} AND ${transactions.date} <= ${endDate}`,
+          sql`${transactions.description} LIKE '[DARI_BUDGET]%'`,
+          normalizedMemberId ? eq(transactions.memberId, normalizedMemberId) : undefined
+        )
+      )
+      .groupBy(transactions.type)
+      .execute(),
+    fetchBillsOverviewForUser(
+      userId,
+      parseInt(month),
+      parseInt(year),
+      normalizedMemberId
+    ),
+  ]);
+
+  const period = periodRows[0];
+  let formattedPeriod: BudgetOverviewData["period"] = null;
+
+  if (period) {
+    const items = await db
+      .select({
+        id: budgetItems.id,
+        categoryId: budgetItems.categoryId,
+        categoryName: categories.name,
+        amount: budgetItems.amount,
+      })
+      .from(budgetItems)
+      .innerJoin(categories, eq(budgetItems.categoryId, categories.id))
+      .where(eq(budgetItems.periodId, period.id))
+      .execute();
+
+    formattedPeriod = {
+      ...period,
+      totalBudget: Number(period.totalBudget),
+      items: items.map((item) => ({
+        ...item,
+        amount: Number(item.amount),
+      })),
+    };
+  }
+
+  const categoryExpenses = expenses.reduce((acc, curr) => {
+    if (curr.categoryId) {
+      acc[curr.categoryId] = Number(curr.totalAmount);
+    }
+    return acc;
+  }, {} as Record<string, number>);
+
+  let totalSavings = 0;
+  let totalWithdrawals = 0;
+  for (const item of savings) {
+    if (item.type === "SAVING") totalSavings = Number(item.totalAmount);
+    if (item.type === "WITHDRAWAL") totalWithdrawals = Number(item.totalAmount);
+  }
+
+  const activeRecurringBills = billsOverview.bills.filter((b) => b.isActive);
+  const billCategoryIds = Array.from(
+    new Set(
+      activeRecurringBills
+        .map((b) => b.categoryId)
+        .filter((id): id is string => Boolean(id))
+    )
+  );
+
+  return {
+    period: formattedPeriod,
+    categoryExpenses,
+    netSavings: totalSavings - totalWithdrawals,
+    recurringBills: activeRecurringBills,
+    billCategoryIds,
+  };
+}
+
+export async function getBudgetOverview(month: string, year: string, memberId?: string): Promise<BudgetOverviewData> {
+  const session = await getCachedSession();
+  if (!session?.user) throw new Error("Unauthorized");
+  return fetchBudgetOverviewForUser(session.user.id, month, year, memberId);
+}
 
 export async function getBudgetPeriod(month: string, year: string, memberId?: string) {
   const session = await auth.api.getSession({
@@ -92,11 +267,30 @@ export async function createBudgetPeriod(month: string, year: string, copyFromPr
 
     if (prevPeriod) {
       prevTotalBudget = prevPeriod.totalBudget;
-      prevItems = await db
-        .select()
-        .from(budgetItems)
-        .where(eq(budgetItems.periodId, prevPeriod.id))
-        .execute();
+      const [rawPrevItems, activeBillCategories] = await Promise.all([
+        db
+          .select()
+          .from(budgetItems)
+          .where(eq(budgetItems.periodId, prevPeriod.id))
+          .execute(),
+        db
+          .select({ categoryId: recurringBills.categoryId })
+          .from(recurringBills)
+          .where(
+            and(
+              eq(recurringBills.userId, userId),
+              eq(recurringBills.isActive, true),
+              memberId ? eq(recurringBills.memberId, memberId) : undefined
+            )
+          )
+          .execute(),
+      ]);
+      const excludedIds = new Set(
+        activeBillCategories
+          .map((b) => b.categoryId)
+          .filter((id): id is string => Boolean(id))
+      );
+      prevItems = rawPrevItems.filter((item) => !excludedIds.has(item.categoryId));
     }
   }
 
@@ -197,8 +391,7 @@ export async function getCategoryExpensesForPeriod(month: string, year: string, 
 
   // We need to calculate total expenses per category for this month/year
   // Using transactions table
-  const startDate = new Date(parseInt(year), parseInt(month) - 1, 1);
-  const endDate = new Date(parseInt(year), parseInt(month), 0, 23, 59, 59);
+  const { startDate, endDate } = getMonthBoundsWIB(month, year);
 
   const expenses = await db
     .select({
@@ -233,8 +426,7 @@ export async function getBudgetPeriodSavings(month: string, year: string, member
   if (!session?.user) throw new Error("Unauthorized");
   const userId = session.user.id;
 
-  const startDate = new Date(parseInt(year), parseInt(month) - 1, 1);
-  const endDate = new Date(parseInt(year), parseInt(month), 0, 23, 59, 59);
+  const { startDate, endDate } = getMonthBoundsWIB(month, year);
 
   // Only count savings that were explicitly taken from budget (marked with [DARI_BUDGET] prefix)
   const savings = await db

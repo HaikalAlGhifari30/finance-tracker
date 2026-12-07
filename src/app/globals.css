@@ -244,3 +244,24 @@ select {
 .dark select {
   color-scheme: dark;
 }
+
+/* Compact Sonner toast on mobile so it doesn't span full screen width */
+@media (max-width: 600px) {
+  [data-sonner-toaster] {
+    width: auto !important;
+    max-width: min(300px, calc(100vw - 32px)) !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+  }
+
+  [data-sonner-toast] {
+    width: auto !important;
+    min-width: 210px !important;
+    max-width: min(300px, calc(100vw - 32px)) !important;
+    padding: 10px 14px !important;
+    border-radius: 16px !important;
+    font-size: 12px !important;
+    gap: 8px !important;
+  }
+}
