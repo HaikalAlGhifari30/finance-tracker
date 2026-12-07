@@ -405,7 +405,7 @@ export default function DebtsClientPage({
           </button>
         </div>
 
-        <div className="sm:w-[200px]">
+        <div className="w-fit min-w-[140px] sm:w-[200px] self-end sm:self-auto">
           <MemberFilter members={members} className="w-full" />
         </div>
       </div>

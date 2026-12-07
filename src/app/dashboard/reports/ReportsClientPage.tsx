@@ -632,7 +632,7 @@ export default function ReportsClientPage({
           </button>
         </div>
 
-        <div className="flex items-center justify-between gap-1 bg-white dark:bg-[#101E20] border border-[#E4EFEF] dark:border-[#1B3134] p-1 rounded-[18px] shadow-2xs">
+        <div className="ml-auto sm:ml-0 flex items-center justify-between gap-1 bg-white dark:bg-[#101E20] border border-[#E4EFEF] dark:border-[#1B3134] p-1 rounded-[18px] shadow-2xs">
           <button
             type="button"
             onClick={() => changePeriod(-1)}
