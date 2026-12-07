@@ -27,10 +27,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#0B6A6D" },
-    { media: "(prefers-color-scheme: dark)", color: "#06393B" }
-  ],
+  themeColor: "#0B6A6D",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -48,9 +45,10 @@ export default async function RootLayout({
   const isDark = theme === "dark";
 
   return (
-    <html lang="id" className={isDark ? "dark" : ""} suppressHydrationWarning>
+    <html lang="id" className={isDark ? "dark" : "light"} suppressHydrationWarning>
       <head>
         <meta name="google" content="notranslate" />
+        <meta name="color-scheme" content={isDark ? "dark" : "light"} />
       </head>
       <body className={`${inter.className} min-h-[100dvh] w-full bg-[#F3F6F6] dark:bg-[#091314] antialiased selection:bg-teal-500/30`} suppressHydrationWarning>
         <ThemeProvider>

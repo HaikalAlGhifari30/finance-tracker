@@ -17,6 +17,14 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
   const [isDark, setIsDark] = useState<boolean>(false);
 
   const updateMetaThemeColor = (dark: boolean) => {
+    let metaColorScheme = document.querySelector('meta[name="color-scheme"]');
+    if (!metaColorScheme) {
+      metaColorScheme = document.createElement('meta');
+      metaColorScheme.setAttribute('name', 'color-scheme');
+      document.head.appendChild(metaColorScheme);
+    }
+    metaColorScheme.setAttribute('content', dark ? 'dark' : 'light');
+
     let metaThemeColor = document.querySelector('meta[name="theme-color"]');
     if (!metaThemeColor) {
       metaThemeColor = document.createElement('meta');
@@ -43,38 +51,37 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   useEffect(() => {
-    const savedTheme = (localStorage.getItem('theme') as Theme) || 'light';
+    const rawSaved = localStorage.getItem('theme');
+    const savedTheme: Theme = rawSaved === 'dark' ? 'dark' : 'light';
+    if (rawSaved === 'system') {
+      localStorage.setItem('theme', 'light');
+      document.cookie = `theme=light; path=/; max-age=31536000; SameSite=Lax`;
+    }
     setThemeState(savedTheme);
-    
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    
+
     const applyTheme = (t: Theme) => {
       const d = document.documentElement;
-      const activeDark = t === 'dark' || (t === 'system' && mediaQuery.matches);
+      const activeDark = t === 'dark';
       d.classList.toggle('dark', activeDark);
+      d.classList.toggle('light', !activeDark);
       setIsDark(activeDark);
       updateMetaThemeColor(activeDark);
     };
 
-    const handleChange = () => {
-      const current = (localStorage.getItem('theme') as Theme) || 'light';
-      applyTheme(current);
-    };
-
     applyTheme(savedTheme);
-    mediaQuery.addEventListener('change', handleChange);
-    return () => mediaQuery.removeEventListener('change', handleChange);
   }, []);
 
   const setTheme = (t: Theme) => {
+    const nextTheme: Theme = t === 'dark' ? 'dark' : 'light';
     const d = document.documentElement;
-    const activeDark = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    const activeDark = nextTheme === 'dark';
     d.classList.toggle('dark', activeDark);
+    d.classList.toggle('light', !activeDark);
     setIsDark(activeDark);
     updateMetaThemeColor(activeDark);
-    localStorage.setItem('theme', t);
-    document.cookie = `theme=${t}; path=/; max-age=31536000; SameSite=Lax`;
-    setThemeState(t);
+    localStorage.setItem('theme', nextTheme);
+    document.cookie = `theme=${nextTheme}; path=/; max-age=31536000; SameSite=Lax`;
+    setThemeState(nextTheme);
   };
 
   return (
