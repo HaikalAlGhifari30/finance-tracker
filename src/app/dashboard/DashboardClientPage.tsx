@@ -6,13 +6,45 @@ import { id } from "date-fns/locale";
 import { getMemberTagClass } from "@/lib/memberColors";
 import {
   TrendingUp, TrendingDown, Wallet, ArrowRight, Trophy, Sparkles, Users,
-  CreditCard, Calendar, List, ChevronLeft, ChevronRight, Eye, EyeOff, ChevronDown, AlertTriangle, CheckCircle2, Receipt, Tag, BarChart3, HandCoins
+  CreditCard, Calendar, List, ChevronLeft, ChevronRight, Eye, EyeOff, ChevronDown, AlertTriangle, CheckCircle2, Receipt, Tag, BarChart3, HandCoins, SlidersHorizontal
 } from "lucide-react";
 import Link from "next/link";
 import { GlassCard } from "@/components/ui/GlassCard";
 import ActivityLogClient from "./ActivityLogClient";
 import { getAccountBrand } from "@/lib/constants";
 import { GoldBarIcon } from "@/components/icons/GoldBarIcon";
+import MenuOrderModal from "./MenuOrderModal";
+
+const DEFAULT_MENU_ORDER = [
+  "accounts",
+  "income",
+  "expenses",
+  "bills",
+  "budget",
+  "savings",
+  "gold",
+  "members",
+  "categories",
+  "debts",
+  "reports",
+];
+
+function normalizeMenuOrder(raw?: string[] | null): string[] {
+  if (!raw || raw.length === 0) return DEFAULT_MENU_ORDER;
+  const valid = new Set(DEFAULT_MENU_ORDER);
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const k of raw) {
+    if (valid.has(k) && !seen.has(k)) {
+      seen.add(k);
+      result.push(k);
+    }
+  }
+  for (const k of DEFAULT_MENU_ORDER) {
+    if (!seen.has(k)) result.push(k);
+  }
+  return result;
+}
 
 interface DashboardClientPageProps {
   initialActivities: any[];
@@ -25,6 +57,7 @@ interface DashboardClientPageProps {
   totalPayable?: number;
   accounts: any[];
   members: any[];
+  initialMenuOrder?: string[] | null;
 }
 
 export default function DashboardClientPage({
@@ -38,12 +71,15 @@ export default function DashboardClientPage({
   totalPayable = 0,
   accounts,
   members,
+  initialMenuOrder = null,
 }: DashboardClientPageProps) {
   const [viewMode] = useState<"monthly" | "yearly">("monthly");
   const [currentDate, setCurrentDate] = useState(new Date());
   const [showBalances, setShowBalances] = useState(false);
   const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
   const [showAllMenus, setShowAllMenus] = useState(false);
+  const [menuOrder, setMenuOrder] = useState<string[]>(() => normalizeMenuOrder(initialMenuOrder));
+  const [isMenuModalOpen, setIsMenuModalOpen] = useState(false);
 
   const renderBalance = (amount: number, prefix: string = "Rp ") => {
     return showBalances ? `${prefix}${amount.toLocaleString("id-ID")}` : `${prefix}•••••••`;
@@ -208,19 +244,24 @@ export default function DashboardClientPage({
     ];
   }, [liquidAssets, totalSavingsPool, totalGoldValue, totalPayable, showBalances]);
 
-  const serviceTiles = [
-    { href: "/dashboard/accounts", label: "Rekening", icon: Wallet, count: accounts.length > 0 ? accounts.length : undefined },
-    { href: "/dashboard/income", label: "Pemasukan", icon: TrendingUp },
-    { href: "/dashboard/expenses", label: "Pengeluaran", icon: TrendingDown },
-    { href: "/dashboard/bills", label: "Tagihan", icon: Receipt },
-    { href: "/dashboard/budget", label: "Alokasi Dana", icon: List },
-    { href: "/dashboard/savings", label: "Tabungan", icon: Trophy },
-    { href: "/dashboard/gold", label: "Aset Emas", icon: GoldBarIcon, ribbon: "ASET" },
-    { href: "/dashboard/members", label: "Anggota", icon: Users },
-    { href: "/dashboard/categories", label: "Kategori", icon: Tag },
-    { href: "/dashboard/debts", label: "Hutang/Piutang", icon: HandCoins },
-    { href: "/dashboard/reports", label: "Laporan", icon: BarChart3 },
-  ];
+  const serviceTiles = useMemo(() => [
+    { key: "accounts", href: "/dashboard/accounts", label: "Rekening", icon: Wallet, count: accounts.length > 0 ? accounts.length : undefined },
+    { key: "income", href: "/dashboard/income", label: "Pemasukan", icon: TrendingUp },
+    { key: "expenses", href: "/dashboard/expenses", label: "Pengeluaran", icon: TrendingDown },
+    { key: "bills", href: "/dashboard/bills", label: "Tagihan", icon: Receipt },
+    { key: "budget", href: "/dashboard/budget", label: "Alokasi Dana", icon: List },
+    { key: "savings", href: "/dashboard/savings", label: "Tabungan", icon: Trophy },
+    { key: "gold", href: "/dashboard/gold", label: "Aset Emas", icon: GoldBarIcon, ribbon: "ASET" },
+    { key: "members", href: "/dashboard/members", label: "Anggota", icon: Users },
+    { key: "categories", href: "/dashboard/categories", label: "Kategori", icon: Tag },
+    { key: "debts", href: "/dashboard/debts", label: "Hutang/Piutang", icon: HandCoins },
+    { key: "reports", href: "/dashboard/reports", label: "Laporan", icon: BarChart3 },
+  ], [accounts.length]);
+
+  const orderedServiceTiles = useMemo(() => {
+    const map = new Map(serviceTiles.map((t) => [t.key, t]));
+    return menuOrder.map((k) => map.get(k)).filter((t): t is NonNullable<typeof t> => Boolean(t));
+  }, [serviceTiles, menuOrder]);
 
   const isSurplus = stats.net >= 0;
 
@@ -887,22 +928,32 @@ export default function DashboardClientPage({
               <h3 className="text-[15px] font-black text-[#0F2324] dark:text-[#EAF3F3] tracking-tight">
                 Menu Keuangan
               </h3>
-              <button
-                type="button"
-                onClick={() => setShowAllMenus(!showAllMenus)}
-                className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#0B6A6D] dark:text-[#55E3A8] bg-[#EBF6F6] dark:bg-[#152D30] hover:bg-[#DCF0F0] dark:hover:bg-[#1B3A3E] px-2.5 py-1 rounded-full active:scale-95 transition-all cursor-pointer"
-              >
-                <span>{showAllMenus ? "Ringkas" : "Lainnya"}</span>
-                <ChevronDown
-                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                    showAllMenus ? "rotate-180" : ""
-                  }`}
-                />
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setIsMenuModalOpen(true)}
+                  className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#4D6869] dark:text-[#9BB5B6] bg-[#F2F7F7] dark:bg-[#152628] hover:bg-[#E4EFEF] dark:hover:bg-[#1B3336] border border-[#E5EFEF] dark:border-[#1E3639] px-2.5 py-1 rounded-full active:scale-95 transition-all cursor-pointer"
+                >
+                  <SlidersHorizontal className="w-3 h-3" />
+                  <span>Atur</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAllMenus(!showAllMenus)}
+                  className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#0B6A6D] dark:text-[#55E3A8] bg-[#EBF6F6] dark:bg-[#152D30] hover:bg-[#DCF0F0] dark:hover:bg-[#1B3A3E] px-2.5 py-1 rounded-full active:scale-95 transition-all cursor-pointer"
+                >
+                  <span>{showAllMenus ? "Ringkas" : "Lainnya"}</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                      showAllMenus ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-4 gap-y-3 gap-x-2">
-              {(showAllMenus ? serviceTiles : serviceTiles.slice(0, 4)).map((tile) => {
+              {(showAllMenus ? orderedServiceTiles : orderedServiceTiles.slice(0, 4)).map((tile) => {
                 const Icon = tile.icon;
                 return (
                   <Link
@@ -1060,6 +1111,15 @@ export default function DashboardClientPage({
           </div>
         </div>
       </div>
+
+      <MenuOrderModal
+        isOpen={isMenuModalOpen}
+        onClose={() => setIsMenuModalOpen(false)}
+        tiles={serviceTiles}
+        currentOrder={menuOrder}
+        defaultOrder={DEFAULT_MENU_ORDER}
+        onSaved={(newOrder) => setMenuOrder(normalizeMenuOrder(newOrder))}
+      />
     </>
   );
 }

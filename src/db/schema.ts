@@ -11,6 +11,7 @@ export const user = pgTable("user", {
 	role: text("role").default("USER"),
 	npwp: text("npwp"),
 	phoneNumber: text("phoneNumber"),
+	menuOrder: text("menuOrder"),
 	isActive: boolean("isActive").default(true).notNull()
 });
 

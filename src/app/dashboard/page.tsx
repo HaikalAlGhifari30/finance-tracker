@@ -1,6 +1,6 @@
 import { GlassCard } from "@/components/ui/GlassCard";
 import { db } from "@/db";
-import { transactions, categories, goals, accounts as accountsTable, members as membersTable, goldAssets } from "@/db/schema";
+import { transactions, categories, goals, accounts as accountsTable, members as membersTable, goldAssets, user as userTable } from "@/db/schema";
 import { getCachedSession } from "@/lib/session";
 import { eq, desc, sql, and } from "drizzle-orm";
 import { redirect } from "next/navigation";
@@ -21,7 +21,7 @@ export default async function DashboardPage() {
 
   const userId = session.user.id;
 
-  const [members, accounts, allUserTransactions, recentActivities, [goalData], ownedGold, debtsOverview] = await Promise.all([
+  const [members, accounts, allUserTransactions, recentActivities, [goalData], ownedGold, debtsOverview, [userPref]] = await Promise.all([
     getMembers(),
     getAccounts(),
     db.select({
@@ -56,6 +56,7 @@ export default async function DashboardPage() {
       purchasePrice: goldAssets.purchasePrice,
     }).from(goldAssets).where(and(eq(goldAssets.userId, userId), eq(goldAssets.status, "OWNED"))).execute(),
     fetchDebtsOverviewForUser(userId),
+    db.select({ menuOrder: userTable.menuOrder }).from(userTable).where(eq(userTable.id, userId)).limit(1).execute(),
   ]);
 
   const liquidAssets = accounts.reduce((acc, curr) => acc + curr.balance, 0);
@@ -101,6 +102,18 @@ export default async function DashboardPage() {
     };
   }
 
+  let initialMenuOrder: string[] | null = null;
+  if (userPref?.menuOrder) {
+    try {
+      const parsed = JSON.parse(userPref.menuOrder);
+      if (Array.isArray(parsed)) {
+        initialMenuOrder = parsed.filter((x): x is string => typeof x === "string");
+      }
+    } catch {
+      initialMenuOrder = null;
+    }
+  }
+
   return (
     <DashboardClientPage 
       initialActivities={recentActivities} 
@@ -113,6 +126,7 @@ export default async function DashboardPage() {
       mainGoal={mainGoal}
       accounts={accounts}
       members={members}
+      initialMenuOrder={initialMenuOrder}
     />
   );
 }
