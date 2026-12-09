@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { X, GripVertical, RotateCcw, Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { updateUserMenuOrder } from "@/app/actions/menu-preferences";
@@ -53,6 +54,16 @@ export default function MenuOrderModal({
       setDraftOrder(currentOrder);
       setDragMeta(null);
       dragMetaRef.current = null;
+
+      const prevBodyOverflow = document.body.style.overflow;
+      const prevHtmlOverflow = document.documentElement.style.overflow;
+      document.body.style.overflow = "hidden";
+      document.documentElement.style.overflow = "hidden";
+
+      return () => {
+        document.body.style.overflow = prevBodyOverflow;
+        document.documentElement.style.overflow = prevHtmlOverflow;
+      };
     }
   }, [isOpen, currentOrder]);
 
@@ -108,7 +119,7 @@ export default function MenuOrderModal({
     };
   }, [dragMeta]);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === "undefined") return null;
 
   const tileMap = new Map(tiles.map((t) => [t.key, t]));
 
@@ -153,13 +164,13 @@ export default function MenuOrderModal({
   const draggedTile = dragMeta ? tileMap.get(dragMeta.key) : null;
   const draggedIdx = dragMeta ? draftOrder.indexOf(dragMeta.key) : -1;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4 animate-fade-in"
+      className="fixed inset-0 z-[100] overscroll-none flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4 animate-fade-in"
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-md bg-white dark:bg-[#101E20] rounded-t-[28px] sm:rounded-[28px] border border-[#E4EFEF] dark:border-[#1B3134] shadow-2xl overflow-hidden max-h-[90dvh] flex flex-col"
+        className="w-full sm:max-w-md bg-white dark:bg-[#101E20] rounded-t-[28px] sm:rounded-[28px] border border-[#E4EFEF] dark:border-[#1B3134] shadow-2xl overflow-hidden max-h-[90dvh] flex flex-col overscroll-contain"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -181,7 +192,7 @@ export default function MenuOrderModal({
         </div>
 
         {/* Body */}
-        <div className="p-4 sm:p-5 space-y-3 overflow-y-auto">
+        <div className="p-4 sm:p-5 space-y-3 overflow-y-auto overscroll-contain">
           <div className="flex items-center justify-between text-[11px] font-bold text-[#5C7677] dark:text-[#86A4A5]">
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-[#0B6A6D]" />
@@ -190,7 +201,7 @@ export default function MenuOrderModal({
             <span>Tahan & geser</span>
           </div>
 
-          <div className="grid grid-cols-4 gap-2.5 select-none">
+          <div className="grid grid-cols-4 gap-2.5 select-none touch-none">
             {draftOrder.map((key, idx) => {
               const tile = tileMap.get(key);
               if (!tile) return null;
@@ -238,7 +249,7 @@ export default function MenuOrderModal({
         </div>
 
         {/* Footer */}
-        <div className="px-4 sm:px-5 py-3.5 border-t border-[#E4EFEF] dark:border-[#1B3134] bg-[#F8FBFB] dark:bg-[#0D1A1C] flex items-center justify-between gap-2.5 shrink-0">
+        <div className="px-4 sm:px-5 pt-3.5 pb-[max(14px,env(safe-area-inset-bottom))] border-t border-[#E4EFEF] dark:border-[#1B3134] bg-[#F8FBFB] dark:bg-[#0D1A1C] flex items-center justify-between gap-2.5 shrink-0">
           <button
             type="button"
             onClick={handleResetDraft}
@@ -275,7 +286,7 @@ export default function MenuOrderModal({
             left: 0,
             top: 0,
           }}
-          className="fixed z-[60] pointer-events-none flex flex-col items-center text-center p-2.5 rounded-2xl bg-[#E4F4F3] dark:bg-[#173538] border-2 border-[#0B6A6D] shadow-2xl ring-4 ring-[#0B6A6D]/20 select-none will-change-transform"
+          className="fixed z-[110] pointer-events-none flex flex-col items-center text-center p-2.5 rounded-2xl bg-[#E4F4F3] dark:bg-[#173538] border-2 border-[#0B6A6D] shadow-2xl ring-4 ring-[#0B6A6D]/20 select-none will-change-transform"
         >
           <span className="absolute top-1.5 left-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#0B6A6D] text-white text-[9px] font-black flex items-center justify-center">
             {draggedIdx + 1}
@@ -289,6 +300,7 @@ export default function MenuOrderModal({
           </span>
         </div>
       )}
-    </div>
+    </div>,
+    document.body
   );
 }
