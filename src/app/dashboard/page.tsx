@@ -13,6 +13,8 @@ import DashboardClientPage from "./DashboardClientPage";
 import { getAccounts } from "@/app/actions/accounts";
 import { getMembers } from "@/app/actions/members";
 import { fetchDebtsOverviewForUser } from "@/app/actions/debts";
+import { fetchBillsOverviewForUser } from "@/app/actions/bills";
+import { buildDueReminders, getTodayWib } from "@/lib/due-reminders";
 
 export default async function DashboardPage() {
   const session = await getCachedSession();
@@ -20,8 +22,13 @@ export default async function DashboardPage() {
   if (!session?.user) redirect("/");
 
   const userId = session.user.id;
+  const todayWib = getTodayWib();
+  const daysInCurrentMonth = new Date(todayWib.year, todayWib.month, 0).getDate();
+  const crossesMonthEnd = todayWib.day + 3 > daysInCurrentMonth;
+  const nextMonth = todayWib.month === 12 ? 1 : todayWib.month + 1;
+  const nextYear = todayWib.month === 12 ? todayWib.year + 1 : todayWib.year;
 
-  const [members, accounts, allUserTransactions, recentActivities, [goalData], ownedGold, debtsOverview, [userPref]] = await Promise.all([
+  const [members, accounts, allUserTransactions, recentActivities, [goalData], ownedGold, debtsOverview, [userPref], currentBillsOverview, nextBillsOverview] = await Promise.all([
     getMembers(),
     getAccounts(),
     db.select({
@@ -57,6 +64,10 @@ export default async function DashboardPage() {
     }).from(goldAssets).where(and(eq(goldAssets.userId, userId), eq(goldAssets.status, "OWNED"))).execute(),
     fetchDebtsOverviewForUser(userId),
     db.select({ menuOrder: userTable.menuOrder }).from(userTable).where(eq(userTable.id, userId)).limit(1).execute(),
+    fetchBillsOverviewForUser(userId, todayWib.month, todayWib.year),
+    crossesMonthEnd
+      ? fetchBillsOverviewForUser(userId, nextMonth, nextYear)
+      : Promise.resolve(null),
   ]);
 
   const liquidAssets = accounts.reduce((acc, curr) => acc + curr.balance, 0);
@@ -114,6 +125,18 @@ export default async function DashboardPage() {
     }
   }
 
+  const dueReminders = buildDueReminders({
+    today: todayWib,
+    currentMonthBills: currentBillsOverview.bills,
+    currentMonth: todayWib.month,
+    currentYear: todayWib.year,
+    nextMonthBills: nextBillsOverview?.bills ?? [],
+    nextMonth: crossesMonthEnd ? nextMonth : undefined,
+    nextYear: crossesMonthEnd ? nextYear : undefined,
+    debts: debtsOverview.items,
+    maxDaysAhead: 3,
+  });
+
   return (
     <DashboardClientPage 
       initialActivities={recentActivities} 
@@ -127,6 +150,7 @@ export default async function DashboardPage() {
       accounts={accounts}
       members={members}
       initialMenuOrder={initialMenuOrder}
+      dueReminders={dueReminders}
     />
   );
 }

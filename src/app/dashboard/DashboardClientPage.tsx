@@ -6,7 +6,7 @@ import { id } from "date-fns/locale";
 import { getMemberTagClass } from "@/lib/memberColors";
 import {
   TrendingUp, TrendingDown, Wallet, ArrowRight, Trophy, Sparkles, Users,
-  CreditCard, Calendar, List, ChevronLeft, ChevronRight, Eye, EyeOff, ChevronDown, AlertTriangle, CheckCircle2, Receipt, Tag, BarChart3, HandCoins, SlidersHorizontal
+  CreditCard, Calendar, List, ChevronLeft, ChevronRight, Eye, EyeOff, ChevronDown, AlertTriangle, CheckCircle2, Receipt, Tag, BarChart3, HandCoins, SlidersHorizontal, Bell
 } from "lucide-react";
 import Link from "next/link";
 import { GlassCard } from "@/components/ui/GlassCard";
@@ -14,6 +14,8 @@ import ActivityLogClient from "./ActivityLogClient";
 import { getAccountBrand } from "@/lib/constants";
 import { GoldBarIcon } from "@/components/icons/GoldBarIcon";
 import MenuOrderModal from "./MenuOrderModal";
+import DueRemindersModal, { UrgentRemindersBanner } from "./DueRemindersModal";
+import type { DueReminderItem } from "@/lib/due-reminders";
 
 const DEFAULT_MENU_ORDER = [
   "accounts",
@@ -58,6 +60,7 @@ interface DashboardClientPageProps {
   accounts: any[];
   members: any[];
   initialMenuOrder?: string[] | null;
+  dueReminders?: DueReminderItem[];
 }
 
 export default function DashboardClientPage({
@@ -72,6 +75,7 @@ export default function DashboardClientPage({
   accounts,
   members,
   initialMenuOrder = null,
+  dueReminders = [],
 }: DashboardClientPageProps) {
   const [viewMode] = useState<"monthly" | "yearly">("monthly");
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -80,6 +84,16 @@ export default function DashboardClientPage({
   const [showAllMenus, setShowAllMenus] = useState(false);
   const [menuOrder, setMenuOrder] = useState<string[]>(() => normalizeMenuOrder(initialMenuOrder));
   const [isMenuModalOpen, setIsMenuModalOpen] = useState(false);
+  const [isRemindersOpen, setIsRemindersOpen] = useState(false);
+
+  const urgentReminders = useMemo(
+    () => dueReminders.filter((r) => r.daysUntilDue <= 1),
+    [dueReminders]
+  );
+  const hasOverdueOrToday = useMemo(
+    () => dueReminders.some((r) => r.daysUntilDue <= 0),
+    [dueReminders]
+  );
 
   const renderBalance = (amount: number, prefix: string = "Rp ") => {
     return showBalances ? `${prefix}${amount.toLocaleString("id-ID")}` : `${prefix}•••••••`;
@@ -345,6 +359,25 @@ export default function DashboardClientPage({
                     {renderBalance(overallTotalAssets)}
                   </h3>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => setIsRemindersOpen(true)}
+                  aria-label="Pengingat Jatuh Tempo"
+                  title="Pengingat Jatuh Tempo"
+                  className="relative w-10 h-10 shrink-0 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 backdrop-blur-md flex items-center justify-center text-white active:scale-95 transition-all cursor-pointer"
+                >
+                  <Bell className="w-4 h-4" />
+                  {dueReminders.length > 0 && (
+                    <span
+                      className={`absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#E5533D] text-white text-[9.5px] font-black flex items-center justify-center ring-2 ring-[#0B6A6D] ${
+                        hasOverdueOrToday ? "animate-pulse" : ""
+                      }`}
+                    >
+                      {dueReminders.length}
+                    </span>
+                  )}
+                </button>
               </div>
 
               {/* Frosted Wallet Pills */}
@@ -469,6 +502,12 @@ export default function DashboardClientPage({
             </GlassCard>
           </Link>
         </div>
+
+        {/* Urgent H-1 / Today / Overdue Reminders Banner (Desktop) */}
+        <UrgentRemindersBanner
+          items={urgentReminders}
+          onOpenAll={() => setIsRemindersOpen(true)}
+        />
 
         {/* Secondary Stats Row */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -673,6 +712,23 @@ export default function DashboardClientPage({
               </Link>
 
               <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setIsRemindersOpen(true)}
+                  aria-label="Pengingat Jatuh Tempo"
+                  className="relative w-9 h-9 rounded-full bg-white/15 border border-white/25 backdrop-blur-md flex items-center justify-center text-white active:scale-95 transition-transform cursor-pointer"
+                >
+                  <Bell className="w-4 h-4" />
+                  {dueReminders.length > 0 && (
+                    <span
+                      className={`absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#E5533D] text-white text-[9px] font-black flex items-center justify-center ring-2 ring-[#0B6A6D] ${
+                        hasOverdueOrToday ? "animate-pulse" : ""
+                      }`}
+                    >
+                      {dueReminders.length}
+                    </span>
+                  )}
+                </button>
                 <Link
                   href="/dashboard/reports"
                   aria-label="Laporan & Analitik"
@@ -778,6 +834,12 @@ export default function DashboardClientPage({
 
         {/* 2. Curved Light Sheet Overlapping the Hero */}
         <div className="-mt-5 relative z-20 rounded-t-[26px] bg-[#F3F6F6] dark:bg-[#091314] px-4 pt-3.5 space-y-3">
+          {/* Urgent H-1 / Today / Overdue Reminders Banner (Mobile) */}
+          <UrgentRemindersBanner
+            items={urgentReminders}
+            onOpenAll={() => setIsRemindersOpen(true)}
+          />
+
           {/* Highlight Cashflow Card with Integrated Period Selector */}
           <div className="bg-white dark:bg-[#101E20] rounded-[22px] border border-[#E6EFEF] dark:border-[#1B3134] shadow-[0_6px_22px_-12px_rgba(11,106,109,0.1)] overflow-hidden">
             {/* Top Period Bar */}
@@ -1119,6 +1181,12 @@ export default function DashboardClientPage({
         currentOrder={menuOrder}
         defaultOrder={DEFAULT_MENU_ORDER}
         onSaved={(newOrder) => setMenuOrder(normalizeMenuOrder(newOrder))}
+      />
+
+      <DueRemindersModal
+        isOpen={isRemindersOpen}
+        onClose={() => setIsRemindersOpen(false)}
+        reminders={dueReminders}
       />
     </>
   );
