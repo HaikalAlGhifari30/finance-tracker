@@ -162,7 +162,7 @@ export default function GoldDetailModal({
                 <div className="py-1 text-xs">
                   <span className="font-bold text-gray-400 block mb-1">Catatan:</span>
                   <p className="text-gray-700 dark:text-gray-300 italic bg-white dark:bg-gray-800/80 p-2.5 rounded-xl border border-gray-100 dark:border-gray-700/60">
-                    "{asset.note}"
+                    &ldquo;{asset.note}&rdquo;
                   </p>
                 </div>
               )}

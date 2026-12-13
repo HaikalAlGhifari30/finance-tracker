@@ -117,7 +117,7 @@ export async function deleteAccount(id: string, destinationAccountId?: string, s
     if (balance > 0) {
       if (skipTransfer) {
         // Find or create "Penyesuaian" category for EXPENSE
-        let category = await db.select().from(categories).where(
+        const category = await db.select().from(categories).where(
           and(
             eq(categories.userId, session.user.id),
             eq(categories.type, "EXPENSE"),

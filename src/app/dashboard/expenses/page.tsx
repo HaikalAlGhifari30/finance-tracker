@@ -55,7 +55,7 @@ export default async function ExpensesListPage() {
     .execute()
   ]);
 
-  let userCategories = rawCategories;
+  const userCategories = rawCategories;
 
   const totalSavings = allSavingsRelated.reduce((acc, t) => {
     const amt = Number(t.amount);

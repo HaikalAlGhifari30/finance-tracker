@@ -85,10 +85,11 @@ export default function ExpenseModal({ isOpen, onClose, mode, initialData, categ
       const year = parts[0];
       const month = String(parseInt(parts[1], 10)); // e.g. "08" -> "8"
       
-      let [period, expenses] = await Promise.all([
+      const [initialPeriod, expenses] = await Promise.all([
         getBudgetPeriod(month, year, selectedMemberId || undefined),
         getCategoryExpensesForPeriod(month, year, selectedMemberId || undefined)
       ]);
+      let period = initialPeriod;
 
       // If no member-specific budget found or no items, fallback to overall/null member budget
       if (!period || !period.items || period.items.length === 0) {

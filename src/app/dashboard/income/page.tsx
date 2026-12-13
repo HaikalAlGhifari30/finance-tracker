@@ -43,7 +43,7 @@ export default async function IncomePage() {
     getMembers()
   ]);
 
-  let userCategories = rawCategories;
+  const userCategories = rawCategories;
 
   return (
     <IncomeClientPage 
