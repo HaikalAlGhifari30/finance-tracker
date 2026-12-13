@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, Home, Users, List, Plus, CreditCard, Moon, Sun, Settings, ChevronLeft, ChevronRight, TrendingUp, Trophy, TrendingDown, Wallet, LayoutGrid, ArrowLeft, Receipt, Tag, BarChart3, HandCoins } from "lucide-react";
+import { LogOut, Home, Users, List, Plus, CreditCard, Moon, Sun, Settings, ChevronLeft, ChevronRight, TrendingUp, Trophy, TrendingDown, Wallet, LayoutGrid, ArrowLeft, Receipt, Tag, BarChart3, HandCoins, Mic, PenLine } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import Link from "next/link";
 import { useEffect, useState, useRef, useCallback } from "react";
@@ -78,7 +78,12 @@ export function AppLayout({
     }
   }, []);
 
-  const handleOpenQuickExpense = () => {
+  const [isQuickDialOpen, setIsQuickDialOpen] = useState(false);
+  const [quickExpenseStage, setQuickExpenseStage] = useState<"form" | "voice">("form");
+
+  const handleOpenQuickExpense = (stage: "form" | "voice" = "form") => {
+    setIsQuickDialOpen(false);
+    setQuickExpenseStage(stage);
     // Open synchronously in 0ms using pre-hydrated data!
     setIsQuickExpenseOpen(true);
     // Quietly refresh latest balances in the background without blocking UI
@@ -418,6 +423,14 @@ export function AppLayout({
         </div>
       </main>
 
+      {/* Full-Screen Speed-Dial Backdrop (outside transformed bottom dock so it covers entire viewport) */}
+      {isQuickDialOpen && (
+        <div
+          onClick={() => setIsQuickDialOpen(false)}
+          className="md:hidden fixed inset-0 z-[90] bg-black/45 backdrop-blur-xs animate-in fade-in duration-150"
+        />
+      )}
+
       {/* Mobile Floating Frosted Pill Dock + Detached Circular Teal Action Button */}
       <div
         className={`md:hidden fixed bottom-0 inset-x-0 z-[100] px-4 pb-[max(env(safe-area-inset-bottom),14px)] pointer-events-none transition-all duration-300 ease-out ${
@@ -426,7 +439,11 @@ export function AppLayout({
       >
         <div className="max-w-md mx-auto flex items-center gap-2.5">
           {/* Frosted Glass Pill Bar */}
-          <nav className="pointer-events-auto flex-1 bg-white/95 dark:bg-[#101E20]/95 border border-white/80 dark:border-[#1F3A3D] shadow-[0_12px_34px_-8px_rgba(9,91,94,0.2)] dark:shadow-[0_14px_36px_-8px_rgba(0,0,0,0.65)] rounded-full px-2 py-1.5 flex items-center justify-around">
+          <nav
+            className={`flex-1 bg-white/95 dark:bg-[#101E20]/95 border border-white/80 dark:border-[#1F3A3D] shadow-[0_12px_34px_-8px_rgba(9,91,94,0.2)] dark:shadow-[0_14px_36px_-8px_rgba(0,0,0,0.65)] rounded-full px-2 py-1.5 flex items-center justify-around transition-opacity duration-150 ${
+              isQuickDialOpen ? 'pointer-events-none opacity-35' : 'pointer-events-auto'
+            }`}
+          >
             <Link
               href="/dashboard"
               prefetch={true}
@@ -480,16 +497,52 @@ export function AppLayout({
             </Link>
           </nav>
 
-          {/* Detached Floating Circular Quick-Expense Button (Coral Rose — 0ms Instant Modal) */}
-          <button
-            type="button"
-            onClick={handleOpenQuickExpense}
-            aria-label="Catat Pengeluaran"
-            title="Catat Pengeluaran"
-            className="pointer-events-auto w-[54px] h-[54px] shrink-0 rounded-full flex items-center justify-center active:scale-90 transition-all cursor-pointer bg-gradient-to-tr from-[#E11D48] via-[#F43F5E] to-[#FB7185] text-white shadow-[0_12px_28px_-6px_rgba(225,29,72,0.55)] ring-2 ring-white/90 dark:ring-[#1F3A3D]"
-          >
-            <Plus className="w-6 h-6 stroke-[2.8px]" />
-          </button>
+          {/* Detached Floating Circular Quick-Expense Button + 2 Radial Speed-Dial Circles */}
+          <div className="relative shrink-0 pointer-events-auto z-40">
+            {isQuickDialOpen && (
+              <>
+                {/* Top-Right Circle: Suara (Voice) */}
+                <button
+                  type="button"
+                  onClick={() => handleOpenQuickExpense("voice")}
+                  aria-label="Catat Pengeluaran via Suara"
+                  className="absolute -top-[84px] right-0.5 flex flex-col items-center gap-1 animate-in zoom-in-75 fade-in duration-150 cursor-pointer group"
+                >
+                  <span className="w-12 h-12 rounded-full bg-white dark:bg-[#132628] text-rose-600 dark:text-rose-400 border-2 border-rose-200 dark:border-rose-800/70 shadow-xl flex items-center justify-center group-active:scale-90 transition-transform">
+                    <Mic className="w-5 h-5 stroke-[2.3px]" />
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-gray-900/90 text-white text-[9.5px] font-black shadow-sm whitespace-nowrap">
+                    Suara
+                  </span>
+                </button>
+
+                {/* Top-Left Circle: Manual */}
+                <button
+                  type="button"
+                  onClick={() => handleOpenQuickExpense("form")}
+                  aria-label="Catat Pengeluaran Manual"
+                  className="absolute -top-[42px] right-[72px] flex flex-col items-center gap-1 animate-in zoom-in-75 fade-in duration-150 cursor-pointer group"
+                >
+                  <span className="w-12 h-12 rounded-full bg-white dark:bg-[#132628] text-[#0B6A6D] dark:text-[#55E3A8] border-2 border-[#CFE6E6] dark:border-[#245155] shadow-xl flex items-center justify-center group-active:scale-90 transition-transform">
+                    <PenLine className="w-5 h-5 stroke-[2.3px]" />
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-gray-900/85 text-white text-[9.5px] font-black shadow-sm whitespace-nowrap">
+                    Manual
+                  </span>
+                </button>
+              </>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setIsQuickDialOpen((v) => !v)}
+              aria-label="Catat Pengeluaran"
+              title="Catat Pengeluaran"
+              className="w-[54px] h-[54px] rounded-full flex items-center justify-center active:scale-90 transition-all cursor-pointer bg-gradient-to-tr from-[#E11D48] via-[#F43F5E] to-[#FB7185] text-white shadow-[0_12px_28px_-6px_rgba(225,29,72,0.55)] ring-2 ring-white/90 dark:ring-[#1F3A3D]"
+            >
+              <Plus className={`w-6 h-6 stroke-[2.8px] transition-transform duration-200 ${isQuickDialOpen ? "rotate-45" : ""}`} />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -502,6 +555,7 @@ export function AppLayout({
           router.refresh();
         }}
         mode="create"
+        initialStage={quickExpenseStage}
         categories={quickExpenseData.categories}
         goals={quickExpenseData.goals}
         accounts={quickExpenseData.accounts}
