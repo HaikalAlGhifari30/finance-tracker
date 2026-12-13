@@ -10,11 +10,14 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { GoldBarIcon } from "@/components/icons/GoldBarIcon";
 import ExpenseModal from "@/app/dashboard/expenses/ExpenseModal";
 import { getQuickExpenseContext } from "@/app/actions/transactions";
+import { BOTTOM_NAV_OPTIONS, normalizeBottomNavSlots } from "@/lib/bottom-nav";
+import { getBottomNavIcon } from "@/lib/bottom-nav-icons";
 
 export function AppLayout({
   children,
   user,
   initialQuickExpenseData,
+  initialBottomNavSlots = null,
 }: {
   children: React.ReactNode;
   user?: any;
@@ -25,6 +28,7 @@ export function AppLayout({
     members: any[];
     totalSavings: number;
   } | null;
+  initialBottomNavSlots?: string[] | null;
 }) {
   const pathname = usePathname();
   const isHomeMobile = pathname === "/dashboard" || pathname === "/dashboard/profile";
@@ -457,44 +461,31 @@ export function AppLayout({
               <span className={`text-[9px] leading-none ${pathname === '/dashboard' ? 'font-extrabold' : 'font-semibold'}`}>Utama</span>
             </Link>
 
-            <Link
-              href="/dashboard/accounts"
-              prefetch={true}
-              className={`flex flex-col items-center justify-center flex-1 py-1.5 rounded-full transition-all active:scale-95 ${
-                pathname === '/dashboard/accounts'
-                  ? 'text-[#0B6A6D] dark:text-[#55E3A8] bg-[#EBF6F6] dark:bg-[#163032]'
-                  : 'text-[#6A8182] dark:text-[#7E9B9C]'
-              }`}
-            >
-              <Wallet className={`w-[18px] h-[18px] mb-0.5 ${pathname === '/dashboard/accounts' ? 'stroke-[2.4px]' : 'stroke-[1.8px]'}`} />
-              <span className={`text-[9px] leading-none ${pathname === '/dashboard/accounts' ? 'font-extrabold' : 'font-semibold'}`}>Rekening</span>
-            </Link>
-
-            <Link
-              href="/dashboard/income"
-              prefetch={true}
-              className={`flex flex-col items-center justify-center flex-1 py-1.5 rounded-full transition-all active:scale-95 ${
-                pathname === '/dashboard/income'
-                  ? 'text-[#0B6A6D] dark:text-[#55E3A8] bg-[#EBF6F6] dark:bg-[#163032]'
-                  : 'text-[#6A8182] dark:text-[#7E9B9C]'
-              }`}
-            >
-              <TrendingUp className={`w-[18px] h-[18px] mb-0.5 ${pathname === '/dashboard/income' ? 'stroke-[2.4px]' : 'stroke-[1.8px]'}`} />
-              <span className={`text-[9px] leading-none ${pathname === '/dashboard/income' ? 'font-extrabold' : 'font-semibold'}`}>Masuk</span>
-            </Link>
-
-            <Link
-              href="/dashboard/bills"
-              prefetch={true}
-              className={`flex flex-col items-center justify-center flex-1 py-1.5 rounded-full transition-all active:scale-95 ${
-                pathname === '/dashboard/bills'
-                  ? 'text-[#0B6A6D] dark:text-[#55E3A8] bg-[#EBF6F6] dark:bg-[#163032]'
-                  : 'text-[#6A8182] dark:text-[#7E9B9C]'
-              }`}
-            >
-              <Receipt className={`w-[18px] h-[18px] mb-0.5 ${pathname === '/dashboard/bills' ? 'stroke-[2.4px]' : 'stroke-[1.8px]'}`} />
-              <span className={`text-[9px] leading-none ${pathname === '/dashboard/bills' ? 'font-extrabold' : 'font-semibold'}`}>Tagihan</span>
-            </Link>
+            {normalizeBottomNavSlots(initialBottomNavSlots).map((slotKey) => {
+              const opt = BOTTOM_NAV_OPTIONS.find((o) => o.key === slotKey);
+              if (!opt) return null;
+              const Icon = getBottomNavIcon(slotKey);
+              const isActive =
+                pathname === opt.href ||
+                (opt.href !== "/dashboard" && pathname.startsWith(opt.href + "/"));
+              return (
+                <Link
+                  key={opt.key}
+                  href={opt.href}
+                  prefetch={true}
+                  className={`flex flex-col items-center justify-center flex-1 py-1.5 rounded-full transition-all active:scale-95 ${
+                    isActive
+                      ? 'text-[#0B6A6D] dark:text-[#55E3A8] bg-[#EBF6F6] dark:bg-[#163032]'
+                      : 'text-[#6A8182] dark:text-[#7E9B9C]'
+                  }`}
+                >
+                  <Icon className={`w-[18px] h-[18px] mb-0.5 ${isActive ? 'stroke-[2.4px]' : 'stroke-[1.8px]'}`} />
+                  <span className={`text-[9px] leading-none truncate max-w-full px-0.5 ${isActive ? 'font-extrabold' : 'font-semibold'}`}>
+                    {opt.shortLabel}
+                  </span>
+                </Link>
+              );
+            })}
           </nav>
 
           {/* Detached Floating Circular Quick-Expense Button + 2 Radial Speed-Dial Circles */}

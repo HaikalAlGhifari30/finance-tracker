@@ -4,13 +4,20 @@ import { useState, useTransition, useRef } from "react";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
-import { Loader2, Camera, LogOut, User, Check, X, Image as ImageIcon, Smartphone, Moon, Sun, ArrowLeft, ChevronRight, Pencil } from "lucide-react";
+import { Loader2, Camera, LogOut, User, Check, X, Image as ImageIcon, Smartphone, Moon, Sun, ArrowLeft, ChevronRight, Pencil, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { createPortal } from "react-dom";
 import { useTheme } from "@/components/ThemeProvider";
+import { BOTTOM_NAV_OPTIONS, normalizeBottomNavSlots } from "@/lib/bottom-nav";
 
-export default function ProfileContent({ user }: { user: any }) {
+export default function ProfileContent({
+  user,
+  initialBottomNavSlots = null,
+}: {
+  user: any;
+  initialBottomNavSlots?: string[] | null;
+}) {
   const router = useRouter();
   const { theme, isDark, setTheme } = useTheme();
   const [isPending, startTransition] = useTransition();
@@ -18,6 +25,7 @@ export default function ProfileContent({ user }: { user: any }) {
   const [image, setImage] = useState(user.image || "");
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [showEditModal, setShowEditModal] = useState(false);
+  const bottomNavSlots = normalizeBottomNavSlots(initialBottomNavSlots);
   const [showLogout, setShowLogout] = useState(false);
   const [showPhotoOptions, setShowPhotoOptions] = useState(false);
   const [error, setError] = useState("");
@@ -345,6 +353,27 @@ export default function ProfileContent({ user }: { user: any }) {
                 </div>
               </div>
             </button>
+
+            <Link
+              href="/dashboard/profile/bottom-nav"
+              className="w-full p-4 flex items-center justify-between gap-3 hover:bg-[#F6FAFA] dark:hover:bg-[#152628] transition-colors text-left"
+            >
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="w-10 h-10 rounded-[14px] bg-[#E9F7F5] dark:bg-[#132E30] text-[#0B6A6D] dark:text-[#55E3A8] flex items-center justify-center shrink-0">
+                  <SlidersHorizontal className="w-[18px] h-[18px]" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-extrabold text-[#0F2324] dark:text-[#EAF3F3]">Atur Menu Bawah</p>
+                  <p className="text-[11px] font-medium text-[#6B8586] dark:text-[#86A4A5] truncate">
+                    Utama •{" "}
+                    {bottomNavSlots
+                      .map((k) => BOTTOM_NAV_OPTIONS.find((o) => o.key === k)?.shortLabel || k)
+                      .join(" • ")}
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-[#8AA3A4] shrink-0" />
+            </Link>
           </div>
 
           {/* Tombol Keluar */}
@@ -402,12 +431,21 @@ export default function ProfileContent({ user }: { user: any }) {
               </div>
             </div>
 
-            <button
-              onClick={() => setShowEditModal(true)}
-              className="bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] hover:opacity-95 text-white font-black text-sm uppercase tracking-widest px-10 py-3.5 rounded-2xl shadow-lg shadow-teal-900/20 transition-all active:scale-95 cursor-pointer"
-            >
-              Edit Profil
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <button
+                onClick={() => setShowEditModal(true)}
+                className="bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] hover:opacity-95 text-white font-black text-sm uppercase tracking-widest px-8 py-3.5 rounded-2xl shadow-lg shadow-teal-900/20 transition-all active:scale-95 cursor-pointer"
+              >
+                Edit Profil
+              </button>
+              <Link
+                href="/dashboard/profile/bottom-nav"
+                className="inline-flex items-center gap-2 bg-[#EBF6F6] dark:bg-[#152D30] hover:bg-[#DCF0F0] dark:hover:bg-[#1B3A3E] text-[#0B6A6D] dark:text-[#55E3A8] font-black text-xs uppercase tracking-wider px-5 py-3.5 rounded-2xl transition-all active:scale-95 cursor-pointer"
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+                <span>Atur Menu Bawah HP</span>
+              </Link>
+            </div>
           </div>
         </GlassCard>
       </div>

@@ -20,7 +20,10 @@ import {
   PlayCircle,
   X,
   Wallet,
+  CalendarDays,
+  List,
 } from "lucide-react";
+import BillsCalendarView from "./BillsCalendarView";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -69,6 +72,7 @@ export default function BillsClientPage({
     () => new Date(initialYear, initialMonth - 1, 1)
   );
   const [overview, setOverview] = useState<BillsOverviewData>(initialOverview);
+  const [displayMode, setDisplayMode] = useState<"list" | "calendar">("calendar");
   const [loading, setLoading] = useState(false);
   const [mounted, setMounted] = useState(false);
 
@@ -543,12 +547,12 @@ export default function BillsClientPage({
       </div>
 
       {/* 2. Compact Single-Row Filter Bar BELOW Card */}
-      <div className="grid grid-cols-12 sm:flex sm:items-center sm:justify-between gap-2">
-        <div className="col-span-5 sm:w-auto sm:min-w-[180px]">
+      <div className="flex items-center gap-2 w-full">
+        <div className="flex-1 min-w-0 sm:max-w-[200px]">
           <MemberFilter members={members} className="w-full" />
         </div>
 
-        <div className="col-span-7 sm:w-auto flex items-center justify-between gap-1 bg-white dark:bg-[#101E20] border border-[#E4EFEF] dark:border-[#1B3134] p-1 rounded-[18px] shadow-xs">
+        <div className="flex items-center justify-between gap-1 bg-white dark:bg-[#101E20] border border-[#E4EFEF] dark:border-[#1B3134] p-1 rounded-[18px] shadow-xs shrink-0 sm:ml-auto">
           <button
             type="button"
             onClick={() => changeMonth(-1)}
@@ -570,6 +574,24 @@ export default function BillsClientPage({
             <ChevronRight className="w-4 h-4 text-[#0B6A6D] dark:text-[#55E3A8]" />
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setDisplayMode((m) => (m === "list" ? "calendar" : "list"))}
+          aria-label={displayMode === "list" ? "Tampilan Kalender" : "Tampilan Daftar"}
+          title={displayMode === "list" ? "Ubah ke Tampilan Kalender" : "Ubah ke Tampilan Daftar"}
+          className={`p-3 rounded-[18px] border transition-all shadow-xs flex items-center justify-center shrink-0 cursor-pointer active:scale-95 ${
+            displayMode === "calendar"
+              ? "bg-[#0B6A6D] border-[#0B6A6D] text-white"
+              : "bg-white dark:bg-[#101E20] border-[#E4EFEF] dark:border-[#1B3134] text-[#0B6A6D] dark:text-[#55E3A8] hover:bg-[#F3F8F8] dark:hover:bg-[#16292B]"
+          }`}
+        >
+          {displayMode === "list" ? (
+            <CalendarDays className="w-4 h-4" />
+          ) : (
+            <List className="w-4 h-4" />
+          )}
+        </button>
       </div>
 
       {/* Bills List */}
@@ -597,6 +619,15 @@ export default function BillsClientPage({
             <Plus className="w-4 h-4" />
             Buat Tagihan Pertama
           </button>
+        </GlassCard>
+      ) : displayMode === "calendar" ? (
+        <GlassCard className="p-0 overflow-hidden border border-[#E4EFEF] dark:border-[#1B3134] shadow-sm">
+          <BillsCalendarView
+            currentDate={currentDate}
+            bills={overview.bills}
+            onPay={(bill) => openPayModal(bill)}
+            onEdit={(bill) => openEditModal(bill)}
+          />
         </GlassCard>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">

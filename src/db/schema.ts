@@ -12,6 +12,7 @@ export const user = pgTable("user", {
 	npwp: text("npwp"),
 	phoneNumber: text("phoneNumber"),
 	menuOrder: text("menuOrder"),
+	bottomNavOrder: text("bottomNavOrder"),
 	isActive: boolean("isActive").default(true).notNull()
 });
 

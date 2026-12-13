@@ -12,15 +12,20 @@ import {
   TrendingDown,
   Wallet,
   Receipt,
-  PieChart,
   BarChart3,
+  Trophy,
+  HandCoins,
+  List,
 } from "lucide-react";
+import CategoryBreakdownCard from "./CategoryBreakdownCard";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { MemberFilter } from "@/components/MemberFilter";
 import { GoldBarIcon } from "@/components/icons/GoldBarIcon";
 import { formatRupiah } from "@/lib/format";
+import { downloadStyledExcel, type StyledSheetSpec } from "@/lib/excel-export";
 import {
   getReportOverview,
   type ReportOverviewData,
@@ -32,6 +37,18 @@ interface ReportsClientPageProps {
   initialYear: number;
   initialMember: string;
   members: any[];
+}
+
+function formatCompactIdr(val: number): string {
+  if (val >= 999_500) {
+    const jt = val / 1_000_000;
+    const rounded = Math.round(jt * 10) / 10;
+    return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1).replace(".", ",")}jt`;
+  }
+  if (val >= 1_000) {
+    return `${Math.round(val / 1_000)}rb`;
+  }
+  return String(val);
 }
 
 export default function ReportsClientPage({
@@ -50,6 +67,7 @@ export default function ReportsClientPage({
   );
   const [report, setReport] = useState<ReportOverviewData>(initialReport);
   const [loading, setLoading] = useState(false);
+  const [selectedTrendKey, setSelectedTrendKey] = useState<string | null>(null);
 
   const requestIdRef = useRef(0);
   const skippedInitialRef = useRef(false);
@@ -90,6 +108,7 @@ export default function ReportsClientPage({
   }, [month, year, viewMode, currentMember, initialMonth, initialYear, initialMember, fetchReport]);
 
   const changePeriod = (delta: number) => {
+    setSelectedTrendKey(null);
     const next = new Date(currentDate);
     if (viewMode === "monthly") {
       next.setMonth(next.getMonth() + delta);
@@ -362,63 +381,183 @@ export default function ReportsClientPage({
       return;
     }
 
-    const XLSX = await import("xlsx");
-    const wb = XLSX.utils.book_new();
+    const modeLabel = viewMode === "monthly" ? "Bulanan" : "Tahunan";
+    const subInfo = `Mode: ${modeLabel} • Periode: ${periodLabel} • Saving Rate: ${report.summary.savingRate}%`;
 
-    const summaryRows = [
-      { Keterangan: "Mode Laporan", Nilai: viewMode === "monthly" ? "Bulanan" : "Tahunan" },
-      { Keterangan: "Periode", Nilai: periodLabel },
-      { Keterangan: "Total Pemasukan", Nilai: report.summary.totalIncome },
-      { Keterangan: "Total Pengeluaran", Nilai: report.summary.totalExpense },
-      { Keterangan: "Surplus / Defisit Bersih", Nilai: report.summary.netCashflow },
-      { Keterangan: "Saving Rate (%)", Nilai: report.summary.savingRate },
-      { Keterangan: "Saldo Rekening Saat Ini", Nilai: report.snapshot.liquidAssets },
-      { Keterangan: "Nilai Portofolio Emas", Nilai: report.snapshot.totalGoldValue },
+    const summarySection = {
+      sectionTitle: "A. RINGKASAN KEUANGAN",
+      headers: ["Keterangan", "Nilai"],
+      rows: [
+        ["Total Pemasukan", report.summary.totalIncome],
+        ["Total Pengeluaran", report.summary.totalExpense],
+        ["Surplus / Defisit Bersih", report.summary.netCashflow],
+        ["Saving Rate (%)", `${report.summary.savingRate}%`],
+        ["Saldo Rekening Saat Ini", report.snapshot.liquidAssets],
+        ["Total Tabungan", report.snapshot.savingsPool],
+        ["Nilai Portofolio Emas", report.snapshot.totalGoldValue],
+        ["Sisa Hutang", report.snapshot.totalPayable],
+        ["Sisa Piutang", report.snapshot.totalReceivable],
+      ],
+      currencyCols: [1],
+      skipCurrencyRowIndices: [3],
+    };
+
+    const trendSection =
+      viewMode === "monthly"
+        ? {
+            sectionTitle: `B. TREN ARUS KAS MINGGUAN (${periodLabel.toUpperCase()})`,
+            headers: ["Periode", "Pemasukan", "Pengeluaran", "Selisih"],
+            rows: weeklyTrend.map((w) => [
+              `${w.label} (${periodLabel})`,
+              w.income,
+              w.expense,
+              w.income - w.expense,
+            ]),
+            currencyCols: [1, 2, 3],
+            footerRow: [
+              "TOTAL",
+              report.summary.totalIncome,
+              report.summary.totalExpense,
+              report.summary.netCashflow,
+            ],
+          }
+        : {
+            sectionTitle: `B. TREN ARUS KAS BULANAN (${year})`,
+            headers: ["Bulan", "Pemasukan", "Pengeluaran", "Selisih"],
+            rows: report.monthlyTrend.map((m) => [
+              `${m.label} ${year}`,
+              m.income,
+              m.expense,
+              m.income - m.expense,
+            ]),
+            currencyCols: [1, 2, 3],
+            footerRow: [
+              "TOTAL",
+              report.summary.totalIncome,
+              report.summary.totalExpense,
+              report.summary.netCashflow,
+            ],
+          };
+
+    const incomeSection =
+      report.incomeCategories.length > 0
+        ? {
+            sectionTitle: `C. RINCIAN PEMASUKAN (${periodLabel.toUpperCase()})`,
+            headers: ["Kategori Pemasukan", "Total", "Persentase"],
+            rows: report.incomeCategories.map((c) => [c.categoryName, c.amount, c.percentage]),
+            currencyCols: [1],
+            percentCols: [2],
+            footerRow: ["TOTAL PEMASUKAN", report.summary.totalIncome, 100],
+          }
+        : null;
+
+    const expenseSection =
+      report.topCategories.length > 0
+        ? {
+            sectionTitle: `D. RINCIAN PENGELUARAN (${periodLabel.toUpperCase()})`,
+            headers: ["Kategori Pengeluaran", "Total", "Persentase"],
+            rows: report.topCategories.map((c) => [c.categoryName, c.amount, c.percentage]),
+            currencyCols: [1],
+            percentCols: [2],
+            footerRow: ["TOTAL PENGELUARAN", report.summary.totalExpense, 100],
+          }
+        : null;
+
+    const txSection =
+      report.transactions.length > 0
+        ? {
+            sectionTitle: `E. DAFTAR TRANSAKSI (${periodLabel.toUpperCase()})`,
+            headers: ["Tanggal", "Tipe", "Kategori", "Rekening", "Anggota", "Deskripsi", "Nominal"],
+            rows: report.transactions.map((t) => [
+              format(new Date(t.date), "dd/MM/yyyy"),
+              t.type === "INCOME" ? "Pemasukan" : "Pengeluaran",
+              t.categoryName,
+              t.accountName,
+              t.memberName,
+              t.description,
+              t.amount,
+            ]),
+            currencyCols: [6],
+            typeColIndex: 1,
+          }
+        : null;
+
+    const allInOneSections = [
+      summarySection,
+      trendSection,
+      ...(incomeSection ? [incomeSection] : []),
+      ...(expenseSection ? [expenseSection] : []),
+      ...(txSection ? [txSection] : []),
     ];
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryRows), "Ringkasan");
 
-    if (viewMode === "monthly") {
-      const weeklyRows = weeklyTrend.map((w) => ({
-        Periode: `${w.label} (${periodLabel})`,
-        Pemasukan: w.income,
-        Pengeluaran: w.expense,
-        Selisih: w.income - w.expense,
-      }));
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(weeklyRows), "Tren Mingguan");
-    } else {
-      const trendRows = report.monthlyTrend.map((m) => ({
-        Bulan: `${m.label} ${year}`,
-        Pemasukan: m.income,
-        Pengeluaran: m.expense,
-        Selisih: m.income - m.expense,
-      }));
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(trendRows), "Tren Bulanan");
+    const sheets: StyledSheetSpec[] = [
+      {
+        sheetName: "Laporan Lengkap",
+        title: `LAPORAN KEUANGAN LENGKAP FINTRACK - ${periodLabel.toUpperCase()}`,
+        subtitle: subInfo,
+        sections: allInOneSections,
+      },
+      {
+        sheetName: "Ringkasan",
+        title: "LAPORAN KEUANGAN FINTRACK - RINGKASAN",
+        subtitle: subInfo,
+        headers: summarySection.headers,
+        rows: summarySection.rows,
+        currencyCols: summarySection.currencyCols,
+        skipCurrencyRowIndices: summarySection.skipCurrencyRowIndices,
+        enableAutoFilter: false,
+      },
+      {
+        sheetName: viewMode === "monthly" ? "Tren Mingguan" : "Tren Bulanan",
+        title: `TREN ARUS KAS - ${periodLabel.toUpperCase()}`,
+        subtitle: subInfo,
+        headers: trendSection.headers,
+        rows: trendSection.rows,
+        currencyCols: trendSection.currencyCols,
+        footerRow: trendSection.footerRow,
+      },
+    ];
+
+    if (incomeSection) {
+      sheets.push({
+        sheetName: "Pemasukan",
+        title: `RINCIAN PEMASUKAN - ${periodLabel.toUpperCase()}`,
+        subtitle: subInfo,
+        headers: incomeSection.headers,
+        rows: incomeSection.rows,
+        currencyCols: incomeSection.currencyCols,
+        percentCols: incomeSection.percentCols,
+        footerRow: incomeSection.footerRow,
+      });
     }
 
-    if (report.topCategories.length > 0) {
-      const catRows = report.topCategories.map((c) => ({
-        Kategori: c.categoryName,
-        Total: c.amount,
-        "Persentase (%)": c.percentage,
-      }));
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(catRows), "Kategori");
+    if (expenseSection) {
+      sheets.push({
+        sheetName: "Pengeluaran",
+        title: `RINCIAN PENGELUARAN - ${periodLabel.toUpperCase()}`,
+        subtitle: subInfo,
+        headers: expenseSection.headers,
+        rows: expenseSection.rows,
+        currencyCols: expenseSection.currencyCols,
+        percentCols: expenseSection.percentCols,
+        footerRow: expenseSection.footerRow,
+      });
     }
 
-    if (report.transactions.length > 0) {
-      const txRows = report.transactions.map((t) => ({
-        Tanggal: format(new Date(t.date), "dd/MM/yyyy"),
-        Tipe: t.type === "INCOME" ? "Pemasukan" : "Pengeluaran",
-        Kategori: t.categoryName,
-        Rekening: t.accountName,
-        Anggota: t.memberName,
-        Deskripsi: t.description,
-        Nominal: t.amount,
-      }));
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(txRows), "Transaksi");
+    if (txSection) {
+      sheets.push({
+        sheetName: "Transaksi",
+        title: `DAFTAR TRANSAKSI - ${periodLabel.toUpperCase()}`,
+        subtitle: subInfo,
+        headers: txSection.headers,
+        rows: txSection.rows,
+        currencyCols: txSection.currencyCols,
+        typeColIndex: txSection.typeColIndex,
+      });
     }
 
     const fileName = `Laporan_FinTrack_${viewMode === "monthly" ? format(currentDate, "MMM_yyyy") : year}.xlsx`;
-    XLSX.writeFile(wb, fileName);
+    await downloadStyledExcel(sheets, fileName);
     toast.success("Laporan Excel berhasil diunduh");
   };
 
@@ -452,7 +591,10 @@ export default function ReportsClientPage({
         ["Total Pengeluaran", `Rp ${report.summary.totalExpense.toLocaleString("id-ID")}`],
         ["Arus Kas Bersih", `Rp ${report.summary.netCashflow.toLocaleString("id-ID")}`],
         ["Saldo Rekening Saat Ini", `Rp ${report.snapshot.liquidAssets.toLocaleString("id-ID")}`],
+        ["Total Tabungan", `Rp ${report.snapshot.savingsPool.toLocaleString("id-ID")}`],
         ["Portofolio Aset Emas", `Rp ${report.snapshot.totalGoldValue.toLocaleString("id-ID")}`],
+        ["Sisa Hutang", `Rp ${report.snapshot.totalPayable.toLocaleString("id-ID")}`],
+        ["Sisa Piutang", `Rp ${report.snapshot.totalReceivable.toLocaleString("id-ID")}`],
       ],
       theme: "grid",
       headStyles: { fillColor: [11, 106, 109] },
@@ -549,15 +691,23 @@ export default function ReportsClientPage({
             </h2>
           </div>
 
-          <span
-            className={`inline-flex items-center rounded-full px-3 py-1 text-[10.5px] font-extrabold border shrink-0 ${
-              report.summary.savingRate >= 0
-                ? "bg-white/14 border-white/20 text-[#CCF669]"
-                : "bg-rose-400/25 border-rose-300/40 text-rose-100"
-            }`}
-          >
-            Saving Rate {report.summary.savingRate}%
-          </span>
+          <div className="flex flex-col items-end gap-1 shrink-0">
+            <span
+              className={`inline-flex items-center rounded-full px-3 py-1 text-[10.5px] font-extrabold border shrink-0 ${
+                report.summary.savingRate >= 0
+                  ? "bg-white/14 border-white/20 text-[#CCF669]"
+                  : "bg-rose-400/25 border-rose-300/40 text-rose-100"
+              }`}
+            >
+              Saving Rate {report.summary.savingRate}%
+            </span>
+            {report.comparison.savingRateDiff !== null && (
+              <span className="text-[10px] font-bold text-white/80">
+                {report.comparison.savingRateDiff >= 0 ? "▲" : "▼"}{" "}
+                {Math.abs(report.comparison.savingRateDiff)} poin vs {report.comparison.prevLabel}
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-2.5">
@@ -568,6 +718,16 @@ export default function ReportsClientPage({
             <p className="text-sm md:text-base font-black text-white mt-0.5 tabular-nums truncate">
               Rp {formatRupiah(report.summary.totalIncome)}
             </p>
+            {report.comparison.incomeChangePct !== null && (
+              <p
+                className={`text-[10px] font-bold mt-0.5 ${
+                  report.comparison.incomeChangePct >= 0 ? "text-[#CCF669]" : "text-rose-200"
+                }`}
+              >
+                {report.comparison.incomeChangePct >= 0 ? "▲" : "▼"}{" "}
+                {Math.abs(report.comparison.incomeChangePct)}% vs {report.comparison.prevLabel}
+              </p>
+            )}
           </div>
           <div className="rounded-2xl bg-white/10 border border-white/15 px-3.5 py-2.5">
             <p className="text-[10px] font-bold uppercase tracking-wider text-white/70 flex items-center gap-1">
@@ -576,6 +736,16 @@ export default function ReportsClientPage({
             <p className="text-sm md:text-base font-black text-white mt-0.5 tabular-nums truncate">
               Rp {formatRupiah(report.summary.totalExpense)}
             </p>
+            {report.comparison.expenseChangePct !== null && (
+              <p
+                className={`text-[10px] font-bold mt-0.5 ${
+                  report.comparison.expenseChangePct <= 0 ? "text-[#CCF669]" : "text-rose-200"
+                }`}
+              >
+                {report.comparison.expenseChangePct > 0 ? "▲" : "▼"}{" "}
+                {Math.abs(report.comparison.expenseChangePct)}% vs {report.comparison.prevLabel}
+              </p>
+            )}
           </div>
         </div>
 
@@ -698,45 +868,72 @@ export default function ReportsClientPage({
             </div>
 
             {viewMode === "monthly" ? (
-              <div
-                className={`grid ${
-                  weeklyTrend.length === 5 ? "grid-cols-5" : "grid-cols-4"
-                } gap-2 sm:gap-4 items-end h-40 pt-4`}
-              >
-                {weeklyTrend.map((point) => {
-                  const incomeHeight = Math.max(
-                    point.income > 0 ? 6 : 2,
-                    Math.round((point.income / maxTrendVal) * 100)
-                  );
-                  const expenseHeight = Math.max(
-                    point.expense > 0 ? 6 : 2,
-                    Math.round((point.expense / maxTrendVal) * 100)
-                  );
+                <div
+                  className={`grid ${
+                    weeklyTrend.length === 5 ? "grid-cols-5" : "grid-cols-4"
+                  } gap-2 sm:gap-4 items-end h-44 pt-5`}
+                >
+                  {weeklyTrend.map((point) => {
+                    const incomeHeight = Math.max(
+                      point.income > 0 ? 6 : 2,
+                      Math.round((point.income / maxTrendVal) * 100)
+                    );
+                    const expenseHeight = Math.max(
+                      point.expense > 0 ? 6 : 2,
+                      Math.round((point.expense / maxTrendVal) * 100)
+                    );
+                    const weekKey = `w-${point.key}`;
+                    const defaultWeekKey = `w-${weeklyTrend.reduce(
+                      (best, cur) =>
+                        cur.income + cur.expense > best.income + best.expense ? cur : best,
+                      weeklyTrend[0]
+                    )?.key}`;
+                    const isSelected = (selectedTrendKey ?? defaultWeekKey) === weekKey;
 
-                  return (
-                    <div
-                      key={point.key}
-                      title={`${point.label} ${periodLabel}\nMasuk: Rp ${formatRupiah(point.income)}\nKeluar: Rp ${formatRupiah(point.expense)}`}
-                      className="flex flex-col items-center gap-1.5 h-full justify-end rounded-xl py-1 px-1 bg-[#F7FAFA] dark:bg-[#0D1A1C]"
-                    >
-                      <div className="w-full flex items-end justify-center gap-1.5 flex-1 min-h-0">
-                        <div
-                          className="w-3.5 sm:w-5 rounded-t-md bg-gradient-to-t from-[#0B6A6D] to-[#2BB59D] dark:from-[#169C98] dark:to-[#55E3A8] transition-all duration-500"
-                          style={{ height: `${incomeHeight}%` }}
-                        />
-                        <div
-                          className="w-3.5 sm:w-5 rounded-t-md bg-gradient-to-t from-rose-500 to-rose-400 transition-all duration-500"
-                          style={{ height: `${expenseHeight}%` }}
-                        />
-                      </div>
-                      <span className="text-[10px] sm:text-[11px] font-extrabold text-[#5C7677] dark:text-[#86A4A5] whitespace-nowrap">
-                        <span className="sm:hidden">{point.shortLabel}</span>
-                        <span className="hidden sm:inline">{point.label}</span>
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
+                    return (
+                      <button
+                        type="button"
+                        key={point.key}
+                        onClick={() => setSelectedTrendKey(weekKey)}
+                        title={`${point.label} ${periodLabel}\nMasuk: Rp ${formatRupiah(point.income)}\nKeluar: Rp ${formatRupiah(point.expense)}`}
+                        className={`flex flex-col items-center gap-1.5 h-full justify-end rounded-xl py-1.5 px-1 transition-all cursor-pointer ${
+                          isSelected
+                            ? "bg-[#E9F7F5] dark:bg-[#143032] ring-1 ring-[#0B6A6D]/40"
+                            : "bg-[#F7FAFA] dark:bg-[#0D1A1C] hover:bg-[#EFF6F6]"
+                        }`}
+                      >
+                        <div className="w-full flex items-end justify-center gap-1.5 flex-1 min-h-0">
+                          <div className="flex flex-col items-center justify-end h-full min-w-0">
+                            {point.income > 0 && (
+                              <span className="hidden sm:block text-[9.5px] font-extrabold text-[#0B6A6D] dark:text-[#55E3A8] mb-0.5 tabular-nums leading-none whitespace-nowrap">
+                                {formatCompactIdr(point.income)}
+                              </span>
+                            )}
+                            <div
+                              className="w-3.5 sm:w-5 rounded-t-md bg-gradient-to-t from-[#0B6A6D] to-[#2BB59D] dark:from-[#169C98] dark:to-[#55E3A8] transition-all duration-500"
+                              style={{ height: `${incomeHeight}%` }}
+                            />
+                          </div>
+                          <div className="flex flex-col items-center justify-end h-full min-w-0">
+                            {point.expense > 0 && (
+                              <span className="hidden sm:block text-[9.5px] font-extrabold text-rose-500 mb-0.5 tabular-nums leading-none whitespace-nowrap">
+                                {formatCompactIdr(point.expense)}
+                              </span>
+                            )}
+                            <div
+                              className="w-3.5 sm:w-5 rounded-t-md bg-gradient-to-t from-rose-500 to-rose-400 transition-all duration-500"
+                              style={{ height: `${expenseHeight}%` }}
+                            />
+                          </div>
+                        </div>
+                        <span className="text-[10px] sm:text-[11px] font-extrabold text-[#5C7677] dark:text-[#86A4A5] whitespace-nowrap">
+                          <span className="sm:hidden">{point.shortLabel}</span>
+                          <span className="hidden sm:inline">{point.label}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
             ) : (
               <div className="grid grid-cols-12 gap-1.5 sm:gap-2.5 items-end h-40 pt-4">
                 {report.monthlyTrend.map((point) => {
@@ -748,12 +945,21 @@ export default function ReportsClientPage({
                     point.expense > 0 ? 6 : 2,
                     Math.round((point.expense / maxTrendVal) * 100)
                   );
+                  const key = `m-${point.month}`;
+                  const defaultMonthKey = `m-${month}`;
+                  const isSelected = (selectedTrendKey ?? defaultMonthKey) === key;
 
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={point.month}
+                      onClick={() => setSelectedTrendKey(key)}
                       title={`${point.label} ${year}\nMasuk: Rp ${formatRupiah(point.income)}\nKeluar: Rp ${formatRupiah(point.expense)}`}
-                      className="flex flex-col items-center gap-1.5 h-full justify-end rounded-xl py-1 px-0.5 transition-colors"
+                      className={`flex flex-col items-center gap-1.5 h-full justify-end rounded-xl py-1 px-0.5 transition-colors cursor-pointer ${
+                        isSelected
+                          ? "bg-[#E9F7F5] dark:bg-[#143032] ring-1 ring-[#0B6A6D]/40"
+                          : "hover:bg-[#F4F8F8] dark:hover:bg-[#132426]"
+                      }`}
                     >
                       <div className="w-full flex items-end justify-center gap-0.5 sm:gap-1 flex-1 min-h-0">
                         <div
@@ -768,66 +974,88 @@ export default function ReportsClientPage({
                       <span className="text-[9.5px] sm:text-[10.5px] font-extrabold text-[#6B8586] dark:text-[#7E9B9C]">
                         {point.label}
                       </span>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
             )}
+
+            {/* Selected Bar Exact Nominal Detail Strip */}
+            {(() => {
+              const items =
+                viewMode === "monthly"
+                  ? weeklyTrend.map((w) => ({
+                      key: `w-${w.key}`,
+                      title: `${w.label} (${periodLabel})`,
+                      income: w.income,
+                      expense: w.expense,
+                    }))
+                  : report.monthlyTrend.map((m) => ({
+                      key: `m-${m.month}`,
+                      title: `${m.label} ${year}`,
+                      income: m.income,
+                      expense: m.expense,
+                    }));
+
+              const active =
+                items.find((i) => i.key === selectedTrendKey) ||
+                (viewMode === "yearly"
+                  ? items.find((i) => i.key === `m-${month}`) || items[0]
+                  : items.reduce(
+                      (best, cur) =>
+                        cur.income + cur.expense > best.income + best.expense ? cur : best,
+                      items[0]
+                    ));
+
+              if (!active) return null;
+              return (
+                <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-[#F4F8F8] dark:bg-[#0D1A1C] border border-[#E4EFEF] dark:border-[#1B3134] text-xs">
+                  <div className="flex items-center gap-2">
+                    <span className="font-black text-[#0F2324] dark:text-[#EAF3F3]">
+                      {active.title}
+                    </span>
+                    <span className="text-[10px] font-semibold text-[#7A9495]">
+                      (Tap batang grafik untuk ubah)
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 tabular-nums">
+                    <span className="font-extrabold text-[#0B6A6D] dark:text-[#55E3A8]">
+                      Masuk: Rp {formatRupiah(active.income)}
+                    </span>
+                    <span className="font-extrabold text-rose-600 dark:text-rose-400">
+                      Keluar: Rp {formatRupiah(active.expense)}
+                    </span>
+                  </div>
+                </div>
+              );
+            })()}
           </GlassCard>
 
-          {/* 4. Top Categories + Snapshot Grid */}
+          {/* 4. Top Categories (Income + Expense) + Snapshot Grid */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <GlassCard className="lg:col-span-7 p-5 md:p-6 space-y-4">
-              <div className="flex items-center gap-2">
-                <div className="p-2 rounded-xl bg-[#E9F7F5] dark:bg-[#132E30] text-[#0B6A6D] dark:text-[#55E3A8]">
-                  <PieChart className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-sm md:text-base font-black text-[#0F2324] dark:text-[#EAF3F3]">
-                    Top Kategori Pengeluaran
-                  </h3>
-                  <p className="text-[11px] font-semibold text-[#6B8586] dark:text-[#86A4A5]">
-                    Distribusi pengeluaran pada {periodLabel}
-                  </p>
-                </div>
-              </div>
+            <div className="lg:col-span-7 space-y-5">
+              <CategoryBreakdownCard
+                variant="INCOME"
+                title="Pemasukan"
+                subtitle={`Sumber pemasukan pada ${periodLabel}`}
+                totalAmount={report.summary.totalIncome}
+                categories={report.incomeCategories}
+                emptyMessage="Belum ada pemasukan pada periode ini."
+              />
 
-              {report.topCategories.length === 0 ? (
-                <div className="py-10 text-center text-xs font-bold text-[#6B8586] dark:text-[#86A4A5]">
-                  Belum ada pengeluaran pada periode ini.
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {report.topCategories.map((cat) => (
-                    <div key={cat.categoryId} className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2 text-xs md:text-sm">
-                        <span className="font-extrabold text-[#0F2324] dark:text-[#EAF3F3] truncate">
-                          {cat.categoryName}
-                        </span>
-                        <div className="flex items-center gap-2 shrink-0 tabular-nums">
-                          <span className="font-black text-[#0F2324] dark:text-[#EAF3F3]">
-                            Rp {formatRupiah(cat.amount)}
-                          </span>
-                          <span className="text-[10.5px] font-extrabold text-[#0B6A6D] dark:text-[#55E3A8] bg-[#EBF6F6] dark:bg-[#143032] px-2 py-0.5 rounded-full">
-                            {cat.percentage}%
-                          </span>
-                        </div>
-                      </div>
-                      <div className="h-2 rounded-full bg-[#EAF2F2] dark:bg-[#16292B] overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-gradient-to-r from-[#0B6A6D] to-[#2BB59D] dark:from-[#169C98] dark:to-[#55E3A8]"
-                          style={{ width: `${Math.min(100, cat.percentage)}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </GlassCard>
+              <CategoryBreakdownCard
+                variant="EXPENSE"
+                title="Pengeluaran"
+                subtitle={`Distribusi pengeluaran pada ${periodLabel}`}
+                totalAmount={report.summary.totalExpense}
+                categories={report.topCategories}
+                emptyMessage="Belum ada pengeluaran pada periode ini."
+              />
+            </div>
 
-            <GlassCard className="lg:col-span-5 p-5 md:p-6 space-y-3.5 h-fit">
+            <GlassCard className="lg:col-span-5 p-5 md:p-6 space-y-3 h-fit">
               <h3 className="text-sm md:text-base font-black text-[#0F2324] dark:text-[#EAF3F3]">
-                Ringkasan Aset &amp; Kewajiban
+                Ringkasan Aset, Kewajiban &amp; Anggaran
               </h3>
 
               <div className="p-3.5 rounded-2xl bg-[#F4F8F8] dark:bg-[#0D1A1C] border border-[#E4EFEF] dark:border-[#1B3134] flex items-center justify-between gap-3">
@@ -842,6 +1070,21 @@ export default function ReportsClientPage({
                 </div>
                 <span className="text-sm font-black text-[#0F2324] dark:text-[#EAF3F3] tabular-nums">
                   Rp {formatRupiah(report.snapshot.liquidAssets)}
+                </span>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-[#F4F8F8] dark:bg-[#0D1A1C] border border-[#E4EFEF] dark:border-[#1B3134] flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/35 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                    <Trophy className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="text-[10.5px] font-bold text-[#6B8586] uppercase">Total Tabungan</p>
+                    <p className="text-xs font-semibold text-[#5C7677] dark:text-[#86A4A5]">Dana simpanan</p>
+                  </div>
+                </div>
+                <span className="text-sm font-black text-[#0F2324] dark:text-[#EAF3F3] tabular-nums">
+                  Rp {formatRupiah(report.snapshot.savingsPool)}
                 </span>
               </div>
 
@@ -862,7 +1105,30 @@ export default function ReportsClientPage({
                 </span>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-[#F4F8F8] dark:bg-[#0D1A1C] border border-[#E4EFEF] dark:border-[#1B3134] flex items-center justify-between gap-3">
+              <Link
+                href="/dashboard/debts"
+                className="p-3.5 rounded-2xl bg-[#F4F8F8] dark:bg-[#0D1A1C] border border-[#E4EFEF] dark:border-[#1B3134] hover:border-[#9AD2D2] flex items-center justify-between gap-3 transition-colors"
+              >
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/35 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                    <HandCoins className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="text-[10.5px] font-bold text-[#6B8586] uppercase">Hutang &amp; Piutang</p>
+                    <p className="text-xs font-semibold text-[#5C7677] dark:text-[#86A4A5]">
+                      Piutang Rp {formatRupiah(report.snapshot.totalReceivable)}
+                    </p>
+                  </div>
+                </div>
+                <span className="text-sm font-black text-rose-600 dark:text-rose-400 tabular-nums">
+                  Rp {formatRupiah(report.snapshot.totalPayable)}
+                </span>
+              </Link>
+
+              <Link
+                href="/dashboard/bills"
+                className="p-3.5 rounded-2xl bg-[#F4F8F8] dark:bg-[#0D1A1C] border border-[#E4EFEF] dark:border-[#1B3134] hover:border-[#9AD2D2] flex items-center justify-between gap-3 transition-colors"
+              >
                 <div className="flex items-center gap-2.5">
                   <div className="w-9 h-9 rounded-xl bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-300 flex items-center justify-center">
                     <Receipt className="w-4 h-4" />
@@ -877,7 +1143,37 @@ export default function ReportsClientPage({
                 <span className="text-sm font-black text-[#0F2324] dark:text-[#EAF3F3] tabular-nums">
                   Rp {formatRupiah(report.snapshot.billsTotal)}
                 </span>
-              </div>
+              </Link>
+
+              {viewMode === "monthly" && (
+                <Link
+                  href="/dashboard/budget"
+                  className="p-3.5 rounded-2xl bg-[#F4F8F8] dark:bg-[#0D1A1C] border border-[#E4EFEF] dark:border-[#1B3134] hover:border-[#9AD2D2] flex items-center justify-between gap-3 transition-colors"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-[#EBF6F6] dark:bg-[#143032] text-[#0B6A6D] dark:text-[#55E3A8] flex items-center justify-center">
+                      <List className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-[10.5px] font-bold text-[#6B8586] uppercase">Status Alokasi Dana</p>
+                      <p className="text-xs font-semibold text-[#5C7677] dark:text-[#86A4A5]">
+                        {report.budgetSummary.totalItems === 0
+                          ? "Belum ada alokasi bulan ini"
+                          : `${report.budgetSummary.safeCount} aman${
+                              report.budgetSummary.overCount > 0
+                                ? ` • ${report.budgetSummary.overCount} melebihi`
+                                : ""
+                            }`}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-xs font-black text-[#0B6A6D] dark:text-[#55E3A8] tabular-nums">
+                    {report.budgetSummary.totalItems > 0
+                      ? `${report.budgetSummary.totalItems} pos →`
+                      : "Atur →"}
+                  </span>
+                </Link>
+              )}
             </GlassCard>
           </div>
         </>

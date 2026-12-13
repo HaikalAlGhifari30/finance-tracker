@@ -5,11 +5,11 @@ import { getMemberTagClass } from "@/lib/memberColors";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { format, parseISO, isSameMonth, isSameYear } from "date-fns";
 import { id } from "date-fns/locale";
-import { Plus, Search, Edit2, CreditCard, Download, ListPlus, ChevronLeft, ChevronRight, Calendar, FileText, ChevronDown, Filter, Wallet, TrendingDown, MoreVertical, Trash2 } from "lucide-react";
+import { Plus, Search, Edit2, CreditCard, Download, ListPlus, ChevronLeft, ChevronRight, Calendar, FileText, ChevronDown, Filter, Wallet, TrendingDown, MoreVertical, Trash2, CalendarDays, List } from "lucide-react";
 import ExpenseModal from "./ExpenseModal";
 import CategoryModal from "./CategoryModal";
+import ExpenseCalendarView from "@/components/MonthlyTransactionCalendar";
 import DeleteExpenseButton from "./DeleteExpenseButton";
-import * as XLSX from "xlsx";
 import { toast } from "sonner";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -20,6 +20,7 @@ import { deleteTransaction } from "@/app/actions/transactions";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { MemberFilter } from "@/components/MemberFilter";
 import { useSearchParams } from "next/navigation";
+import { downloadStyledExcel } from "@/lib/excel-export";
 
 export default function ExpensesClientPage({ initialExpenses, categories, goals, accounts, totalSavings, members }: { initialExpenses: any[], categories: any[], goals: any[], accounts: any[], totalSavings: number, members: any[] }) {
   const searchParams = useSearchParams();
@@ -32,6 +33,7 @@ export default function ExpensesClientPage({ initialExpenses, categories, goals,
 
   const [currentDate, setCurrentDate] = useState(new Date());
   const [viewMode, setViewMode] = useState<"monthly" | "yearly">("monthly");
+  const [displayMode, setDisplayMode] = useState<"list" | "calendar">("calendar");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
 
   const [currentPage, setCurrentPage] = useState(1);
@@ -120,24 +122,34 @@ export default function ExpensesClientPage({ initialExpenses, categories, goals,
     }
   };
 
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     if (filteredExpenses.length === 0) {
       toast.error("Tidak ada data yang dapat diexport");
       return;
     }
-    const dataToExport = filteredExpenses.map(item => ({
-      Tanggal: format(new Date(item.date), "dd/MM/yyyy"),
-      Kategori: item.categoryName || "-",
-      Rekening: item.accountName || "-",
-      Deskripsi: item.description || "-",
-      Nominal: Number(item.amount)
-    }));
-
-    const ws = XLSX.utils.json_to_sheet(dataToExport);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Pengeluaran");
+    const periodText = viewMode === "monthly" ? format(currentDate, "MMMM yyyy", { locale: id }) : format(currentDate, "yyyy");
     const fileName = `Pengeluaran_${viewMode === 'monthly' ? format(currentDate, 'MMM_yyyy') : format(currentDate, 'yyyy')}.xlsx`;
-    XLSX.writeFile(wb, fileName);
+    await downloadStyledExcel(
+      [
+        {
+          sheetName: "Pengeluaran",
+          title: `DATA PENGELUARAN FINTRACK - ${periodText.toUpperCase()}`,
+          subtitle: `Total ${filteredExpenses.length} transaksi`,
+          headers: ["Tanggal", "Kategori", "Rekening", "Anggota", "Deskripsi", "Nominal"],
+          rows: filteredExpenses.map((item) => [
+            format(new Date(item.date), "dd/MM/yyyy"),
+            item.categoryName || "-",
+            item.accountName || "-",
+            item.memberName || "-",
+            item.description || "-",
+            Number(item.amount),
+          ]),
+          currencyCols: [5],
+          footerRow: ["TOTAL PENGELUARAN", "", "", "", "", totalFilteredAmount],
+        },
+      ],
+      fileName
+    );
     toast.success("Excel Berhasil Diexport");
   };
 
@@ -285,6 +297,24 @@ export default function ExpensesClientPage({ initialExpenses, categories, goals,
           <button onClick={() => changePeriod(1)} className="p-2 hover:bg-[#ECF5F5] dark:hover:bg-[#172C2E] rounded-xl transition-all active:scale-90 cursor-pointer"><ChevronRight className="w-4 h-4 text-[#0B6A6D] dark:text-[#55E3A8]" /></button>
         </div>
 
+        <button
+          type="button"
+          onClick={() => setDisplayMode((m) => (m === "list" ? "calendar" : "list"))}
+          aria-label={displayMode === "list" ? "Tampilan Kalender" : "Tampilan Daftar"}
+          title={displayMode === "list" ? "Ubah ke Tampilan Kalender" : "Ubah ke Tampilan Daftar"}
+          className={`p-3 rounded-[18px] border transition-all shadow-xs flex items-center justify-center shrink-0 cursor-pointer active:scale-95 ${
+            displayMode === "calendar"
+              ? "bg-[#0B6A6D] border-[#0B6A6D] text-white"
+              : "bg-white dark:bg-[#101E20] border-[#E4EFEF] dark:border-[#1B3134] text-[#0B6A6D] dark:text-[#55E3A8] hover:bg-[#F3F8F8] dark:hover:bg-[#16292B]"
+          }`}
+        >
+          {displayMode === "list" ? (
+            <CalendarDays className="w-4 h-4" />
+          ) : (
+            <List className="w-4 h-4" />
+          )}
+        </button>
+
         <div className="relative shrink-0">
           <button
             onClick={() => setIsFilterDropdownOpen(!isFilterDropdownOpen)}
@@ -329,7 +359,15 @@ export default function ExpensesClientPage({ initialExpenses, categories, goals,
       </div>
 
       <GlassCard className="p-0 overflow-hidden border border-[#E4EFEF] dark:border-[#1B3134] shadow-sm">
-        {filteredExpenses.length === 0 ? (
+        {displayMode === "calendar" ? (
+          <ExpenseCalendarView
+            variant="EXPENSE"
+            currentDate={currentDate}
+            items={filteredExpenses}
+            onEdit={(item) => handleEdit(item)}
+            onDelete={(id) => setExpenseToDelete(id)}
+          />
+        ) : filteredExpenses.length === 0 ? (
           <div className="p-10 md:p-20 text-center">
             <div className="w-16 md:w-20 h-16 md:h-20 bg-gray-50 dark:bg-gray-800/50 rounded-full flex items-center justify-center mx-auto mb-6">
               <CreditCard className="w-8 md:w-10 h-8 md:h-10 text-gray-300" />
