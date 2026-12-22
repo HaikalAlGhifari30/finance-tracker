@@ -1209,9 +1209,10 @@ export default function AccountsClient({ initialAccounts, initialTransferHistory
         );
       })(), document.body)}
 
-      {/* Detail Mutasi Rekening Modal (Persistent mount for smooth exit & Shared Element FLIP) */}
+      {/* Detail Mutasi Rekening Modal (Persistent mount for smooth exit, Shared Element FLIP & Card Deck Swipe) */}
       <AccountDetailModal
         account={selectedDetailAccount}
+        accounts={filteredAccounts}
         originRect={detailOriginRect}
         memberName={
           selectedDetailAccount?.memberId
@@ -1221,6 +1222,10 @@ export default function AccountsClient({ initialAccounts, initialTransferHistory
         refreshKey={detailRefreshKey}
         disableEscape={Boolean(adjustTargetAccountId || designTargetAccountId || showAddModal || showTransferModal)}
         onClose={() => setSelectedDetailAccountId(null)}
+        onSelectAccount={(nextAccountId) => {
+          setDetailOriginRect(null);
+          setSelectedDetailAccountId(nextAccountId);
+        }}
         onOpenAdjust={() => {
           if (selectedDetailAccount) {
             setAdjustTargetAccountId(selectedDetailAccount.id);

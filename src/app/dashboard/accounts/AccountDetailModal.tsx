@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { format, isSameMonth, isSameYear, parseISO } from "date-fns";
 import { id as idLocale } from "date-fns/locale";
@@ -28,6 +28,7 @@ import { toast } from "sonner";
 import { getAccountMutations, type AccountMutationItem } from "@/app/actions/accounts";
 import { downloadStyledExcel } from "@/lib/excel-export";
 import BankCardVisual from "@/components/accounts/BankCardVisual";
+import { resolveCardDesign } from "@/lib/card-designs";
 import { useAnimatedMount, usePrefersReducedMotion } from "@/components/motion/useMotion";
 import SlidingSegment from "@/components/motion/SlidingSegment";
 import RollingNumber from "@/components/motion/RollingNumber";
@@ -51,11 +52,13 @@ export interface DetailModalAccount {
 
 interface AccountDetailModalProps {
   account: DetailModalAccount | null;
+  accounts?: DetailModalAccount[];
   originRect?: SharedOriginRect | null;
   memberName?: string | null;
   refreshKey: number;
   disableEscape?: boolean;
   onClose: () => void;
+  onSelectAccount?: (accountId: string) => void;
   onOpenAdjust: () => void;
   onOpenTransfer: () => void;
   onOpenDesign: () => void;
@@ -193,13 +196,17 @@ function getMutationTitle(item: AccountMutationItem): string {
   return getMutationMeta(item).label;
 }
 
+type SwipeDirection = "left" | "right" | "up" | "down";
+
 export default function AccountDetailModal({
   account,
+  accounts = [],
   originRect = null,
   memberName,
   refreshKey,
   disableEscape = false,
   onClose,
+  onSelectAccount,
   onOpenAdjust,
   onOpenTransfer,
   onOpenDesign,
@@ -217,6 +224,9 @@ export default function AccountDetailModal({
   const [serverBalance, setServerBalance] = useState<number | null>(null);
   const [fetchedKey, setFetchedKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [mutationsCache, setMutationsCache] = useState<
+    Record<string, { items: AccountMutationItem[]; currentBalance: number }>
+  >({});
   const [copiedAccNum, setCopiedAccNum] = useState(false);
   const [showCardBalance, setShowCardBalance] = useState(true);
 
@@ -225,6 +235,19 @@ export default function AccountDetailModal({
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("ALL");
   const [searchTerm, setSearchTerm] = useState("");
   const [page, setPage] = useState(1);
+
+  // Interactive swipe-to-switch state (left / right / up / down on card)
+  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+  const dragStateRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    startTime: number;
+    captured: boolean;
+  } | null>(null);
+  const switchDirRef = useRef<SwipeDirection | null>(null);
+  const switchedInModalRef = useRef(false);
 
   if (account && account !== cachedAccount) {
     const switchedAccount = account.id !== cachedAccount?.id;
@@ -248,13 +271,110 @@ export default function AccountDetailModal({
   const activeMemberName = account ? memberName : cachedMemberName;
   const activeOriginRect = account ? originRect : cachedOriginRect;
 
+  const deckAccounts = useMemo(() => {
+    if (!activeAccount) return accounts;
+    if (accounts.some((a) => a.id === activeAccount.id)) return accounts;
+    return [activeAccount, ...accounts];
+  }, [accounts, activeAccount]);
+
+  const activeIndex = useMemo(() => {
+    if (!activeAccount) return -1;
+    return deckAccounts.findIndex((a) => a.id === activeAccount.id);
+  }, [deckAccounts, activeAccount]);
+
+  const canSwitchCards = Boolean(onSelectAccount && deckAccounts.length > 1 && activeIndex >= 0);
+
+  const nextPeekAccount = useMemo(() => {
+    if (!canSwitchCards) return null;
+    return deckAccounts[(activeIndex + 1) % deckAccounts.length] ?? null;
+  }, [canSwitchCards, deckAccounts, activeIndex]);
+
+  const secondPeekAccount = useMemo(() => {
+    if (!canSwitchCards || deckAccounts.length < 3) return null;
+    return deckAccounts[(activeIndex + 2) % deckAccounts.length] ?? null;
+  }, [canSwitchCards, deckAccounts, activeIndex]);
+
+  const nextPeekBg = useMemo(
+    () =>
+      nextPeekAccount
+        ? resolveCardDesign(nextPeekAccount.name, nextPeekAccount.type, nextPeekAccount.cardDesign).baseBg
+        : null,
+    [nextPeekAccount]
+  );
+
+  const secondPeekBg = useMemo(
+    () =>
+      secondPeekAccount
+        ? resolveCardDesign(secondPeekAccount.name, secondPeekAccount.type, secondPeekAccount.cardDesign).baseBg
+        : null,
+    [secondPeekAccount]
+  );
+
+  const switchToRelative = useCallback(
+    (step: 1 | -1, dir: SwipeDirection) => {
+      if (!canSwitchCards || !onSelectAccount) return;
+      const nextIdx = (activeIndex + step + deckAccounts.length) % deckAccounts.length;
+      const target = deckAccounts[nextIdx];
+      if (!target) return;
+      switchDirRef.current = dir;
+      switchedInModalRef.current = true;
+      onSelectAccount(target.id);
+    },
+    [canSwitchCards, onSelectAccount, activeIndex, deckAccounts]
+  );
+
+  const switchToIndex = useCallback(
+    (targetIdx: number) => {
+      if (!canSwitchCards || !onSelectAccount || targetIdx === activeIndex) return;
+      const target = deckAccounts[targetIdx];
+      if (!target) return;
+      switchDirRef.current = targetIdx > activeIndex ? "left" : "right";
+      switchedInModalRef.current = true;
+      onSelectAccount(target.id);
+    },
+    [canSwitchCards, onSelectAccount, activeIndex, deckAccounts]
+  );
+
   const requestIdRef = useRef(0);
   const cardShowcaseRef = useRef<HTMLDivElement>(null);
-  const activeFetchKey = account ? `${account.id}:${refreshKey}` : null;
-  const loading = Boolean(account && fetchedKey !== activeFetchKey);
+  const cardMotionRef = useRef<HTMLDivElement>(null);
+  const activeFetchKey = account ? `${account.id}:${refreshKey}:${account.balance}` : null;
+  const cachedMutation = activeFetchKey ? mutationsCache[activeFetchKey] : undefined;
+  const activeItems = cachedMutation ? cachedMutation.items : items;
+  const activeServerBalance = cachedMutation ? cachedMutation.currentBalance : serverBalance;
+  const loading = Boolean(account && !cachedMutation && fetchedKey !== activeFetchKey);
 
-  // Shared Element FLIP transition: clicked wallet list row <-> expanded BankCardVisual
+  // Shared Element FLIP on modal open/close + Directional spring transition on card swipe switch
   useLayoutEffect(() => {
+    const switchDir = switchDirRef.current;
+    if (switchDir && isOpen && !isExiting) {
+      switchDirRef.current = null;
+      const cardEl = cardMotionRef.current;
+      if (!cardEl || reducedMotion || typeof cardEl.animate !== "function") return;
+
+      const fromTransform =
+        switchDir === "left"
+          ? "translate3d(58px, 0px, 0) scale(0.94) rotate(2.5deg)"
+          : switchDir === "right"
+          ? "translate3d(-58px, 0px, 0) scale(0.94) rotate(-2.5deg)"
+          : switchDir === "up"
+          ? "translate3d(0px, 24px, 0) scale(0.91)"
+          : "translate3d(0px, -32px, 0) scale(0.94)";
+
+      const anim = cardEl.animate(
+        [
+          { transform: fromTransform, opacity: 0.5 },
+          { transform: "translate3d(0px, 0px, 0) scale(1) rotate(0deg)", opacity: 1 },
+        ],
+        {
+          duration: 260,
+          easing: "cubic-bezier(0.34, 1.28, 0.64, 1)",
+          fill: "both",
+        }
+      );
+      return () => anim.cancel();
+    }
+
     const el = cardShowcaseRef.current;
     if (!el || !activeOriginRect || reducedMotion || typeof el.animate !== "function") return;
 
@@ -309,6 +429,116 @@ export default function AccountDetailModal({
     }
   }, [isOpen, isExiting, activeAccount?.id, activeOriginRect, reducedMotion]);
 
+  // Handle Escape & Left/Right arrow keys for switching cards
+  useEffect(() => {
+    if (!account || disableEscape) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+        return;
+      }
+      if (!canSwitchCards) return;
+      const tag = (document.activeElement as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        switchToRelative(1, "left");
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        switchToRelative(-1, "right");
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [account, disableEscape, onClose, canSwitchCards, switchToRelative]);
+
+  // Pointer drag handlers for Swipe Left / Right / Up / Down on the card
+  const handleCardPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!canSwitchCards) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    // Allow buttons inside the card (eye toggle, copy, edit number) to click normally
+    if ((e.target as HTMLElement | null)?.closest("button")) return;
+
+    dragStateRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      startTime: performance.now(),
+      captured: false,
+    };
+  };
+
+  const handleCardPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const state = dragStateRef.current;
+    if (!state || state.pointerId !== e.pointerId) return;
+
+    const dx = e.clientX - state.startX;
+    const dy = e.clientY - state.startY;
+    const dist = Math.hypot(dx, dy);
+
+    if (!state.captured) {
+      if (dist < 8) return;
+      state.captured = true;
+      setIsDragging(true);
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore if pointer capture is not supported
+      }
+    }
+
+    // Clamp offset gently so card stays responsive & tactile within bounds
+    const clampedX = Math.max(-135, Math.min(135, dx));
+    const clampedY = Math.max(-110, Math.min(95, dy));
+    setDragOffset({ x: clampedX, y: clampedY });
+  };
+
+  const finishCardDrag = (e: React.PointerEvent<HTMLDivElement>, cancelled = false) => {
+    const state = dragStateRef.current;
+    if (!state || state.pointerId !== e.pointerId) return;
+
+    if (state.captured) {
+      try {
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        }
+      } catch {
+        // Ignore
+      }
+    }
+
+    const dx = e.clientX - state.startX;
+    const dy = e.clientY - state.startY;
+    const elapsed = Math.max(1, performance.now() - state.startTime);
+    const vx = Math.abs(dx) / elapsed;
+    const vy = Math.abs(dy) / elapsed;
+
+    dragStateRef.current = null;
+    setIsDragging(false);
+    setDragOffset({ x: 0, y: 0 });
+
+    if (cancelled || !state.captured) return;
+
+    const absX = Math.abs(dx);
+    const absY = Math.abs(dy);
+
+    if (absX >= absY) {
+      // Horizontal swipe: left = next card, right = previous card
+      if (dx < -48 || (dx < -24 && vx > 0.32)) {
+        switchToRelative(1, "left");
+      } else if (dx > 48 || (dx > 24 && vx > 0.32)) {
+        switchToRelative(-1, "right");
+      }
+    } else {
+      // Vertical swipe on card: up = next card (Apple Wallet deck toss), down = previous card
+      if (dy < -42 || (dy < -22 && vy > 0.3)) {
+        switchToRelative(1, "up");
+      } else if (dy > 52 || (dy > 26 && vy > 0.32)) {
+        switchToRelative(-1, "down");
+      }
+    }
+  };
+
   // Lock background scroll
   useEffect(() => {
     if (!account) return;
@@ -319,50 +549,65 @@ export default function AccountDetailModal({
     };
   }, [account]);
 
-  // Handle Escape
+  // Fetch mutations with in-memory cache + 150ms swipe debounce to minimize Neon queries
   useEffect(() => {
-    if (!account || disableEscape) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [account, disableEscape, onClose]);
+    if (!account || !activeFetchKey) {
+      switchedInModalRef.current = false;
+      return;
+    }
 
-  // Fetch mutations whenever account or refreshKey changes
-  useEffect(() => {
-    if (!account || !activeFetchKey) return;
+    // Cache hit: 0ms instant display, zero Neon query!
+    if (cachedMutation) {
+      switchedInModalRef.current = false;
+      return;
+    }
+
     const reqId = ++requestIdRef.current;
+    const delayMs = switchedInModalRef.current ? 150 : 0;
+    switchedInModalRef.current = false;
 
-    getAccountMutations(account.id)
-      .then((res) => {
-        if (reqId !== requestIdRef.current) return;
-        if (res.success) {
-          setItems(res.items);
-          setServerBalance(res.currentBalance);
-          setError(null);
-        } else {
-          setError(res.error || "Gagal memuat mutasi rekening");
-        }
-        setFetchedKey(activeFetchKey);
-      })
-      .catch(() => {
-        if (reqId !== requestIdRef.current) return;
-        setError("Gagal memuat mutasi rekening");
-        setFetchedKey(activeFetchKey);
-      });
-  }, [account, activeFetchKey]);
+    const timer = window.setTimeout(() => {
+      getAccountMutations(account.id)
+        .then((res) => {
+          if (reqId !== requestIdRef.current) return;
+          if (res.success) {
+            setItems(res.items);
+            setServerBalance(res.currentBalance);
+            setError(null);
+            setMutationsCache((prev) => {
+              const keys = Object.keys(prev);
+              const next = keys.length >= 25 ? {} : { ...prev };
+              next[activeFetchKey] = {
+                items: res.items,
+                currentBalance: res.currentBalance,
+              };
+              return next;
+            });
+          } else {
+            setError(res.error || "Gagal memuat mutasi rekening");
+          }
+          setFetchedKey(activeFetchKey);
+        })
+        .catch(() => {
+          if (reqId !== requestIdRef.current) return;
+          setError("Gagal memuat mutasi rekening");
+          setFetchedKey(activeFetchKey);
+        });
+    }, delayMs);
+
+    return () => window.clearTimeout(timer);
+  }, [account, activeFetchKey, cachedMutation]);
 
   const periodFiltered = useMemo(() => {
-    if (periodMode === "all") return items;
-    return items.filter((item) => {
+    if (periodMode === "all") return activeItems;
+    return activeItems.filter((item) => {
       const d = parseSafeDate(item.date);
       if (periodMode === "monthly") {
         return isSameMonth(d, currentDate) && isSameYear(d, currentDate);
       }
       return isSameYear(d, currentDate);
     });
-  }, [items, periodMode, currentDate]);
+  }, [activeItems, periodMode, currentDate]);
 
   const periodSummary = useMemo(() => {
     let inflow = 0;
@@ -442,7 +687,7 @@ export default function AccountDetailModal({
 
   if (!mounted || !activeAccount || typeof document === "undefined") return null;
 
-  const displayBalance = serverBalance !== null ? serverBalance : activeAccount.balance;
+  const displayBalance = activeServerBalance !== null ? activeServerBalance : activeAccount.balance;
 
   const changePeriod = (delta: number) => {
     const next = new Date(currentDate);
@@ -583,27 +828,165 @@ export default function AccountDetailModal({
 
         {/* Unified Scroll Container: Expanded Card -> Rising White/Dark Activity Sheet */}
         <div className="relative z-10 flex-1 overflow-y-auto custom-scrollbar">
-          {/* Expanded Physical Card Showcase (Shared Element FLIP target) */}
-          <div className="px-4 sm:px-6 pt-2 pb-5">
+          {/* Expanded Physical Card Showcase (Shared Element FLIP + Interactive Swipe Deck) */}
+          <div className="px-4 sm:px-6 pt-2 pb-4">
             <div ref={cardShowcaseRef} className="relative max-w-[390px] mx-auto will-change-transform">
-              {/* Subtle peek card layers behind (Apple Wallet depth cue) */}
-              <div className="pointer-events-none mx-5 h-3 rounded-t-2xl bg-[#0B6A6D]/8 dark:bg-white/12 border-t border-x border-[#0B6A6D]/12 dark:border-white/15 -mb-1.5" />
-              <div className="pointer-events-none mx-2.5 h-3 rounded-t-2xl bg-[#0B6A6D]/13 dark:bg-white/18 border-t border-x border-[#0B6A6D]/16 dark:border-white/20 -mb-2" />
+              {/* Real Next-Card Peek Deck Layers Behind (click top peek to advance card) */}
+              {canSwitchCards && secondPeekBg ? (
+                <div
+                  aria-hidden="true"
+                  style={{
+                    background: secondPeekBg,
+                    transform: isDragging
+                      ? `scale(${Math.min(0.97, 0.92 + Math.hypot(dragOffset.x, dragOffset.y) / 1400)}) translateY(${Math.max(-3, -Math.hypot(dragOffset.x, dragOffset.y) / 40)}px)`
+                      : "scale(0.92)",
+                  }}
+                  className="pointer-events-none mx-5 h-3.5 rounded-t-2xl opacity-55 border-t border-x border-white/30 -mb-1.5 transition-transform duration-200 shadow-xs"
+                />
+              ) : (
+                <div className="pointer-events-none mx-5 h-3 rounded-t-2xl bg-[#0B6A6D]/8 dark:bg-white/12 border-t border-x border-[#0B6A6D]/12 dark:border-white/15 -mb-1.5" />
+              )}
 
-              <BankCardVisual
-                name={activeAccount.name}
-                type={activeAccount.type}
-                balance={displayBalance}
-                accountNumber={activeAccount.accountNumber}
-                memberName={activeMemberName}
-                cardDesign={activeAccount.cardDesign}
-                mode="hero"
-                showBalance={showCardBalance}
-                onToggleBalance={() => setShowCardBalance((v) => !v)}
-                onCopyNumber={handleCopyAccountNumber}
-                copiedNumber={copiedAccNum}
-                onEditNumber={onOpenEdit}
-              />
+              {canSwitchCards && nextPeekBg ? (
+                <button
+                  type="button"
+                  onClick={() => switchToRelative(1, "up")}
+                  aria-label={`Pindah ke kartu berikutnya: ${nextPeekAccount?.name || ""}`}
+                  title={`Kartu berikutnya: ${nextPeekAccount?.name || ""}`}
+                  style={{
+                    background: nextPeekBg,
+                    transform: isDragging
+                      ? `scale(${Math.min(0.995, 0.96 + Math.hypot(dragOffset.x, dragOffset.y) / 1200)}) translateY(${Math.max(-5, -Math.hypot(dragOffset.x, dragOffset.y) / 28)}px)`
+                      : "scale(0.96)",
+                  }}
+                  className="block w-[calc(100%-20px)] mx-auto h-4 rounded-t-2xl opacity-85 hover:opacity-100 border-t border-x border-white/35 -mb-2 transition-all duration-200 shadow-sm cursor-pointer"
+                />
+              ) : (
+                <div className="pointer-events-none mx-2.5 h-3 rounded-t-2xl bg-[#0B6A6D]/13 dark:bg-white/18 border-t border-x border-[#0B6A6D]/16 dark:border-white/20 -mb-2" />
+              )}
+
+              {/* Prev / Next Quick Chevrons (Desktop & Accessibility) */}
+              {canSwitchCards && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => switchToRelative(-1, "right")}
+                    aria-label="Kartu sebelumnya"
+                    title="Kartu sebelumnya"
+                    className="hidden sm:flex absolute -left-11 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-white/92 hover:bg-white dark:bg-[#132628]/92 dark:hover:bg-[#1A3538] border border-[#D8E9E9] dark:border-white/15 shadow-md items-center justify-center text-[#0B6A6D] dark:text-[#55E3A8] ft-press-sm cursor-pointer"
+                  >
+                    <ChevronLeft className="w-4 h-4 stroke-[2.5]" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => switchToRelative(1, "left")}
+                    aria-label="Kartu berikutnya"
+                    title="Kartu berikutnya"
+                    className="hidden sm:flex absolute -right-11 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-white/92 hover:bg-white dark:bg-[#132628]/92 dark:hover:bg-[#1A3538] border border-[#D8E9E9] dark:border-white/15 shadow-md items-center justify-center text-[#0B6A6D] dark:text-[#55E3A8] ft-press-sm cursor-pointer"
+                  >
+                    <ChevronRight className="w-4 h-4 stroke-[2.5]" />
+                  </button>
+                </>
+              )}
+
+              {/* Interactive Draggable / Swipeable Card Surface */}
+              <div
+                ref={cardMotionRef}
+                onPointerDown={handleCardPointerDown}
+                onPointerMove={handleCardPointerMove}
+                onPointerUp={(e) => finishCardDrag(e, false)}
+                onPointerCancel={(e) => finishCardDrag(e, true)}
+                style={
+                  isDragging || dragOffset.x !== 0 || dragOffset.y !== 0
+                    ? {
+                        transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0) rotate(${dragOffset.x * 0.035}deg) scale(${Math.max(
+                          0.94,
+                          1 - Math.hypot(dragOffset.x, dragOffset.y) / 1400
+                        )})`,
+                        transition: isDragging
+                          ? "none"
+                          : "transform 240ms cubic-bezier(0.34, 1.32, 0.64, 1)",
+                      }
+                    : {
+                        transition: "transform 240ms cubic-bezier(0.34, 1.32, 0.64, 1)",
+                      }
+                }
+                className={`relative z-10 will-change-transform ${
+                  canSwitchCards
+                    ? isDragging
+                      ? "touch-none select-none cursor-grabbing"
+                      : "touch-none select-none cursor-grab"
+                    : ""
+                }`}
+              >
+                <BankCardVisual
+                  name={activeAccount.name}
+                  type={activeAccount.type}
+                  balance={displayBalance}
+                  accountNumber={activeAccount.accountNumber}
+                  memberName={activeMemberName}
+                  cardDesign={activeAccount.cardDesign}
+                  mode="hero"
+                  showBalance={showCardBalance}
+                  onToggleBalance={() => setShowCardBalance((v) => !v)}
+                  onCopyNumber={handleCopyAccountNumber}
+                  copiedNumber={copiedAccNum}
+                  onEditNumber={onOpenEdit}
+                />
+              </div>
+
+              {/* Card Deck Indicator Dots + Swipe Hint */}
+              {canSwitchCards && (
+                <div className="mt-3 flex flex-col items-center gap-1.5">
+                  <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/85 dark:bg-[#132527]/90 border border-[#DCEAEA] dark:border-[#1E3639] backdrop-blur-md shadow-2xs">
+                    <button
+                      type="button"
+                      onClick={() => switchToRelative(-1, "right")}
+                      aria-label="Rekening sebelumnya"
+                      className="sm:hidden p-0.5 text-[#0B6A6D] dark:text-[#55E3A8] ft-press-sm cursor-pointer"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5 stroke-[2.5]" />
+                    </button>
+
+                    <div className="flex items-center gap-1.5">
+                      {deckAccounts.map((accItem, idx) => {
+                        const isCurrent = idx === activeIndex;
+                        return (
+                          <button
+                            key={accItem.id}
+                            type="button"
+                            onClick={() => switchToIndex(idx)}
+                            aria-label={`Lihat kartu ${accItem.name}`}
+                            title={accItem.name}
+                            className={`h-1.5 rounded-full transition-all duration-[240ms] [transition-timing-function:var(--ft-ease-spring)] cursor-pointer ${
+                              isCurrent
+                                ? "w-5 bg-[#0B6A6D] dark:bg-[#55E3A8]"
+                                : "w-1.5 bg-[#BFD5D5] dark:bg-[#2B4B4E] hover:bg-[#8BB5B5]"
+                            }`}
+                          />
+                        );
+                      })}
+                    </div>
+
+                    <span className="text-[10px] font-black text-[#5C7677] dark:text-[#86A4A5] tabular-nums pl-0.5">
+                      {activeIndex + 1}/{deckAccounts.length}
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={() => switchToRelative(1, "left")}
+                      aria-label="Rekening berikutnya"
+                      className="sm:hidden p-0.5 text-[#0B6A6D] dark:text-[#55E3A8] ft-press-sm cursor-pointer"
+                    >
+                      <ChevronRight className="w-3.5 h-3.5 stroke-[2.5]" />
+                    </button>
+                  </div>
+
+                  <p className="text-[10px] font-bold text-[#6F8B8C] dark:text-[#7E9E9F] tracking-tight">
+                    Geser kartu kiri/kanan atau ke atas untuk pindah rekening
+                  </p>
+                </div>
+              )}
             </div>
           </div>
 
@@ -618,7 +1001,7 @@ export default function AccountDetailModal({
                   Aktivitas {activeAccount.name}
                 </h2>
                 <span className="text-[11px] font-extrabold text-[#0B6A6D] dark:text-[#55E3A8] shrink-0">
-                  {items.length} mutasi
+                  {activeItems.length} mutasi
                 </span>
               </div>
 
