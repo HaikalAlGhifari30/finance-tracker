@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, boolean, decimal, integer } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, decimal, integer, index } from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", {
 	id: text("id").primaryKey(),
@@ -23,7 +23,9 @@ export const members = pgTable("members", {
 	isOwner: boolean("isOwner").default(false).notNull(), // true for the main account creator
 	isActive: boolean("isActive").default(true).notNull(), // for soft delete
 	createdAt: timestamp("createdAt").notNull(),
-});
+}, (t) => [
+	index("idx_members_user").on(t.userId),
+]);
 
 export const session = pgTable("session", {
 	id: text("id").primaryKey(),
@@ -34,7 +36,9 @@ export const session = pgTable("session", {
 	ipAddress: text("ipAddress"),
 	userAgent: text("userAgent"),
 	userId: text("userId").notNull().references(() => user.id, { onDelete: "cascade" })
-});
+}, (t) => [
+	index("idx_session_user").on(t.userId),
+]);
 
 export const account = pgTable("account", {
 	id: text("id").primaryKey(),
@@ -66,7 +70,9 @@ export const categories = pgTable("categories", {
 	name: text("name").notNull(),
 	userId: text("userId").notNull().references(() => user.id, { onDelete: "cascade" }),
 	type: text("type").notNull().default("EXPENSE")
-});
+}, (t) => [
+	index("idx_categories_user_type").on(t.userId, t.type),
+]);
 
 export const goals = pgTable("goals", {
 	id: text("id").primaryKey(),
@@ -75,7 +81,9 @@ export const goals = pgTable("goals", {
 	userId: text("userId").notNull().references(() => user.id, { onDelete: "cascade" }),
 	createdAt: timestamp("createdAt").notNull(),
 	isMain: boolean("isMain").default(false).notNull()
-});
+}, (t) => [
+	index("idx_goals_user").on(t.userId),
+]);
 
 export const expenses = pgTable("expenses", {
 	id: text("id").primaryKey(),
@@ -112,7 +120,9 @@ export const accounts = pgTable("accounts", {
 	userId: text("userId").notNull().references(() => user.id, { onDelete: "cascade" }),
 	memberId: text("memberId").references(() => members.id, { onDelete: "cascade" }),
 	createdAt: timestamp("createdAt").notNull(),
-});
+}, (t) => [
+	index("idx_accounts_user").on(t.userId),
+]);
 
 export const transactions = pgTable("transactions", {
 	id: text("id").primaryKey(),
@@ -128,7 +138,12 @@ export const transactions = pgTable("transactions", {
 	goalId: text("goalId").references(() => goals.id, { onDelete: "set null" }),
 	destinationGoalId: text("destinationGoalId").references(() => goals.id, { onDelete: "set null" }),
 	createdAt: timestamp("createdAt").notNull(),
-});
+}, (t) => [
+	index("idx_transactions_user_date").on(t.userId, t.date),
+	index("idx_transactions_user_type").on(t.userId, t.type),
+	index("idx_transactions_account").on(t.accountId),
+	index("idx_transactions_dest_account").on(t.destinationAccountId),
+]);
 
 export const budgetPeriods = pgTable("budget_periods", {
 	id: text("id").primaryKey(),
@@ -170,7 +185,9 @@ export const goldAssets = pgTable("gold_assets", {
 	note: text("note"),
 	createdAt: timestamp("createdAt").notNull(),
 	updatedAt: timestamp("updatedAt").notNull(),
-});
+}, (t) => [
+	index("idx_gold_assets_user_status").on(t.userId, t.status),
+]);
 
 export const recurringBills = pgTable("recurring_bills", {
 	id: text("id").primaryKey(),
@@ -190,7 +207,9 @@ export const recurringBills = pgTable("recurring_bills", {
 	isActive: boolean("isActive").notNull().default(true),
 	createdAt: timestamp("createdAt").notNull(),
 	updatedAt: timestamp("updatedAt").notNull(),
-});
+}, (t) => [
+	index("idx_recurring_bills_user").on(t.userId),
+]);
 
 export const billPayments = pgTable("bill_payments", {
 	id: text("id").primaryKey(),
@@ -201,7 +220,9 @@ export const billPayments = pgTable("bill_payments", {
 	transactionId: text("transactionId").references(() => transactions.id, { onDelete: "set null" }),
 	paidAt: timestamp("paidAt").notNull(),
 	createdAt: timestamp("createdAt").notNull(),
-});
+}, (t) => [
+	index("idx_bill_payments_user_period").on(t.userId, t.periodKey),
+]);
 
 export const debts = pgTable("debts", {
 	id: text("id").primaryKey(),
@@ -215,7 +236,9 @@ export const debts = pgTable("debts", {
 	initialTransactionId: text("initialTransactionId").references(() => transactions.id, { onDelete: "set null" }),
 	createdAt: timestamp("createdAt").notNull(),
 	updatedAt: timestamp("updatedAt").notNull(),
-});
+}, (t) => [
+	index("idx_debts_user").on(t.userId),
+]);
 
 export const debtPayments = pgTable("debt_payments", {
 	id: text("id").primaryKey(),
@@ -227,5 +250,7 @@ export const debtPayments = pgTable("debt_payments", {
 	paidAt: timestamp("paidAt").notNull(),
 	note: text("note"),
 	createdAt: timestamp("createdAt").notNull(),
-});
+}, (t) => [
+	index("idx_debt_payments_debt").on(t.debtId),
+]);
 

@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { X, Sparkles, Award, Scale, Banknote, Calendar, User, FileText, Trash2, Edit3, DollarSign, TrendingUp, TrendingDown, Info, Wallet, PiggyBank } from "lucide-react";
 import { getMemberTagClass } from "@/lib/memberColors";
 import { getGoldAssetIcon } from "@/lib/goldIcons";
-import { formatPurityPercentage } from "@/lib/format";
+import { formatPurityKarat, formatPurityKaratDetail } from "@/lib/format";
 
 interface GoldDetailModalProps {
   isOpen: boolean;
@@ -66,7 +66,9 @@ export default function GoldDetailModal({
                 </h3>
               </div>
               <p className="text-[10px] font-bold text-gray-400 mt-0.5">
-                {asset.type === "LOGAM_MULIA" ? `Logam Mulia • ${asset.brand || 'Antam'}` : `Perhiasan • ${asset.purity || '75%'}`}
+                {asset.type === "LOGAM_MULIA"
+                  ? `Logam Mulia • ${asset.brand || "Antam"} • ${formatPurityKarat(asset.purity, "short", 24)}`
+                  : `Perhiasan • ${formatPurityKarat(asset.purity, "short", 18)}`}
               </p>
             </div>
           </div>
@@ -150,6 +152,15 @@ export default function GoldDetailModal({
                 </div>
               )}
 
+              {asset.type === "LOGAM_MULIA" && (
+                <div className="flex justify-between items-center py-1 border-b border-[#E4EFEF] dark:border-[#1B3134] text-xs">
+                  <span className="font-bold text-gray-400">Kadar Emas:</span>
+                  <span className="font-bold text-amber-600 dark:text-amber-400">
+                    {formatPurityKaratDetail(asset.purity, 24)}
+                  </span>
+                </div>
+              )}
+
               {asset.type === "PERHIASAN" && (
                 <>
                   {asset.jewelryType && (
@@ -158,12 +169,12 @@ export default function GoldDetailModal({
                       <span className="font-bold text-gray-800 dark:text-gray-200">{asset.jewelryType}</span>
                     </div>
                   )}
-                  {asset.purity && (
-                    <div className="flex justify-between items-center py-1 border-b border-[#E4EFEF] dark:border-[#1B3134] text-xs">
-                      <span className="font-bold text-gray-400">Kadar Emas:</span>
-                      <span className="font-bold text-amber-600 dark:text-amber-400">{asset.purity}</span>
-                    </div>
-                  )}
+                  <div className="flex justify-between items-center py-1 border-b border-[#E4EFEF] dark:border-[#1B3134] text-xs">
+                    <span className="font-bold text-gray-400">Kadar Emas:</span>
+                    <span className="font-bold text-amber-600 dark:text-amber-400">
+                      {formatPurityKaratDetail(asset.purity, 18)}
+                    </span>
+                  </div>
                 </>
               )}
 

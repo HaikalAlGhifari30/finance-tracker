@@ -13,7 +13,7 @@ import { deleteGoldAsset, type GoldFundingContext } from "@/app/actions/gold";
 import { getGoldAssetIcon } from "@/lib/goldIcons";
 import { GoldCoinIcon, GoldRingIcon } from "@/components/icons/GoldAssetIcons";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { formatPurityPercentage } from "@/lib/format";
+import { formatPurityKarat } from "@/lib/format";
 import { createPortal } from "react-dom";
 import RollingNumber from "@/components/motion/RollingNumber";
 import SlidingSegment from "@/components/motion/SlidingSegment";
@@ -431,7 +431,9 @@ export default function GoldClientPage({ initialAssets, members, fundingContext 
                         {asset.productName || (asset.type === "LOGAM_MULIA" ? `${asset.brand || 'Antam'} ${asset.weight}g` : `${asset.jewelryType || 'Perhiasan'} Emas`)}
                       </h4>
                       <p className="text-[10px] font-semibold text-[#7A9596]">
-                        {asset.type === "LOGAM_MULIA" ? `Logam Mulia • ${asset.brand || 'Antam'}` : `Perhiasan • ${formatPurityPercentage(asset.purity || '75%')}`}
+                        {asset.type === "LOGAM_MULIA"
+                          ? `Logam Mulia • ${asset.brand || "Antam"} • ${formatPurityKarat(asset.purity, "short", 24)}`
+                          : `Perhiasan • ${formatPurityKarat(asset.purity, "short", 18)}`}
                       </p>
                     </div>
                   </div>

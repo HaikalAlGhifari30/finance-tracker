@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { X, Bell, AlertTriangle, Clock, ArrowRight, HandCoins, Receipt, CreditCard, CheckCircle2, ChevronDown } from "lucide-react";
 import type { DueReminderItem } from "@/lib/due-reminders";
+import type { BudgetAlertItem } from "@/lib/budget-alerts";
 import { useAnimatedMount, usePrefersReducedMotion } from "@/components/motion/useMotion";
 
 export interface ReminderOriginRect {
@@ -18,6 +19,7 @@ interface DueRemindersModalProps {
   isOpen: boolean;
   onClose: () => void;
   reminders: DueReminderItem[];
+  budgetAlerts?: BudgetAlertItem[];
   originRect?: ReminderOriginRect | null;
 }
 
@@ -96,6 +98,7 @@ export default function DueRemindersModal({
   isOpen,
   onClose,
   reminders,
+  budgetAlerts = [],
   originRect = null,
 }: DueRemindersModalProps) {
   const { mounted, isExiting } = useAnimatedMount(isOpen, 250);
@@ -375,7 +378,7 @@ export default function DueRemindersModal({
 
           {/* Body */}
           <div className="p-4 sm:p-5 space-y-5 overflow-y-auto overscroll-contain custom-scrollbar">
-            {reminders.length === 0 ? (
+            {reminders.length === 0 && budgetAlerts.length === 0 ? (
               <div className="py-8 text-center space-y-2">
                 <div className="w-12 h-12 rounded-2xl bg-[#EBF6F6] dark:bg-[#152D30] text-[#0B6A6D] dark:text-[#55E3A8] flex items-center justify-center mx-auto">
                   <CheckCircle2 className="w-6 h-6" />
@@ -384,7 +387,7 @@ export default function DueRemindersModal({
                   Semua aman!
                 </p>
                 <p className="text-xs text-[#5C7677] dark:text-[#86A4A5] max-w-xs mx-auto">
-                  Tidak ada tagihan, cicilan, atau hutang/piutang yang jatuh tempo dalam 3 hari ke depan.
+                  Tidak ada tagihan jatuh tempo dalam 3 hari ke depan maupun kategori budget yang mendekati batas.
                 </p>
               </div>
             ) : (
@@ -400,6 +403,61 @@ export default function DueRemindersModal({
                   "Piutang dari orang lain",
                   collectItems,
                   "text-[#0B6A6D] dark:text-[#55E3A8]"
+                )}
+                {budgetAlerts.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                        Peringatan Budget ({budgetAlerts.length})
+                      </span>
+                      <span className="text-[10px] font-semibold text-[#6B8586] dark:text-[#86A4A5]">
+                        Pemakaian ≥ 80% bulan ini
+                      </span>
+                    </div>
+                    <div className="space-y-2">
+                      {budgetAlerts.map((alert, idx) => {
+                        const isOver = alert.level === "OVER";
+                        return (
+                          <Link
+                            key={alert.categoryId}
+                            href="/dashboard/budget"
+                            onClick={onClose}
+                            style={{ "--stagger-i": idx } as React.CSSProperties}
+                            className={`ft-stagger-item ft-press flex items-center justify-between gap-3 p-3 rounded-2xl border ${
+                              isOver
+                                ? "bg-white dark:bg-[#151D1F] border-rose-200 dark:border-rose-900/60"
+                                : "bg-white dark:bg-[#151D1F] border-amber-200 dark:border-amber-900/60"
+                            }`}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <p className="text-xs font-black text-[#0F2324] dark:text-[#EAF3F3] truncate">
+                                  {alert.categoryName}
+                                </p>
+                                <span
+                                  className={`px-1.5 py-0.5 rounded-md text-[9px] font-extrabold text-white ${
+                                    isOver ? "bg-rose-600" : "bg-amber-600"
+                                  }`}
+                                >
+                                  {isOver ? `Overbudget ${alert.percent}%` : `Terpakai ${alert.percent}%`}
+                                </span>
+                              </div>
+                              <div className="mt-1.5 w-full h-1.5 rounded-full bg-[#EAF2F2] dark:bg-[#16292B] overflow-hidden">
+                                <div
+                                  className={`h-full rounded-full ${isOver ? "bg-rose-500" : "bg-amber-500"}`}
+                                  style={{ width: `${Math.min(100, alert.percent)}%` }}
+                                />
+                              </div>
+                              <p className="text-[10px] font-semibold text-[#5C7677] dark:text-[#86A4A5] mt-1 tabular-nums">
+                                Rp {alert.spent.toLocaleString("id-ID")} / Rp {alert.allocated.toLocaleString("id-ID")}
+                              </p>
+                            </div>
+                            <ArrowRight className="w-3.5 h-3.5 text-[#5C7677] dark:text-[#86A4A5] shrink-0" />
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
                 )}
               </>
             )}

@@ -1,16 +1,13 @@
 import { GlassCard } from "@/components/ui/GlassCard";
 import { db } from "@/db";
 import { categories } from "@/db/schema";
-import { auth } from "@/lib/auth";
+import { getCachedSession } from "@/lib/session";
 import { eq } from "drizzle-orm";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { ExpenseForm } from "./ExpenseForm";
 
 export default async function AddExpensePage() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getCachedSession();
 
   if (!session?.user) redirect("/");
 

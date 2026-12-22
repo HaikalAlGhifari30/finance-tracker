@@ -5,7 +5,6 @@ import { eq, and, sql } from "drizzle-orm";
 import { members } from "@/db/schema";
 import { redirect } from "next/navigation";
 import SavingsClientPage from "./SavingsClientPage";
-import { getAccounts } from "@/app/actions/accounts";
 import { getMembers } from "@/app/actions/members";
 
 export default async function SavingsPage() {
@@ -15,7 +14,7 @@ export default async function SavingsPage() {
 
   const userId = session.user.id;
 
-  const [goalsData, allUserTransactions, membersData, userAccounts] = await Promise.all([
+  const [goalsData, allUserTransactions, membersData, rawAccounts] = await Promise.all([
     db.select().from(goals).where(eq(goals.userId, userId)).execute(),
     db.select({
       id: transactions.id,
@@ -26,11 +25,42 @@ export default async function SavingsPage() {
       goalId: transactions.goalId,
       destinationGoalId: transactions.destinationGoalId,
       accountId: transactions.accountId,
+      destinationAccountId: transactions.destinationAccountId,
       memberId: transactions.memberId,
     }).from(transactions).where(eq(transactions.userId, userId)).execute(),
     getMembers(),
-    getAccounts()
+    db.select().from(accounts).where(eq(accounts.userId, userId)).execute(),
   ]);
+
+  const accountBalanceMap = new Map<string, number>();
+  for (const t of allUserTransactions) {
+    const amt = Number(t.amount) || 0;
+    if (t.type === "INCOME" && t.accountId) {
+      accountBalanceMap.set(t.accountId, (accountBalanceMap.get(t.accountId) || 0) + amt);
+    } else if (t.type === "EXPENSE" && t.accountId) {
+      accountBalanceMap.set(t.accountId, (accountBalanceMap.get(t.accountId) || 0) - amt);
+    } else if (t.type === "DEBT_IN" && t.accountId) {
+      accountBalanceMap.set(t.accountId, (accountBalanceMap.get(t.accountId) || 0) + amt);
+    } else if (t.type === "DEBT_OUT" && t.accountId) {
+      accountBalanceMap.set(t.accountId, (accountBalanceMap.get(t.accountId) || 0) - amt);
+    } else if (t.type === "TRANSFER") {
+      if (t.destinationAccountId) {
+        accountBalanceMap.set(t.destinationAccountId, (accountBalanceMap.get(t.destinationAccountId) || 0) + amt);
+      }
+      if (t.accountId) {
+        accountBalanceMap.set(t.accountId, (accountBalanceMap.get(t.accountId) || 0) - amt);
+      }
+    } else if (t.type === "SAVING" && t.accountId) {
+      accountBalanceMap.set(t.accountId, (accountBalanceMap.get(t.accountId) || 0) - amt);
+    } else if (t.type === "WITHDRAWAL" && t.destinationAccountId) {
+      accountBalanceMap.set(t.destinationAccountId, (accountBalanceMap.get(t.destinationAccountId) || 0) + amt);
+    }
+  }
+
+  const userAccounts = rawAccounts.map((acc) => ({
+    ...acc,
+    balance: accountBalanceMap.get(acc.id) || 0,
+  }));
 
   // 3. Map goals with their specific balances calculated in JS
   const userGoals = goalsData.map(goal => {

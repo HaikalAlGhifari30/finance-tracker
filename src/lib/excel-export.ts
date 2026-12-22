@@ -11,6 +11,13 @@ export interface StyledTableBlock {
   visualBarColor?: string;
 }
 
+export interface StyledEmbeddedChart {
+  title?: string;
+  dataUrl: string;
+  width: number;
+  height: number;
+}
+
 export interface StyledSheetSpec {
   sheetName: string;
   title: string;
@@ -29,6 +36,8 @@ export interface StyledSheetSpec {
   visualBarColor?: string;
   // Multi-section all-in-one mode
   sections?: StyledTableBlock[];
+  // Optional PNG charts embedded cleanly below the tables
+  embeddedCharts?: StyledEmbeddedChart[];
 }
 
 const BORDER_COLOR = "FFD5E4E4";
@@ -314,6 +323,43 @@ export async function downloadStyledExcel(
       ws.getColumn(i + 1).width = isNoCol
         ? 6
         : Math.min(48, Math.max(14, colMaxLens[i]));
+    }
+
+    // 4. Embed optional PNG charts cleanly below the rendered tables
+    if (spec.embeddedCharts && spec.embeddedCharts.length > 0) {
+      let currentRow = ws.rowCount + 2;
+      for (const chart of spec.embeddedCharts) {
+        if (!chart.dataUrl) continue;
+        if (chart.title) {
+          const chartHeaderRow = ws.getRow(currentRow);
+          chartHeaderRow.height = 22;
+          const labelCell = chartHeaderRow.getCell(1);
+          labelCell.value = chart.title;
+          labelCell.font = {
+            name: "Calibri",
+            size: 11,
+            bold: true,
+            color: { argb: TEAL_DARK },
+          };
+          labelCell.alignment = { vertical: "middle", horizontal: "left" };
+          currentRow += 1;
+        }
+
+        const base64Data = chart.dataUrl.replace(/^data:image\/\w+;base64,/, "");
+        const imageId = workbook.addImage({
+          base64: base64Data,
+          extension: "png",
+        });
+
+        ws.addImage(imageId, {
+          tl: { col: 0.15, row: currentRow - 1 },
+          ext: { width: chart.width, height: chart.height },
+        });
+
+        // Reserve rows roughly matching image height (~18px per default row)
+        const rowsNeeded = Math.ceil(chart.height / 19) + 2;
+        currentRow += rowsNeeded;
+      }
     }
   }
 

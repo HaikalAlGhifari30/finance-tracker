@@ -1,11 +1,10 @@
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
+import { getCachedSession } from "@/lib/session";
 import { redirect } from "next/navigation";
 import { getUsers } from "@/app/actions/user";
 import UsersClientPage from "./UsersClientPage";
 
 export default async function UsersPage() {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getCachedSession();
   const isSuperAdmin = (session?.user as any)?.role === "SUPERADMIN" || session?.user?.email === "bokal@gmail.com";
 
   if (!isSuperAdmin) {

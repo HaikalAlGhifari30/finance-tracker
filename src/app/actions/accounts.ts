@@ -289,9 +289,7 @@ export async function getAccounts(memberId?: string) {
 }
 
 export async function getTransferHistory(params?: { month?: number, year?: number, viewMode?: "monthly" | "yearly", page?: number, limit?: number }) {
-  const session = await auth.api.getSession({
-    headers: await headers()
-  });
+  const session = await getCachedSession();
 
   if (!session?.user) return { data: [], total: 0 };
 

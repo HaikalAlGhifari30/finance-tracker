@@ -693,31 +693,79 @@ export default function ExpenseModal({ isOpen, onClose, mode, initialData, categ
                   <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
                 </div>
                 
-                {/* Budget Info Display */}
+                {/* Budget Info & Live 80%/100% Alert Display */}
                 {categoryId && budgetItems.length > 0 && (
-                  <div className="mt-1 px-2 flex items-center justify-between">
+                  <div className="mt-1.5 px-1">
                     {(() => {
                       const budget = budgetItems.find(item => item.categoryId === categoryId);
-                      if (!budget) return <span className="text-[10px] text-gray-400 font-bold italic">Belum ada alokasi dana</span>;
-                      
-                      const spent = categoryExpenses[categoryId] || 0;
-                      const remaining = budget.amount - spent;
-                      const isOver = remaining < 0;
-                      
+                      if (!budget || Number(budget.amount) <= 0) {
+                        return <span className="text-[10px] text-gray-400 font-bold italic px-1">Belum ada alokasi dana</span>;
+                      }
+
+                      const budgetAmount = Number(budget.amount);
+                      const baseSpent = categoryExpenses[categoryId] || 0;
+                      const editOffset =
+                        mode === "edit" && initialData?.categoryId === categoryId
+                          ? Number(initialData.amount || 0)
+                          : 0;
+                      const inputAmount = Number(unformatRupiah(amount)) || 0;
+                      const projectedSpent = Math.max(0, baseSpent - editOffset) + inputAmount;
+                      const projectedRemaining = budgetAmount - projectedSpent;
+                      const projectedPct = Math.round((projectedSpent / budgetAmount) * 100);
+                      const isOver = projectedSpent >= budgetAmount;
+                      const isWarning = !isOver && projectedPct >= 80;
+
                       return (
-                        <div className="flex flex-col gap-0.5 w-full">
-                          <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Sisa Alokasi:</span>
-                            <span className={`text-[10px] font-black tracking-tight ${isOver ? 'text-rose-500' : 'text-emerald-500'}`}>
-                              Rp {remaining.toLocaleString('id-ID')}
-                            </span>
+                        <div className="flex flex-col gap-1.5 w-full">
+                          <div className="px-1 flex flex-col gap-0.5">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                                {inputAmount > 0 ? "Sisa Setelah Ini:" : "Sisa Alokasi:"}
+                              </span>
+                              <span
+                                className={`text-[10px] font-black tracking-tight tabular-nums ${
+                                  isOver
+                                    ? "text-rose-500"
+                                    : isWarning
+                                    ? "text-amber-600 dark:text-amber-400"
+                                    : "text-emerald-600 dark:text-emerald-400"
+                                }`}
+                              >
+                                Rp {projectedRemaining.toLocaleString("id-ID")} ({projectedPct}%)
+                              </span>
+                            </div>
+                            <div className="w-full h-1.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden mt-0.5">
+                              <div
+                                className={`h-full transition-all duration-300 ${
+                                  isOver
+                                    ? "bg-rose-500"
+                                    : isWarning
+                                    ? "bg-amber-500"
+                                    : "bg-emerald-500"
+                                }`}
+                                style={{ width: `${Math.min(100, projectedPct)}%` }}
+                              />
+                            </div>
                           </div>
-                          <div className="w-full h-1 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden mt-1">
-                            <div 
-                              className={`h-full transition-all duration-500 ${isOver ? 'bg-rose-500' : 'bg-emerald-500'}`}
-                              style={{ width: `${Math.min(100, (spent / budget.amount) * 100)}%` }}
-                            />
-                          </div>
+
+                          {(isOver || isWarning) && (
+                            <div
+                              className={`flex items-start gap-2 px-2.5 py-2 rounded-xl border text-[10.5px] leading-snug font-bold ${
+                                isOver
+                                  ? "bg-rose-50/90 dark:bg-rose-950/35 border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300"
+                                  : "bg-amber-50/90 dark:bg-amber-950/35 border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300"
+                              }`}
+                            >
+                              <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                              <span>
+                                {isOver
+                                  ? projectedRemaining < 0
+                                    ? `Melebihi budget Rp ${Math.abs(projectedRemaining).toLocaleString("id-ID")} (${projectedPct}% terpakai).`
+                                    : `Budget kategori ini tepat habis (100% terpakai).`
+                                  : `Perhatian: budget kategori ini mencapai ${projectedPct}%, sisa Rp ${projectedRemaining.toLocaleString("id-ID")}.`}
+                              </span>
+                            </div>
+                          )}
                         </div>
                       );
                     })()}

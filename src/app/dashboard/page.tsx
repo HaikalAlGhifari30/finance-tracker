@@ -10,11 +10,12 @@ import { format } from "date-fns";
 import { id } from "date-fns/locale";
 import ActivityLogClient from "./ActivityLogClient";
 import DashboardClientPage from "./DashboardClientPage";
-import { getAccounts } from "@/app/actions/accounts";
 import { getMembers } from "@/app/actions/members";
 import { fetchDebtsOverviewForUser } from "@/app/actions/debts";
 import { fetchBillsOverviewForUser } from "@/app/actions/bills";
+import { fetchBudgetOverviewForUser } from "@/app/actions/budget";
 import { buildDueReminders, getTodayWib } from "@/lib/due-reminders";
+import { computeBudgetAlerts } from "@/lib/budget-alerts";
 
 export default async function DashboardPage() {
   const session = await getCachedSession();
@@ -28,15 +29,16 @@ export default async function DashboardPage() {
   const nextMonth = todayWib.month === 12 ? 1 : todayWib.month + 1;
   const nextYear = todayWib.month === 12 ? todayWib.year + 1 : todayWib.year;
 
-  const [members, accounts, allUserTransactions, recentActivities, [goalData], ownedGold, debtsOverview, [userPref], currentBillsOverview, nextBillsOverview] = await Promise.all([
+  const [members, rawAccounts, allUserTransactions, recentActivities, [goalData], ownedGold, debtsOverview, [userPref], currentBillsOverview, nextBillsOverview, currentBudgetOverview] = await Promise.all([
     getMembers(),
-    getAccounts(),
+    db.select().from(accountsTable).where(eq(accountsTable.userId, userId)).execute(),
     db.select({
       amount: transactions.amount,
       type: transactions.type,
       goalId: transactions.goalId,
       destinationGoalId: transactions.destinationGoalId,
       accountId: transactions.accountId,
+      destinationAccountId: transactions.destinationAccountId,
     }).from(transactions).where(eq(transactions.userId, userId)).execute(),
     db.select({
       id: transactions.id,
@@ -68,18 +70,59 @@ export default async function DashboardPage() {
     crossesMonthEnd
       ? fetchBillsOverviewForUser(userId, nextMonth, nextYear)
       : Promise.resolve(null),
+    fetchBudgetOverviewForUser(userId, String(todayWib.month), String(todayWib.year)),
   ]);
 
-  const liquidAssets = accounts.reduce((acc, curr) => acc + curr.balance, 0);
+  // Single O(N) pass over allUserTransactions for account balances + savings pool
+  const accountBalanceMap = new Map<string, number>();
+  let totalSavingsPool = 0;
 
-  // 2. Calculate Total Savings Pool (SAVING - WITHDRAWAL - EXPENSE_FROM_SAVINGS)
-  const totalSavingsPool = allUserTransactions.reduce((sum, t) => {
-    const amount = Number(t.amount);
-    if (t.type === 'SAVING') return sum + amount;
-    if (t.type === 'WITHDRAWAL') return sum - amount;
-    if (t.type === 'EXPENSE' && !t.accountId) return sum - amount;
-    return sum;
-  }, 0);
+  for (const t of allUserTransactions) {
+    const amount = Number(t.amount) || 0;
+    if (t.type === "INCOME" && t.accountId) {
+      accountBalanceMap.set(t.accountId, (accountBalanceMap.get(t.accountId) || 0) + amount);
+    } else if (t.type === "EXPENSE") {
+      if (t.accountId) {
+        accountBalanceMap.set(t.accountId, (accountBalanceMap.get(t.accountId) || 0) - amount);
+      } else {
+        totalSavingsPool -= amount;
+      }
+    } else if (t.type === "DEBT_IN" && t.accountId) {
+      accountBalanceMap.set(t.accountId, (accountBalanceMap.get(t.accountId) || 0) + amount);
+    } else if (t.type === "DEBT_OUT" && t.accountId) {
+      accountBalanceMap.set(t.accountId, (accountBalanceMap.get(t.accountId) || 0) - amount);
+    } else if (t.type === "TRANSFER") {
+      if (t.destinationAccountId) {
+        accountBalanceMap.set(
+          t.destinationAccountId,
+          (accountBalanceMap.get(t.destinationAccountId) || 0) + amount
+        );
+      }
+      if (t.accountId) {
+        accountBalanceMap.set(t.accountId, (accountBalanceMap.get(t.accountId) || 0) - amount);
+      }
+    } else if (t.type === "SAVING") {
+      totalSavingsPool += amount;
+      if (t.accountId) {
+        accountBalanceMap.set(t.accountId, (accountBalanceMap.get(t.accountId) || 0) - amount);
+      }
+    } else if (t.type === "WITHDRAWAL") {
+      totalSavingsPool -= amount;
+      if (t.destinationAccountId) {
+        accountBalanceMap.set(
+          t.destinationAccountId,
+          (accountBalanceMap.get(t.destinationAccountId) || 0) + amount
+        );
+      }
+    }
+  }
+
+  const accounts = rawAccounts.map((acc) => ({
+    ...acc,
+    balance: accountBalanceMap.get(acc.id) || 0,
+  }));
+
+  const liquidAssets = accounts.reduce((acc, curr) => acc + curr.balance, 0);
 
   const totalGoldValue = ownedGold.reduce((sum, g) => sum + (Number(g.purchasePrice) || 0), 0);
   const liquidTotal = liquidAssets + totalSavingsPool;
@@ -137,6 +180,32 @@ export default async function DashboardPage() {
     maxDaysAhead: 3,
   });
 
+  // Compute current-month budget alerts (>=80% warning / >=100% overbudget) for Bell popup
+  const budgetAlerts = (() => {
+    const period = currentBudgetOverview.period;
+    if (!period || !period.items || period.items.length === 0) return [];
+    const billCatSet = new Set(currentBudgetOverview.billCategoryIds);
+    const flexItems = period.items.filter((i) => !billCatSet.has(i.categoryId));
+    const allocatedSum = flexItems.reduce((s, i) => s + i.amount, 0);
+    const adjustedTotal = Math.max(0, period.totalBudget - currentBudgetOverview.netSavings);
+    const scaledItems =
+      allocatedSum > 0 && adjustedTotal > 0
+        ? flexItems.map((item, idx) => {
+            if (idx === flexItems.length - 1) {
+              const prevSum = flexItems
+                .slice(0, idx)
+                .reduce((s, p) => s + Math.max(0, Math.round(((p.amount * adjustedTotal) / allocatedSum) / 1000) * 1000), 0);
+              return { ...item, amount: Math.max(0, adjustedTotal - prevSum) };
+            }
+            return {
+              ...item,
+              amount: Math.max(0, Math.round(((item.amount * adjustedTotal) / allocatedSum) / 1000) * 1000),
+            };
+          })
+        : flexItems;
+    return computeBudgetAlerts(scaledItems, currentBudgetOverview.categoryExpenses);
+  })();
+
   return (
     <DashboardClientPage 
       initialActivities={recentActivities} 
@@ -151,6 +220,7 @@ export default async function DashboardPage() {
       members={members}
       initialMenuOrder={initialMenuOrder}
       dueReminders={dueReminders}
+      budgetAlerts={budgetAlerts}
     />
   );
 }

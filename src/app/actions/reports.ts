@@ -9,18 +9,32 @@ import {
   goldAssets,
   budgetPeriods,
   budgetItems,
+  debts as debtsTable,
 } from "@/db/schema";
 import { getCachedSession } from "@/lib/session";
 import { getAccounts } from "@/app/actions/accounts";
 import { fetchBillsOverviewForUser } from "@/app/actions/bills";
 import { fetchDebtsOverviewForUser } from "@/app/actions/debts";
-import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 
 export interface MonthlyTrendPoint {
   month: number;
   label: string;
   income: number;
   expense: number;
+}
+
+export interface NetWorthTrendPoint {
+  key: string;
+  year: number;
+  month: number;
+  label: string;
+  fullLabel: string;
+  liquidAssets: number;
+  savingsPool: number;
+  goldValue: number;
+  payableDebt: number;
+  netWorth: number;
 }
 
 export interface CategoryBreakdownItem {
@@ -70,6 +84,7 @@ export interface ReportOverviewData {
   };
   comparison: ReportComparison;
   monthlyTrend: MonthlyTrendPoint[];
+  netWorthTrend: NetWorthTrendPoint[];
   topCategories: CategoryBreakdownItem[];
   incomeCategories: CategoryBreakdownItem[];
   budgetSummary: ReportBudgetSummary;
@@ -134,11 +149,12 @@ export async function fetchReportOverviewForUser(
     yearTxRows,
     prevYearTxRows,
     userAccounts,
-    ownedGold,
+    allGoldRows,
     billsOverview,
     debtsOverview,
-    savingsTxRows,
+    allTxForNetWorth,
     budgetPeriodRows,
+    debtCreatedRows,
   ] = await Promise.all([
     db
       .select({
@@ -188,12 +204,14 @@ export async function fetchReportOverviewForUser(
       .select({
         purchasePrice: goldAssets.purchasePrice,
         weight: goldAssets.weight,
+        purchaseDate: goldAssets.purchaseDate,
+        status: goldAssets.status,
+        saleDate: goldAssets.saleDate,
       })
       .from(goldAssets)
       .where(
         and(
           eq(goldAssets.userId, userId),
-          eq(goldAssets.status, "OWNED"),
           normalizedMemberId ? eq(goldAssets.memberId, normalizedMemberId) : undefined
         )
       )
@@ -204,20 +222,13 @@ export async function fetchReportOverviewForUser(
       .select({
         amount: transactions.amount,
         type: transactions.type,
+        date: transactions.date,
         accountId: transactions.accountId,
+        destinationAccountId: transactions.destinationAccountId,
         memberId: transactions.memberId,
       })
       .from(transactions)
-      .where(
-        and(
-          eq(transactions.userId, userId),
-          or(
-            eq(transactions.type, "SAVING"),
-            eq(transactions.type, "WITHDRAWAL"),
-            and(eq(transactions.type, "EXPENSE"), isNull(transactions.accountId))
-          )
-        )
-      )
+      .where(eq(transactions.userId, userId))
       .execute(),
     viewMode === "monthly"
       ? db
@@ -235,7 +246,29 @@ export async function fetchReportOverviewForUser(
           )
           .execute()
       : Promise.resolve([]),
+    db
+      .select({
+        id: debtsTable.id,
+        createdAt: debtsTable.createdAt,
+      })
+      .from(debtsTable)
+      .where(
+        and(
+          eq(debtsTable.userId, userId),
+          eq(debtsTable.type, "PAYABLE"),
+          normalizedMemberId ? eq(debtsTable.memberId, normalizedMemberId) : undefined
+        )
+      )
+      .execute(),
   ]);
+
+  const ownedGold = allGoldRows.filter((g) => g.status === "OWNED");
+  const savingsTxRows = allTxForNetWorth.filter(
+    (t) =>
+      t.type === "SAVING" ||
+      t.type === "WITHDRAWAL" ||
+      (t.type === "EXPENSE" && !t.accountId)
+  );
 
   const filteredYearTxs = normalizedMemberId
     ? yearTxRows.filter((t) => t.memberId === normalizedMemberId)
@@ -444,6 +477,104 @@ export async function fetchReportOverviewForUser(
   );
   const totalGoldWeight = ownedGold.reduce((s, g) => s + (Number(g.weight) || 0), 0);
 
+  // Build 12-month historical Net Worth Trend ending at selected period
+  const nowWib = getWibYearMonth(new Date());
+  const trendEndYear = year;
+  const trendEndMonth =
+    viewMode === "yearly"
+      ? year === nowWib.year
+        ? nowWib.month
+        : 12
+      : month;
+
+  const accountIdSet = new Set(userAccounts.map((a) => a.id));
+  const debtCreatedMap = new Map(
+    debtCreatedRows.map((d) => [d.id, new Date(d.createdAt).getTime()])
+  );
+  const payableDebts = debtsOverview.items.filter((d) => d.type === "PAYABLE");
+
+  const netWorthTrend: NetWorthTrendPoint[] = [];
+  for (let offset = 11; offset >= 0; offset--) {
+    const slotDate = new Date(Date.UTC(trendEndYear, trendEndMonth - 1 - offset, 1));
+    const slotYear = slotDate.getUTCFullYear();
+    const slotMonth = slotDate.getUTCMonth() + 1;
+    const lastDay = new Date(slotYear, slotMonth, 0).getDate();
+    const mStr = String(slotMonth).padStart(2, "0");
+    const dStr = String(lastDay).padStart(2, "0");
+    const endMs = new Date(`${slotYear}-${mStr}-${dStr}T23:59:59.999+07:00`).getTime();
+
+    let slotLiquid = 0;
+    let slotSavings = 0;
+
+    for (const t of allTxForNetWorth) {
+      if (new Date(t.date).getTime() > endMs) continue;
+      const amt = Number(t.amount) || 0;
+
+      // Liquid account movements (exact getAccounts formula, scoped to active member's accounts)
+      if (t.type === "INCOME" && t.accountId && accountIdSet.has(t.accountId)) {
+        slotLiquid += amt;
+      } else if (t.type === "EXPENSE" && t.accountId && accountIdSet.has(t.accountId)) {
+        slotLiquid -= amt;
+      } else if (t.type === "DEBT_IN" && t.accountId && accountIdSet.has(t.accountId)) {
+        slotLiquid += amt;
+      } else if (t.type === "DEBT_OUT" && t.accountId && accountIdSet.has(t.accountId)) {
+        slotLiquid -= amt;
+      } else if (t.type === "TRANSFER") {
+        if (t.destinationAccountId && accountIdSet.has(t.destinationAccountId)) {
+          slotLiquid += amt;
+        }
+        if (t.accountId && accountIdSet.has(t.accountId)) {
+          slotLiquid -= amt;
+        }
+      } else if (t.type === "SAVING" && t.accountId && accountIdSet.has(t.accountId)) {
+        slotLiquid -= amt;
+      } else if (t.type === "WITHDRAWAL" && t.destinationAccountId && accountIdSet.has(t.destinationAccountId)) {
+        slotLiquid += amt;
+      }
+
+      // Savings pool movements
+      if (!normalizedMemberId || t.memberId === normalizedMemberId) {
+        if (t.type === "SAVING") slotSavings += amt;
+        else if (t.type === "WITHDRAWAL") slotSavings -= amt;
+        else if (t.type === "EXPENSE" && !t.accountId) slotSavings -= amt;
+      }
+    }
+
+    let slotGold = 0;
+    for (const g of allGoldRows) {
+      const boughtMs = new Date(g.purchaseDate).getTime();
+      if (boughtMs > endMs) continue;
+      if (g.status === "SOLD" && g.saleDate && new Date(g.saleDate).getTime() <= endMs) {
+        continue;
+      }
+      slotGold += Number(g.purchasePrice) || 0;
+    }
+
+    let slotPayable = 0;
+    for (const d of payableDebts) {
+      const createdMs = debtCreatedMap.get(d.id) ?? 0;
+      if (createdMs > endMs) continue;
+      const paidUntilSlot = d.payments.reduce((sum, p) => {
+        return new Date(p.paidAt).getTime() <= endMs ? sum + p.amount : sum;
+      }, 0);
+      slotPayable += Math.max(0, d.amount - paidUntilSlot);
+    }
+
+    const label = MONTH_SHORT_LABELS[slotMonth - 1];
+    netWorthTrend.push({
+      key: `${slotYear}-${mStr}`,
+      year: slotYear,
+      month: slotMonth,
+      label,
+      fullLabel: `${label} ${slotYear}`,
+      liquidAssets: slotLiquid,
+      savingsPool: slotSavings,
+      goldValue: slotGold,
+      payableDebt: slotPayable,
+      netWorth: slotLiquid + slotSavings + slotGold - slotPayable,
+    });
+  }
+
   return {
     month,
     year,
@@ -457,6 +588,7 @@ export async function fetchReportOverviewForUser(
     },
     comparison,
     monthlyTrend,
+    netWorthTrend,
     topCategories,
     incomeCategories,
     budgetSummary,

@@ -16,6 +16,7 @@ import { GoldBarIcon } from "@/components/icons/GoldBarIcon";
 import MenuOrderModal from "./MenuOrderModal";
 import DueRemindersModal, { UrgentRemindersBanner, type ReminderOriginRect } from "./DueRemindersModal";
 import type { DueReminderItem } from "@/lib/due-reminders";
+import type { BudgetAlertItem } from "@/lib/budget-alerts";
 import RollingNumber from "@/components/motion/RollingNumber";
 import ScrollReveal from "@/components/motion/ScrollReveal";
 
@@ -63,6 +64,7 @@ interface DashboardClientPageProps {
   members: any[];
   initialMenuOrder?: string[] | null;
   dueReminders?: DueReminderItem[];
+  budgetAlerts?: BudgetAlertItem[];
 }
 
 export default function DashboardClientPage({
@@ -78,6 +80,7 @@ export default function DashboardClientPage({
   members,
   initialMenuOrder = null,
   dueReminders = [],
+  budgetAlerts = [],
 }: DashboardClientPageProps) {
   const [viewMode] = useState<"monthly" | "yearly">("monthly");
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -109,9 +112,12 @@ export default function DashboardClientPage({
     [dueReminders]
   );
   const hasOverdueOrToday = useMemo(
-    () => dueReminders.some((r) => r.daysUntilDue <= 0),
-    [dueReminders]
+    () =>
+      dueReminders.some((r) => r.daysUntilDue <= 0) ||
+      budgetAlerts.some((b) => b.level === "OVER"),
+    [dueReminders, budgetAlerts]
   );
+  const bellBadgeCount = dueReminders.length + budgetAlerts.length;
 
   const renderBalance = (amount: number, prefix: string = "Rp ") => {
     return showBalances ? `${prefix}${amount.toLocaleString("id-ID")}` : `${prefix}•••••••`;
@@ -409,13 +415,13 @@ export default function DashboardClientPage({
                   }`}
                 >
                   <Bell className="w-4 h-4" />
-                  {dueReminders.length > 0 && (
+                  {bellBadgeCount > 0 && (
                     <span
                       className={`absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#E5533D] text-white text-[9.5px] font-black flex items-center justify-center ring-2 ring-[#0B6A6D] ${
                         hasOverdueOrToday ? "animate-pulse" : ""
                       }`}
                     >
-                      {dueReminders.length}
+                      {bellBadgeCount}
                     </span>
                   )}
                 </button>
@@ -794,13 +800,13 @@ export default function DashboardClientPage({
                   }`}
                 >
                   <Bell className="w-4 h-4" />
-                  {dueReminders.length > 0 && (
+                  {bellBadgeCount > 0 && (
                     <span
                       className={`absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#E5533D] text-white text-[9px] font-black flex items-center justify-center ring-2 ring-[#0B6A6D] ${
                         hasOverdueOrToday ? "animate-pulse" : ""
                       }`}
                     >
-                      {dueReminders.length}
+                      {bellBadgeCount}
                     </span>
                   )}
                 </button>
@@ -1344,6 +1350,7 @@ export default function DashboardClientPage({
         isOpen={isRemindersOpen}
         onClose={() => setIsRemindersOpen(false)}
         reminders={dueReminders}
+        budgetAlerts={budgetAlerts}
         originRect={remindersOriginRect}
       />
     </>

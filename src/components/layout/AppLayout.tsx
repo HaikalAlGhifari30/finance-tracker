@@ -14,6 +14,7 @@ import { BOTTOM_NAV_OPTIONS, normalizeBottomNavSlots } from "@/lib/bottom-nav";
 import { getBottomNavIcon } from "@/lib/bottom-nav-icons";
 import BackToTopButton from "@/components/motion/BackToTopButton";
 import { useAnimatedMount } from "@/components/motion/useMotion";
+import FinTrackLoader from "@/components/ui/FinTrackLoader";
 
 export function AppLayout({
   children,
@@ -199,9 +200,11 @@ export function AppLayout({
     return "FinTrack";
   })();
 
-  if (!isClient) return null;
+  if (!isClient) {
+    return <FinTrackLoader variant="fullscreen" label="Menyiapkan FinTrack" />;
+  }
 
-  const NavContent = ({ mobile = false }) => (
+  const renderNavContent = (mobile = false) => (
     <div className="flex flex-col h-full py-4 px-4 overflow-hidden no-scrollbar">
       <div className={`flex items-center gap-3 px-2 mb-6 mt-1 transition-all ${!mobile && !isSidebarOpen && 'justify-center px-0'}`}>
         <div className="flex items-center gap-3 transition-all duration-300">
@@ -230,7 +233,6 @@ export function AppLayout({
             <Link
               key={item.href}
               href={item.href}
-              prefetch={true}
               title={!mobile && !isSidebarOpen ? item.label : undefined}
               className={`flex items-center gap-3 rounded-2xl transition-colors font-semibold whitespace-nowrap ft-press ${ (mobile || isSidebarOpen) ? 'px-3.5 py-2.5' : 'px-0 py-2.5 justify-center w-10 h-10 mx-auto'} ${
                 isActive 
@@ -259,7 +261,6 @@ export function AppLayout({
                 <Link
                   key={item.href}
                   href={item.href}
-                  prefetch={true}
                   title={!mobile && !isSidebarOpen ? item.label : undefined}
                   className={`flex items-center gap-3 rounded-2xl transition-colors font-semibold whitespace-nowrap ft-press ${ (mobile || isSidebarOpen) ? 'px-3.5 py-2.5' : 'px-0 py-2.5 justify-center w-10 h-10 mx-auto'} ${
                     isActive 
@@ -285,7 +286,7 @@ export function AppLayout({
     </div>
   );
 
-  const HeaderActions = ({ onTeal = false }: { onTeal?: boolean }) => (
+  const renderHeaderActions = (onTeal = false) => (
     <div className="flex items-center gap-2.5 md:gap-4 relative">
       {/* Mobile Theme Toggle Button */}
       <button
@@ -421,7 +422,7 @@ export function AppLayout({
         >
           {isSidebarOpen ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
         </button>
-        <NavContent mobile={typeof window !== 'undefined' && window.innerWidth < 768} />
+        {renderNavContent(false)}
       </aside>
 
       {/* Main Content */}
@@ -435,7 +436,7 @@ export function AppLayout({
         
         {/* Top Header (Desktop) */}
         <header className="hidden md:flex justify-end items-center mb-10 gap-4 relative">
-          <HeaderActions />
+          {renderHeaderActions()}
         </header>
 
         <ConfirmDialog 
@@ -477,7 +478,6 @@ export function AppLayout({
           >
             <Link
               href="/dashboard"
-              prefetch={true}
               className={`flex flex-col items-center justify-center flex-1 py-1.5 rounded-full ft-press-sm ${
                 pathname === '/dashboard'
                   ? 'text-[#0B6A6D] dark:text-[#55E3A8] bg-[#EBF6F6] dark:bg-[#163032]'
@@ -499,7 +499,6 @@ export function AppLayout({
                 <Link
                   key={opt.key}
                   href={opt.href}
-                  prefetch={true}
                   className={`flex flex-col items-center justify-center flex-1 py-1.5 rounded-full ft-press-sm ${
                     isActive
                       ? 'text-[#0B6A6D] dark:text-[#55E3A8] bg-[#EBF6F6] dark:bg-[#163032]'

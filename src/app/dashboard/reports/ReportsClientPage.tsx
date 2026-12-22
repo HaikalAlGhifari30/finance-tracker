@@ -12,43 +12,47 @@ import {
   TrendingDown,
   Wallet,
   Receipt,
-  BarChart3,
   Trophy,
   HandCoins,
   List,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import CategoryBreakdownCard from "./CategoryBreakdownCard";
+import CashflowTrendCard from "./CashflowTrendCard";
+import RollingNumber from "@/components/motion/RollingNumber";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { MemberFilter } from "@/components/MemberFilter";
 import { GoldBarIcon } from "@/components/icons/GoldBarIcon";
+import NetWorthTrendCard from "./NetWorthTrendCard";
 import { formatRupiah } from "@/lib/format";
-import { downloadStyledExcel, type StyledSheetSpec } from "@/lib/excel-export";
+import { downloadStyledExcel, type StyledSheetSpec, type StyledTableBlock } from "@/lib/excel-export";
+import {
+  renderCashflowCurveChartDataUrl,
+  renderCategoryDonutChartDataUrl,
+  renderNetWorthTrendChartDataUrl,
+} from "@/lib/report-charts";
 import {
   getReportOverview,
   type ReportOverviewData,
 } from "@/app/actions/reports";
+
+interface ReportMemberItem {
+  id: string;
+  name: string;
+  isOwner: boolean;
+  isActive: boolean;
+}
 
 interface ReportsClientPageProps {
   initialReport: ReportOverviewData;
   initialMonth: number;
   initialYear: number;
   initialMember: string;
-  members: any[];
-}
-
-function formatCompactIdr(val: number): string {
-  if (val >= 999_500) {
-    const jt = val / 1_000_000;
-    const rounded = Math.round(jt * 10) / 10;
-    return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1).replace(".", ",")}jt`;
-  }
-  if (val >= 1_000) {
-    return `${Math.round(val / 1_000)}rb`;
-  }
-  return String(val);
+  members: ReportMemberItem[];
 }
 
 export default function ReportsClientPage({
@@ -67,7 +71,7 @@ export default function ReportsClientPage({
   );
   const [report, setReport] = useState<ReportOverviewData>(initialReport);
   const [loading, setLoading] = useState(false);
-  const [selectedTrendKey, setSelectedTrendKey] = useState<string | null>(null);
+  const [showBalances, setShowBalances] = useState(true);
 
   const requestIdRef = useRef(0);
   const skippedInitialRef = useRef(false);
@@ -108,7 +112,6 @@ export default function ReportsClientPage({
   }, [month, year, viewMode, currentMember, initialMonth, initialYear, initialMember, fetchReport]);
 
   const changePeriod = (delta: number) => {
-    setSelectedTrendKey(null);
     const next = new Date(currentDate);
     if (viewMode === "monthly") {
       next.setMonth(next.getMonth() + delta);
@@ -151,258 +154,118 @@ export default function ReportsClientPage({
     return buckets;
   }, [report.transactions, month, year]);
 
-  const activeTrend = viewMode === "monthly" ? weeklyTrend : report.monthlyTrend;
-
-  const maxTrendVal = useMemo(() => {
-    let maxVal = 0;
-    for (const p of activeTrend) {
-      if (p.income > maxVal) maxVal = p.income;
-      if (p.expense > maxVal) maxVal = p.expense;
+  const cashflowTrendPoints = useMemo(() => {
+    if (viewMode === "monthly") {
+      return weeklyTrend.map((w) => ({
+        key: `w-${w.key}`,
+        label: w.label,
+        shortLabel: w.shortLabel,
+        title: `${w.label} (${periodLabel})`,
+        income: w.income,
+        expense: w.expense,
+      }));
     }
-    return maxVal > 0 ? maxVal : 1;
-  }, [activeTrend]);
+    return report.monthlyTrend.map((m) => ({
+      key: `m-${m.month}`,
+      label: m.label,
+      shortLabel: m.label,
+      title: `${m.label} ${year}`,
+      income: m.income,
+      expense: m.expense,
+    }));
+  }, [viewMode, weeklyTrend, periodLabel, report.monthlyTrend, year]);
 
-  const renderCategoryDonutChartDataUrl = () => {
-    if (report.topCategories.length === 0 || typeof document === "undefined") {
-      return null;
-    }
+  const activeMemberLabel = useMemo(() => {
+    if (currentMember === "all") return "Semua Anggota";
+    return members.find((m) => m.id === currentMember)?.name || "Anggota";
+  }, [currentMember, members]);
 
-    const palette = [
-      "#0B6A6D",
-      "#2BB59D",
-      "#F97316",
-      "#F59E0B",
-      "#F43F5E",
-      "#0EA5E9",
-      "#64748B",
-    ];
+  const currentNetWorth =
+    report.snapshot.liquidAssets +
+    report.snapshot.savingsPool +
+    report.snapshot.totalGoldValue -
+    report.snapshot.totalPayable;
 
-    const topSix = report.topCategories.slice(0, 6);
-    const othersAmount = report.topCategories
-      .slice(6)
-      .reduce((sum, item) => sum + item.amount, 0);
-    const totalExp = report.summary.totalExpense || 1;
-    const slices =
-      othersAmount > 0
-        ? [
-            ...topSix,
-            {
-              categoryId: "others",
-              categoryName: "Lainnya",
-              amount: othersAmount,
-              percentage: Math.round((othersAmount / totalExp) * 1000) / 10,
-            },
-          ]
-        : topSix;
+  const hasExportableData =
+    report.transactions.length > 0 ||
+    report.summary.totalIncome > 0 ||
+    report.summary.totalExpense > 0 ||
+    report.netWorthTrend.some((p) => p.netWorth !== 0);
 
-    const scale = 2;
-    const width = 540;
-    const height = 220;
-    const canvas = document.createElement("canvas");
-    canvas.width = width * scale;
-    canvas.height = height * scale;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
-
-    ctx.scale(scale, scale);
-    ctx.fillStyle = "#FFFFFF";
-    ctx.fillRect(0, 0, width, height);
-
-    const cx = 115;
-    const cy = 112;
-    const outerRadius = 78;
-    const innerRadius = 46;
-    let startAngle = -Math.PI / 2;
-
-    slices.forEach((slice, idx) => {
-      const ratio = slice.amount / totalExp;
-      const sliceAngle = ratio * Math.PI * 2;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.arc(cx, cy, outerRadius, startAngle, startAngle + sliceAngle);
-      ctx.closePath();
-      ctx.fillStyle = palette[idx % palette.length];
-      ctx.fill();
-      startAngle += sliceAngle;
-    });
-
-    // Inner cutout for donut style
-    ctx.beginPath();
-    ctx.arc(cx, cy, innerRadius, 0, Math.PI * 2);
-    ctx.fillStyle = "#FFFFFF";
-    ctx.fill();
-
-    // Center text
-    ctx.fillStyle = "#5C7677";
-    ctx.font = "bold 10px sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("TOTAL KELUAR", cx, cy - 5);
-
-    ctx.fillStyle = "#0F2324";
-    ctx.font = "bold 12px sans-serif";
-    const compactTotal =
-      totalExp >= 1_000_000
-        ? `Rp ${(totalExp / 1_000_000).toFixed(1)} Jt`
-        : `Rp ${totalExp.toLocaleString("id-ID")}`;
-    ctx.fillText(compactTotal, cx, cy + 13);
-
-    // Legend on the right
-    ctx.textAlign = "left";
-    const legendX = 225;
-    let legendY = 42;
-    slices.forEach((slice, idx) => {
-      const color = palette[idx % palette.length];
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.roundRect(legendX, legendY - 9, 10, 10, 3);
-      ctx.fill();
-
-      ctx.fillStyle = "#0F2324";
-      ctx.font = "bold 11px sans-serif";
-      const label =
-        slice.categoryName.length > 20
-          ? `${slice.categoryName.slice(0, 19)}…`
-          : slice.categoryName;
-      ctx.fillText(label, legendX + 18, legendY);
-
-      ctx.fillStyle = "#5C7677";
-      ctx.font = "600 11px sans-serif";
-      ctx.fillText(
-        `${slice.percentage}%  (Rp ${slice.amount.toLocaleString("id-ID")})`,
-        legendX + 150,
-        legendY
-      );
-      legendY += 24;
-    });
-
-    return canvas.toDataURL("image/png");
-  };
-
-  const renderCashflowBarChartDataUrl = () => {
-    if (typeof document === "undefined") return null;
-    const points =
-      viewMode === "monthly"
-        ? weeklyTrend.map((w) => ({
-            label: w.shortLabel,
-            income: w.income,
-            expense: w.expense,
-          }))
-        : report.monthlyTrend.map((m) => ({
-            label: m.label,
-            income: m.income,
-            expense: m.expense,
-          }));
-
-    if (points.length === 0) return null;
-
-    const scale = 2;
-    const width = 540;
-    const height = 190;
-    const canvas = document.createElement("canvas");
-    canvas.width = width * scale;
-    canvas.height = height * scale;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
-
-    ctx.scale(scale, scale);
-    ctx.fillStyle = "#FFFFFF";
-    ctx.fillRect(0, 0, width, height);
-
-    const padLeft = 18;
-    const padRight = 18;
-    const padTop = 26;
-    const padBottom = 30;
-    const chartW = width - padLeft - padRight;
-    const chartH = height - padTop - padBottom;
-
-    let maxVal = 0;
-    for (const p of points) {
-      if (p.income > maxVal) maxVal = p.income;
-      if (p.expense > maxVal) maxVal = p.expense;
-    }
-    if (maxVal <= 0) maxVal = 1;
-
-    // Legend top-right
-    ctx.fillStyle = "#0B6A6D";
-    ctx.beginPath();
-    ctx.roundRect(width - 140, 8, 9, 9, 2);
-    ctx.fill();
-    ctx.fillStyle = "#0F2324";
-    ctx.font = "bold 10px sans-serif";
-    ctx.textAlign = "left";
-    ctx.fillText("Pemasukan", width - 127, 16);
-
-    ctx.fillStyle = "#F43F5E";
-    ctx.beginPath();
-    ctx.roundRect(width - 68, 8, 9, 9, 2);
-    ctx.fill();
-    ctx.fillStyle = "#0F2324";
-    ctx.fillText("Keluar", width - 55, 16);
-
-    // Baseline
-    ctx.strokeStyle = "#E4EFEF";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(padLeft, padTop + chartH);
-    ctx.lineTo(width - padRight, padTop + chartH);
-    ctx.stroke();
-
-    const groupW = chartW / points.length;
-    const barW = Math.min(18, Math.max(6, groupW * 0.28));
-    const gap = Math.max(2, barW * 0.25);
-
-    points.forEach((p, idx) => {
-      const centerX = padLeft + groupW * idx + groupW / 2;
-      const incH = p.income > 0 ? Math.max(4, (p.income / maxVal) * chartH) : 2;
-      const expH = p.expense > 0 ? Math.max(4, (p.expense / maxVal) * chartH) : 2;
-
-      ctx.fillStyle = "#0B6A6D";
-      ctx.beginPath();
-      ctx.roundRect(centerX - barW - gap / 2, padTop + chartH - incH, barW, incH, 3);
-      ctx.fill();
-
-      ctx.fillStyle = "#F43F5E";
-      ctx.beginPath();
-      ctx.roundRect(centerX + gap / 2, padTop + chartH - expH, barW, expH, 3);
-      ctx.fill();
-
-      ctx.fillStyle = "#5C7677";
-      ctx.font = "bold 10px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(p.label, centerX, padTop + chartH + 16);
-    });
-
-    return canvas.toDataURL("image/png");
+  const buildReportCharts = () => {
+    const cashflowUrl = renderCashflowCurveChartDataUrl(
+      cashflowTrendPoints.map((p) => ({
+        label: p.shortLabel,
+        income: p.income,
+        expense: p.expense,
+      }))
+    );
+    const netWorthUrl = renderNetWorthTrendChartDataUrl(report.netWorthTrend);
+    const incomeDonutUrl = renderCategoryDonutChartDataUrl(
+      "INCOME",
+      report.incomeCategories,
+      report.summary.totalIncome
+    );
+    const expenseDonutUrl = renderCategoryDonutChartDataUrl(
+      "EXPENSE",
+      report.topCategories,
+      report.summary.totalExpense
+    );
+    return { cashflowUrl, netWorthUrl, incomeDonutUrl, expenseDonutUrl };
   };
 
   const handleExportExcel = async () => {
-    if (report.transactions.length === 0 && report.summary.totalIncome === 0 && report.summary.totalExpense === 0) {
+    if (!hasExportableData) {
       toast.error("Tidak ada data untuk diexport pada periode ini");
       return;
     }
 
     const modeLabel = viewMode === "monthly" ? "Bulanan" : "Tahunan";
-    const subInfo = `Mode: ${modeLabel} • Periode: ${periodLabel} • Saving Rate: ${report.summary.savingRate}%`;
+    const subInfo = `Mode: ${modeLabel} • Periode: ${periodLabel} • Anggota: ${activeMemberLabel} • Saving Rate: ${report.summary.savingRate}%`;
+    const { cashflowUrl, netWorthUrl, incomeDonutUrl, expenseDonutUrl } =
+      buildReportCharts();
 
-    const summarySection = {
-      sectionTitle: "A. RINGKASAN KEUANGAN",
-      headers: ["Keterangan", "Nilai"],
-      rows: [
-        ["Total Pemasukan", report.summary.totalIncome],
-        ["Total Pengeluaran", report.summary.totalExpense],
-        ["Surplus / Defisit Bersih", report.summary.netCashflow],
-        ["Saving Rate (%)", `${report.summary.savingRate}%`],
-        ["Saldo Rekening Saat Ini", report.snapshot.liquidAssets],
-        ["Total Tabungan", report.snapshot.savingsPool],
-        ["Nilai Portofolio Emas", report.snapshot.totalGoldValue],
-        ["Sisa Hutang", report.snapshot.totalPayable],
-        ["Sisa Piutang", report.snapshot.totalReceivable],
+    const summaryRows: Array<Array<string | number>> = [
+      ["Total Kekayaan Bersih", currentNetWorth],
+      ["Total Pemasukan", report.summary.totalIncome],
+      ["Total Pengeluaran", report.summary.totalExpense],
+      ["Surplus / Defisit Bersih", report.summary.netCashflow],
+      ["Saving Rate (%)", `${report.summary.savingRate}%`],
+      ["Saldo Rekening Saat Ini", report.snapshot.liquidAssets],
+      ["Total Tabungan", report.snapshot.savingsPool],
+      [
+        `Portofolio Aset Emas (${report.snapshot.totalGoldWeight.toFixed(2)} gr)`,
+        report.snapshot.totalGoldValue,
       ],
+      ["Sisa Hutang", report.snapshot.totalPayable],
+      ["Sisa Piutang", report.snapshot.totalReceivable],
+      ["Tagihan Bulan Ini (Total)", report.snapshot.billsTotal],
+      ["Tagihan Bulan Ini (Terbayar)", report.snapshot.billsPaid],
+    ];
+
+    if (viewMode === "monthly" && report.budgetSummary.totalItems > 0) {
+      summaryRows.push([
+        "Status Alokasi Dana",
+        `${report.budgetSummary.safeCount} aman${
+          report.budgetSummary.overCount > 0
+            ? ` • ${report.budgetSummary.overCount} melebihi`
+            : ""
+        } (${report.budgetSummary.totalItems} pos)`,
+      ]);
+    }
+
+    const summarySection: StyledTableBlock = {
+      sectionTitle: "A. RINGKASAN KEUANGAN & POSISI ASET",
+      headers: ["Keterangan", "Nilai"],
+      rows: summaryRows,
       currencyCols: [1],
-      skipCurrencyRowIndices: [3],
+      skipCurrencyRowIndices:
+        viewMode === "monthly" && report.budgetSummary.totalItems > 0
+          ? [4, summaryRows.length - 1]
+          : [4],
     };
 
-    const trendSection =
+    const trendSection: StyledTableBlock =
       viewMode === "monthly"
         ? {
             sectionTitle: `B. TREN ARUS KAS MINGGUAN (${periodLabel.toUpperCase()})`,
@@ -439,10 +302,42 @@ export default function ReportsClientPage({
             ],
           };
 
-    const incomeSection =
+    const netWorthSection: StyledTableBlock | null =
+      report.netWorthTrend.length > 0
+        ? {
+            sectionTitle: "C. TREN KEKAYAAN BERSIH (12 BULAN TERAKHIR)",
+            headers: [
+              "Periode",
+              "Rekening",
+              "Tabungan",
+              "Aset Emas",
+              "Hutang",
+              "Kekayaan Bersih",
+            ],
+            rows: report.netWorthTrend.map((p) => [
+              p.fullLabel,
+              p.liquidAssets,
+              p.savingsPool,
+              p.goldValue,
+              p.payableDebt,
+              p.netWorth,
+            ]),
+            currencyCols: [1, 2, 3, 4, 5],
+            footerRow: [
+              "POSISI TERKINI",
+              report.netWorthTrend[report.netWorthTrend.length - 1].liquidAssets,
+              report.netWorthTrend[report.netWorthTrend.length - 1].savingsPool,
+              report.netWorthTrend[report.netWorthTrend.length - 1].goldValue,
+              report.netWorthTrend[report.netWorthTrend.length - 1].payableDebt,
+              report.netWorthTrend[report.netWorthTrend.length - 1].netWorth,
+            ],
+          }
+        : null;
+
+    const incomeSection: StyledTableBlock | null =
       report.incomeCategories.length > 0
         ? {
-            sectionTitle: `C. RINCIAN PEMASUKAN (${periodLabel.toUpperCase()})`,
+            sectionTitle: `D. RINCIAN PEMASUKAN (${periodLabel.toUpperCase()})`,
             headers: ["Kategori Pemasukan", "Total", "Persentase"],
             rows: report.incomeCategories.map((c) => [c.categoryName, c.amount, c.percentage]),
             currencyCols: [1],
@@ -451,10 +346,10 @@ export default function ReportsClientPage({
           }
         : null;
 
-    const expenseSection =
+    const expenseSection: StyledTableBlock | null =
       report.topCategories.length > 0
         ? {
-            sectionTitle: `D. RINCIAN PENGELUARAN (${periodLabel.toUpperCase()})`,
+            sectionTitle: `E. RINCIAN PENGELUARAN (${periodLabel.toUpperCase()})`,
             headers: ["Kategori Pengeluaran", "Total", "Persentase"],
             rows: report.topCategories.map((c) => [c.categoryName, c.amount, c.percentage]),
             currencyCols: [1],
@@ -463,10 +358,10 @@ export default function ReportsClientPage({
           }
         : null;
 
-    const txSection =
+    const txSection: StyledTableBlock | null =
       report.transactions.length > 0
         ? {
-            sectionTitle: `E. DAFTAR TRANSAKSI (${periodLabel.toUpperCase()})`,
+            sectionTitle: `F. DAFTAR TRANSAKSI (${periodLabel.toUpperCase()})`,
             headers: ["Tanggal", "Tipe", "Kategori", "Rekening", "Anggota", "Deskripsi", "Nominal"],
             rows: report.transactions.map((t) => [
               format(new Date(t.date), "dd/MM/yyyy"),
@@ -482,12 +377,39 @@ export default function ReportsClientPage({
           }
         : null;
 
-    const allInOneSections = [
+    const allInOneSections: StyledTableBlock[] = [
       summarySection,
       trendSection,
+      ...(netWorthSection ? [netWorthSection] : []),
       ...(incomeSection ? [incomeSection] : []),
       ...(expenseSection ? [expenseSection] : []),
       ...(txSection ? [txSection] : []),
+    ];
+
+    const summaryCharts = [
+      ...(cashflowUrl
+        ? [
+            {
+              title:
+                viewMode === "monthly"
+                  ? `Grafik Tren Arus Kas Mingguan (${periodLabel})`
+                  : `Grafik Tren Arus Kas Bulanan (${year})`,
+              dataUrl: cashflowUrl,
+              width: 580,
+              height: 210,
+            },
+          ]
+        : []),
+      ...(netWorthUrl
+        ? [
+            {
+              title: "Grafik Tren Kekayaan Bersih (12 Bulan Terakhir)",
+              dataUrl: netWorthUrl,
+              width: 580,
+              height: 210,
+            },
+          ]
+        : []),
     ];
 
     const sheets: StyledSheetSpec[] = [
@@ -499,13 +421,14 @@ export default function ReportsClientPage({
       },
       {
         sheetName: "Ringkasan",
-        title: "LAPORAN KEUANGAN FINTRACK - RINGKASAN",
+        title: "LAPORAN KEUANGAN FINTRACK - RINGKASAN & GRAFIK",
         subtitle: subInfo,
         headers: summarySection.headers,
         rows: summarySection.rows,
         currencyCols: summarySection.currencyCols,
         skipCurrencyRowIndices: summarySection.skipCurrencyRowIndices,
         enableAutoFilter: false,
+        embeddedCharts: summaryCharts,
       },
       {
         sheetName: viewMode === "monthly" ? "Tren Mingguan" : "Tren Bulanan",
@@ -515,8 +438,40 @@ export default function ReportsClientPage({
         rows: trendSection.rows,
         currencyCols: trendSection.currencyCols,
         footerRow: trendSection.footerRow,
+        embeddedCharts: cashflowUrl
+          ? [
+              {
+                title: "Visualisasi Kurva Arus Kas",
+                dataUrl: cashflowUrl,
+                width: 580,
+                height: 210,
+              },
+            ]
+          : undefined,
       },
     ];
+
+    if (netWorthSection) {
+      sheets.push({
+        sheetName: "Tren Kekayaan",
+        title: `TREN KEKAYAAN BERSIH 12 BULAN - ${periodLabel.toUpperCase()}`,
+        subtitle: subInfo,
+        headers: netWorthSection.headers,
+        rows: netWorthSection.rows,
+        currencyCols: netWorthSection.currencyCols,
+        footerRow: netWorthSection.footerRow,
+        embeddedCharts: netWorthUrl
+          ? [
+              {
+                title: "Visualisasi Tren Kekayaan Bersih (12 Bulan)",
+                dataUrl: netWorthUrl,
+                width: 580,
+                height: 210,
+              },
+            ]
+          : undefined,
+      });
+    }
 
     if (incomeSection) {
       sheets.push({
@@ -528,6 +483,16 @@ export default function ReportsClientPage({
         currencyCols: incomeSection.currencyCols,
         percentCols: incomeSection.percentCols,
         footerRow: incomeSection.footerRow,
+        embeddedCharts: incomeDonutUrl
+          ? [
+              {
+                title: "Distribusi Pemasukan per Kategori",
+                dataUrl: incomeDonutUrl,
+                width: 580,
+                height: 206,
+              },
+            ]
+          : undefined,
       });
     }
 
@@ -541,6 +506,16 @@ export default function ReportsClientPage({
         currencyCols: expenseSection.currencyCols,
         percentCols: expenseSection.percentCols,
         footerRow: expenseSection.footerRow,
+        embeddedCharts: expenseDonutUrl
+          ? [
+              {
+                title: "Distribusi Pengeluaran per Kategori",
+                dataUrl: expenseDonutUrl,
+                width: 580,
+                height: 206,
+              },
+            ]
+          : undefined,
       });
     }
 
@@ -558,11 +533,11 @@ export default function ReportsClientPage({
 
     const fileName = `Laporan_FinTrack_${viewMode === "monthly" ? format(currentDate, "MMM_yyyy") : year}.xlsx`;
     await downloadStyledExcel(sheets, fileName);
-    toast.success("Laporan Excel berhasil diunduh");
+    toast.success("Laporan Excel lengkap dengan grafik berhasil diunduh");
   };
 
   const handleExportPDF = async () => {
-    if (report.transactions.length === 0 && report.summary.totalIncome === 0 && report.summary.totalExpense === 0) {
+    if (!hasExportableData) {
       toast.error("Tidak ada data untuk diexport pada periode ini");
       return;
     }
@@ -571,107 +546,259 @@ export default function ReportsClientPage({
       import("jspdf"),
       import("jspdf-autotable"),
     ]);
-    const doc = new jsPDF();
-    doc.setFontSize(17);
-    doc.text("Laporan Keuangan FinTrack", 14, 18);
-    doc.setFontSize(10);
-    doc.setTextColor(95);
+
+    type JsPDFWithAutoTable = InstanceType<typeof jsPDF> & {
+      lastAutoTable?: { finalY?: number };
+    };
+
+    const doc = new jsPDF() as JsPDFWithAutoTable;
     const modeText = viewMode === "monthly" ? "Bulanan" : "Tahunan";
+    const exportedAt = format(new Date(), "dd MMM yyyy, HH:mm", { locale: idLocale });
+    const { cashflowUrl, netWorthUrl, incomeDonutUrl, expenseDonutUrl } =
+      buildReportCharts();
+
+    const getLastY = (fallback: number) => doc.lastAutoTable?.finalY ?? fallback;
+    const ensureSpace = (neededHeight: number, startY: number) => {
+      if (startY + neededHeight > 276) {
+        doc.addPage();
+        return 18;
+      }
+      return startY;
+    };
+
+    // Header Banner (Deep Teal FinTrack Branding)
+    doc.setFillColor(11, 106, 109);
+    doc.rect(0, 0, 210, 31, "F");
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(16);
+    doc.setFont("helvetica", "bold");
+    doc.text("Laporan Keuangan FinTrack", 14, 14);
+
+    doc.setFontSize(9.5);
+    doc.setFont("helvetica", "normal");
     doc.text(
-      `Mode: ${modeText}  |  Periode: ${periodLabel}  |  Saving Rate: ${report.summary.savingRate}%`,
+      `Mode: ${modeText}  |  Periode: ${periodLabel}  |  Anggota: ${activeMemberLabel}  |  Saving Rate: ${report.summary.savingRate}%`,
       14,
-      25
+      22
     );
+    doc.setFontSize(8);
+    doc.setTextColor(210, 238, 236);
+    doc.text(`Dicetak: ${exportedAt}`, 196, 14, { align: "right" });
+
+    // 1. Ringkasan Keuangan & Posisi Aset
+    const incomeDeltaStr =
+      report.comparison.incomeChangePct !== null
+        ? ` (${report.comparison.incomeChangePct >= 0 ? "+" : ""}${report.comparison.incomeChangePct}% vs ${report.comparison.prevLabel})`
+        : "";
+    const expenseDeltaStr =
+      report.comparison.expenseChangePct !== null
+        ? ` (${report.comparison.expenseChangePct >= 0 ? "+" : ""}${report.comparison.expenseChangePct}% vs ${report.comparison.prevLabel})`
+        : "";
+
+    const summaryBody: string[][] = [
+      ["Total Kekayaan Bersih", `Rp ${currentNetWorth.toLocaleString("id-ID")}`],
+      [
+        "Total Pemasukan",
+        `Rp ${report.summary.totalIncome.toLocaleString("id-ID")}${incomeDeltaStr}`,
+      ],
+      [
+        "Total Pengeluaran",
+        `Rp ${report.summary.totalExpense.toLocaleString("id-ID")}${expenseDeltaStr}`,
+      ],
+      [
+        "Arus Kas Bersih",
+        `${report.summary.netCashflow >= 0 ? "+" : "-"}Rp ${Math.abs(
+          report.summary.netCashflow
+        ).toLocaleString("id-ID")}`,
+      ],
+      ["Saldo Rekening Saat Ini", `Rp ${report.snapshot.liquidAssets.toLocaleString("id-ID")}`],
+      ["Total Tabungan", `Rp ${report.snapshot.savingsPool.toLocaleString("id-ID")}`],
+      [
+        `Portofolio Aset Emas (${report.snapshot.totalGoldWeight.toFixed(2)} gram)`,
+        `Rp ${report.snapshot.totalGoldValue.toLocaleString("id-ID")}`,
+      ],
+      ["Sisa Hutang", `Rp ${report.snapshot.totalPayable.toLocaleString("id-ID")}`],
+      ["Sisa Piutang", `Rp ${report.snapshot.totalReceivable.toLocaleString("id-ID")}`],
+      [
+        "Tagihan Bulan Ini (Terbayar / Total)",
+        `Rp ${report.snapshot.billsPaid.toLocaleString("id-ID")} / Rp ${report.snapshot.billsTotal.toLocaleString("id-ID")}`,
+      ],
+    ];
+
+    if (viewMode === "monthly" && report.budgetSummary.totalItems > 0) {
+      summaryBody.push([
+        "Status Alokasi Dana",
+        `${report.budgetSummary.safeCount} aman${
+          report.budgetSummary.overCount > 0
+            ? ` • ${report.budgetSummary.overCount} melebihi`
+            : ""
+        } (${report.budgetSummary.totalItems} pos)`,
+      ]);
+    }
 
     autoTable(doc, {
-      startY: 31,
-      head: [["Ringkasan", "Nominal"]],
-      body: [
-        ["Total Pemasukan", `Rp ${report.summary.totalIncome.toLocaleString("id-ID")}`],
-        ["Total Pengeluaran", `Rp ${report.summary.totalExpense.toLocaleString("id-ID")}`],
-        ["Arus Kas Bersih", `Rp ${report.summary.netCashflow.toLocaleString("id-ID")}`],
-        ["Saldo Rekening Saat Ini", `Rp ${report.snapshot.liquidAssets.toLocaleString("id-ID")}`],
-        ["Total Tabungan", `Rp ${report.snapshot.savingsPool.toLocaleString("id-ID")}`],
-        ["Portofolio Aset Emas", `Rp ${report.snapshot.totalGoldValue.toLocaleString("id-ID")}`],
-        ["Sisa Hutang", `Rp ${report.snapshot.totalPayable.toLocaleString("id-ID")}`],
-        ["Sisa Piutang", `Rp ${report.snapshot.totalReceivable.toLocaleString("id-ID")}`],
-      ],
+      startY: 37,
+      head: [["Ringkasan Keuangan & Aset", "Nominal / Keterangan"]],
+      body: summaryBody,
       theme: "grid",
-      headStyles: { fillColor: [11, 106, 109] },
+      styles: { fontSize: 9, cellPadding: 2.5 },
+      headStyles: { fillColor: [11, 106, 109], textColor: [255, 255, 255] },
+      columnStyles: { 1: { halign: "right", fontStyle: "bold" } },
     });
 
-    const barDataUrl = renderCashflowBarChartDataUrl();
-    if (barDataUrl) {
-      let barY = (doc as any).lastAutoTable?.finalY ? (doc as any).lastAutoTable.finalY + 8 : 88;
-      if (barY + 68 > 280) {
-        doc.addPage();
-        barY = 18;
-      }
+    // 2. Grafik Tren Arus Kas (Dual Smooth Curve)
+    if (cashflowUrl) {
+      const chartY = ensureSpace(74, getLastY(118) + 8);
       doc.setFontSize(11);
+      doc.setFont("helvetica", "bold");
       doc.setTextColor(15, 35, 36);
       doc.text(
         viewMode === "monthly"
-          ? `Arus Kas Mingguan (${periodLabel})`
+          ? `Tren Arus Kas Mingguan (${periodLabel})`
           : `Tren Arus Kas Bulanan (${year})`,
         14,
-        barY
+        chartY
       );
-      doc.addImage(barDataUrl, "PNG", 14, barY + 3, 180, 63);
-      (doc as any).lastAutoTable = { finalY: barY + 68 };
+      doc.addImage(cashflowUrl, "PNG", 14, chartY + 3, 182, 66);
+      doc.lastAutoTable = { finalY: chartY + 71 };
     }
 
-    const donutDataUrl = renderCategoryDonutChartDataUrl();
-    if (donutDataUrl) {
-      let chartY = (doc as any).lastAutoTable?.finalY ? (doc as any).lastAutoTable.finalY + 8 : 88;
-      if (chartY + 78 > 280) {
-        doc.addPage();
-        chartY = 18;
-      }
+    // 3. Grafik & Tabel Tren Kekayaan Bersih (12 Bulan)
+    if (netWorthUrl && report.netWorthTrend.length > 0) {
+      const nwChartY = ensureSpace(74, getLastY(180) + 8);
       doc.setFontSize(11);
+      doc.setFont("helvetica", "bold");
       doc.setTextColor(15, 35, 36);
-      doc.text(`Distribusi Pengeluaran per Kategori (${periodLabel})`, 14, chartY);
-      doc.addImage(donutDataUrl, "PNG", 14, chartY + 3, 180, 73);
-      (doc as any).lastAutoTable = { finalY: chartY + 78 };
+      doc.text("Tren Kekayaan Bersih (12 Bulan Terakhir)", 14, nwChartY);
+      doc.addImage(netWorthUrl, "PNG", 14, nwChartY + 3, 182, 66);
+      doc.lastAutoTable = { finalY: nwChartY + 71 };
+
+      const nwTableY = ensureSpace(45, getLastY(240) + 5);
+      autoTable(doc, {
+        startY: nwTableY,
+        head: [["Periode", "Rekening", "Tabungan", "Aset Emas", "Hutang", "Kekayaan Bersih"]],
+        body: report.netWorthTrend.map((p) => [
+          p.fullLabel,
+          `Rp ${p.liquidAssets.toLocaleString("id-ID")}`,
+          `Rp ${p.savingsPool.toLocaleString("id-ID")}`,
+          `Rp ${p.goldValue.toLocaleString("id-ID")}`,
+          `Rp ${p.payableDebt.toLocaleString("id-ID")}`,
+          `Rp ${p.netWorth.toLocaleString("id-ID")}`,
+        ]),
+        theme: "striped",
+        styles: { fontSize: 7.5, cellPadding: 2 },
+        headStyles: { fillColor: [11, 106, 109], textColor: [255, 255, 255] },
+        columnStyles: {
+          1: { halign: "right" },
+          2: { halign: "right" },
+          3: { halign: "right" },
+          4: { halign: "right" },
+          5: { halign: "right", fontStyle: "bold" },
+        },
+      });
     }
 
-    if (report.topCategories.length > 0) {
-      const nextY = (doc as any).lastAutoTable?.finalY ? (doc as any).lastAutoTable.finalY + 6 : 80;
+    // 4. Distribusi Pemasukan per Kategori (Donut + Tabel)
+    if (incomeDonutUrl && report.incomeCategories.length > 0) {
+      const incChartY = ensureSpace(72, getLastY(100) + 8);
+      doc.setFontSize(11);
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(15, 35, 36);
+      doc.text(`Distribusi Pemasukan per Kategori (${periodLabel})`, 14, incChartY);
+      doc.addImage(incomeDonutUrl, "PNG", 14, incChartY + 3, 182, 64.5);
+      doc.lastAutoTable = { finalY: incChartY + 69 };
+
       autoTable(doc, {
-        startY: nextY,
-        head: [["Top Kategori Pengeluaran", "Nominal", "%"]],
+        startY: ensureSpace(32, getLastY(160) + 5),
+        head: [["Kategori Pemasukan", "Nominal", "%"]],
+        body: report.incomeCategories.map((c) => [
+          c.categoryName,
+          `Rp ${c.amount.toLocaleString("id-ID")}`,
+          `${c.percentage}%`,
+        ]),
+        theme: "striped",
+        styles: { fontSize: 8.5, cellPadding: 2.2 },
+        headStyles: { fillColor: [5, 150, 105], textColor: [255, 255, 255] },
+        columnStyles: {
+          1: { halign: "right", fontStyle: "bold" },
+          2: { halign: "right" },
+        },
+      });
+    }
+
+    // 5. Distribusi Pengeluaran per Kategori (Donut + Tabel)
+    if (expenseDonutUrl && report.topCategories.length > 0) {
+      const expChartY = ensureSpace(72, getLastY(100) + 8);
+      doc.setFontSize(11);
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(15, 35, 36);
+      doc.text(`Distribusi Pengeluaran per Kategori (${periodLabel})`, 14, expChartY);
+      doc.addImage(expenseDonutUrl, "PNG", 14, expChartY + 3, 182, 64.5);
+      doc.lastAutoTable = { finalY: expChartY + 69 };
+
+      autoTable(doc, {
+        startY: ensureSpace(32, getLastY(160) + 5),
+        head: [["Kategori Pengeluaran", "Nominal", "%"]],
         body: report.topCategories.map((c) => [
           c.categoryName,
           `Rp ${c.amount.toLocaleString("id-ID")}`,
           `${c.percentage}%`,
         ]),
         theme: "striped",
-        headStyles: { fillColor: [11, 106, 109] },
+        styles: { fontSize: 8.5, cellPadding: 2.2 },
+        headStyles: { fillColor: [11, 106, 109], textColor: [255, 255, 255] },
+        columnStyles: {
+          1: { halign: "right", fontStyle: "bold" },
+          2: { halign: "right" },
+        },
       });
     }
 
+    // 6. Daftar Transaksi
     if (report.transactions.length > 0) {
-      const nextY = (doc as any).lastAutoTable?.finalY ? (doc as any).lastAutoTable.finalY + 8 : 130;
+      const txTitleY = ensureSpace(36, getLastY(130) + 9);
+      doc.setFontSize(11);
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(15, 35, 36);
+      doc.text(`Daftar Transaksi (${periodLabel})`, 14, txTitleY);
+
       autoTable(doc, {
-        startY: nextY,
-        head: [["Tanggal", "Tipe", "Kategori", "Deskripsi", "Nominal"]],
+        startY: txTitleY + 3,
+        head: [["Tanggal", "Tipe", "Kategori", "Rekening", "Deskripsi", "Nominal"]],
         body: report.transactions.map((t) => [
           format(new Date(t.date), "dd/MM/yyyy"),
           t.type === "INCOME" ? "Masuk" : "Keluar",
           t.categoryName,
+          t.accountName,
           t.description,
           `Rp ${t.amount.toLocaleString("id-ID")}`,
         ]),
         theme: "grid",
-        headStyles: { fillColor: [11, 106, 109] },
+        styles: { fontSize: 8, cellPadding: 2 },
+        headStyles: { fillColor: [11, 106, 109], textColor: [255, 255, 255] },
+        columnStyles: { 5: { halign: "right", fontStyle: "bold" } },
       });
+    }
+
+    // Page footers with page numbering
+    const totalPages = doc.getNumberOfPages();
+    for (let i = 1; i <= totalPages; i++) {
+      doc.setPage(i);
+      doc.setFontSize(8);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(120, 140, 141);
+      doc.text(`FinTrack • Laporan Keuangan ${periodLabel}`, 14, 290);
+      doc.text(`Halaman ${i} / ${totalPages}`, 196, 290, { align: "right" });
     }
 
     const fileName = `Laporan_FinTrack_${viewMode === "monthly" ? format(currentDate, "MMM_yyyy") : year}.pdf`;
     doc.save(fileName);
-    toast.success("Laporan PDF berhasil diunduh");
+    toast.success("Laporan PDF lengkap dengan grafik berhasil diunduh");
   };
 
   const isSurplus = report.summary.netCashflow >= 0;
+  const maskRp = (amount: number, prefix = "Rp ") =>
+    showBalances ? `${prefix}${formatRupiah(amount)}` : `${prefix}•••••••`;
 
   return (
     <div className="space-y-5 md:space-y-7 animate-fade-in text-left pb-10">
@@ -679,15 +806,35 @@ export default function ReportsClientPage({
       <div className="bg-gradient-to-br from-[#0B6A6D] to-[#128684] dark:from-[#0A4D50] dark:to-[#0E6466] rounded-[24px] p-5 md:p-6 text-white shadow-[0_14px_32px_-14px_rgba(9,91,94,0.38)]">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-white/75">
-              Arus Kas Bersih • {periodLabel}
-            </p>
+            <div className="flex items-center gap-2">
+              <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-white/75">
+                Arus Kas Bersih • {periodLabel}
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowBalances((v) => !v)}
+                aria-label={showBalances ? "Sembunyikan saldo" : "Tampilkan saldo"}
+                title={showBalances ? "Sembunyikan saldo" : "Tampilkan saldo"}
+                className="p-1 rounded-full bg-white/14 hover:bg-white/24 border border-white/15 ft-press-sm cursor-pointer flex items-center justify-center"
+              >
+                {showBalances ? (
+                  <Eye className="w-3 h-3 text-white" />
+                ) : (
+                  <EyeOff className="w-3 h-3 text-white" />
+                )}
+              </button>
+            </div>
             <h2
               className={`text-2xl md:text-3xl font-black tracking-tight mt-1 tabular-nums leading-none ${
-                isSurplus ? "text-white" : "text-rose-200"
+                isSurplus || !showBalances ? "text-white" : "text-rose-200"
               }`}
             >
-              {isSurplus ? "+" : "-"}Rp {formatRupiah(Math.abs(report.summary.netCashflow))}
+              <RollingNumber
+                value={Math.abs(report.summary.netCashflow)}
+                prefix={showBalances ? (isSurplus ? "+Rp " : "-Rp ") : "Rp "}
+                masked={!showBalances}
+                maskText="••••••••"
+              />
             </h2>
           </div>
 
@@ -716,7 +863,11 @@ export default function ReportsClientPage({
               <TrendingUp className="w-3 h-3 text-[#CCF669]" /> Pemasukan
             </p>
             <p className="text-sm md:text-base font-black text-white mt-0.5 tabular-nums truncate">
-              Rp {formatRupiah(report.summary.totalIncome)}
+              <RollingNumber
+                value={report.summary.totalIncome}
+                masked={!showBalances}
+                maskText="•••••••"
+              />
             </p>
             {report.comparison.incomeChangePct !== null && (
               <p
@@ -734,7 +885,11 @@ export default function ReportsClientPage({
               <TrendingDown className="w-3 h-3 text-rose-200" /> Pengeluaran
             </p>
             <p className="text-sm md:text-base font-black text-white mt-0.5 tabular-nums truncate">
-              Rp {formatRupiah(report.summary.totalExpense)}
+              <RollingNumber
+                value={report.summary.totalExpense}
+                masked={!showBalances}
+                maskText="•••••••"
+              />
             </p>
             {report.comparison.expenseChangePct !== null && (
               <p
@@ -834,202 +989,26 @@ export default function ReportsClientPage({
         </div>
       ) : (
         <>
-          {/* 3. Trend Bar Chart (Weekly for Bulanan, 12-Month for Tahunan) */}
-          <GlassCard className="p-5 md:p-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <div className="p-2 rounded-xl bg-[#E9F7F5] dark:bg-[#132E30] text-[#0B6A6D] dark:text-[#55E3A8]">
-                  <BarChart3 className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-sm md:text-base font-black text-[#0F2324] dark:text-[#EAF3F3]">
-                    {viewMode === "monthly"
-                      ? `Arus Kas ${periodLabel}`
-                      : `Tren Arus Kas ${year}`}
-                  </h3>
-                  <p className="text-[11px] font-semibold text-[#6B8586] dark:text-[#86A4A5]">
-                    {viewMode === "monthly"
-                      ? "Perbandingan pemasukan & pengeluaran mingguan di bulan ini"
-                      : "Perbandingan pemasukan & pengeluaran bulanan"}
-                  </p>
-                </div>
-              </div>
+          {/* 3. Cashflow Trend Chart (Dual Smooth Curve / Segmented Equalizer Bar Flip) */}
+          <CashflowTrendCard
+            key={`${viewMode}-${year}-${month}`}
+            title={
+              viewMode === "monthly"
+                ? `Arus Kas ${periodLabel}`
+                : `Tren Arus Kas ${year}`
+            }
+            subtitle={
+              viewMode === "monthly"
+                ? "Perbandingan pemasukan & pengeluaran mingguan di bulan ini"
+                : "Perbandingan pemasukan & pengeluaran bulanan"
+            }
+            points={cashflowTrendPoints}
+            defaultSelectedKey={viewMode === "yearly" ? `m-${month}` : undefined}
+            showBalances={showBalances}
+          />
 
-              <div className="flex items-center gap-3 text-[11px] font-bold">
-                <span className="inline-flex items-center gap-1.5 text-[#0B6A6D] dark:text-[#55E3A8]">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#0B6A6D] dark:bg-[#55E3A8]" />
-                  Masuk
-                </span>
-                <span className="inline-flex items-center gap-1.5 text-rose-500">
-                  <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
-                  Keluar
-                </span>
-              </div>
-            </div>
-
-            {viewMode === "monthly" ? (
-                <div
-                  className={`grid ${
-                    weeklyTrend.length === 5 ? "grid-cols-5" : "grid-cols-4"
-                  } gap-2 sm:gap-4 items-end h-44 pt-5`}
-                >
-                  {weeklyTrend.map((point) => {
-                    const incomeHeight = Math.max(
-                      point.income > 0 ? 6 : 2,
-                      Math.round((point.income / maxTrendVal) * 100)
-                    );
-                    const expenseHeight = Math.max(
-                      point.expense > 0 ? 6 : 2,
-                      Math.round((point.expense / maxTrendVal) * 100)
-                    );
-                    const weekKey = `w-${point.key}`;
-                    const defaultWeekKey = `w-${weeklyTrend.reduce(
-                      (best, cur) =>
-                        cur.income + cur.expense > best.income + best.expense ? cur : best,
-                      weeklyTrend[0]
-                    )?.key}`;
-                    const isSelected = (selectedTrendKey ?? defaultWeekKey) === weekKey;
-
-                    return (
-                      <button
-                        type="button"
-                        key={point.key}
-                        onClick={() => setSelectedTrendKey(weekKey)}
-                        title={`${point.label} ${periodLabel}\nMasuk: Rp ${formatRupiah(point.income)}\nKeluar: Rp ${formatRupiah(point.expense)}`}
-                        className={`flex flex-col items-center gap-1.5 h-full justify-end rounded-xl py-1.5 px-1 transition-all cursor-pointer ${
-                          isSelected
-                            ? "bg-[#E9F7F5] dark:bg-[#143032] ring-1 ring-[#0B6A6D]/40"
-                            : "bg-[#F7FAFA] dark:bg-[#0D1A1C] hover:bg-[#EFF6F6]"
-                        }`}
-                      >
-                        <div className="w-full flex items-end justify-center gap-1.5 flex-1 min-h-0">
-                          <div className="flex flex-col items-center justify-end h-full min-w-0">
-                            {point.income > 0 && (
-                              <span className="hidden sm:block text-[9.5px] font-extrabold text-[#0B6A6D] dark:text-[#55E3A8] mb-0.5 tabular-nums leading-none whitespace-nowrap">
-                                {formatCompactIdr(point.income)}
-                              </span>
-                            )}
-                            <div
-                              className="w-3.5 sm:w-5 rounded-t-md bg-gradient-to-t from-[#0B6A6D] to-[#2BB59D] dark:from-[#169C98] dark:to-[#55E3A8] transition-all duration-500"
-                              style={{ height: `${incomeHeight}%` }}
-                            />
-                          </div>
-                          <div className="flex flex-col items-center justify-end h-full min-w-0">
-                            {point.expense > 0 && (
-                              <span className="hidden sm:block text-[9.5px] font-extrabold text-rose-500 mb-0.5 tabular-nums leading-none whitespace-nowrap">
-                                {formatCompactIdr(point.expense)}
-                              </span>
-                            )}
-                            <div
-                              className="w-3.5 sm:w-5 rounded-t-md bg-gradient-to-t from-rose-500 to-rose-400 transition-all duration-500"
-                              style={{ height: `${expenseHeight}%` }}
-                            />
-                          </div>
-                        </div>
-                        <span className="text-[10px] sm:text-[11px] font-extrabold text-[#5C7677] dark:text-[#86A4A5] whitespace-nowrap">
-                          <span className="sm:hidden">{point.shortLabel}</span>
-                          <span className="hidden sm:inline">{point.label}</span>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-            ) : (
-              <div className="grid grid-cols-12 gap-1.5 sm:gap-2.5 items-end h-40 pt-4">
-                {report.monthlyTrend.map((point) => {
-                  const incomeHeight = Math.max(
-                    point.income > 0 ? 6 : 2,
-                    Math.round((point.income / maxTrendVal) * 100)
-                  );
-                  const expenseHeight = Math.max(
-                    point.expense > 0 ? 6 : 2,
-                    Math.round((point.expense / maxTrendVal) * 100)
-                  );
-                  const key = `m-${point.month}`;
-                  const defaultMonthKey = `m-${month}`;
-                  const isSelected = (selectedTrendKey ?? defaultMonthKey) === key;
-
-                  return (
-                    <button
-                      type="button"
-                      key={point.month}
-                      onClick={() => setSelectedTrendKey(key)}
-                      title={`${point.label} ${year}\nMasuk: Rp ${formatRupiah(point.income)}\nKeluar: Rp ${formatRupiah(point.expense)}`}
-                      className={`flex flex-col items-center gap-1.5 h-full justify-end rounded-xl py-1 px-0.5 transition-colors cursor-pointer ${
-                        isSelected
-                          ? "bg-[#E9F7F5] dark:bg-[#143032] ring-1 ring-[#0B6A6D]/40"
-                          : "hover:bg-[#F4F8F8] dark:hover:bg-[#132426]"
-                      }`}
-                    >
-                      <div className="w-full flex items-end justify-center gap-0.5 sm:gap-1 flex-1 min-h-0">
-                        <div
-                          className="w-2 sm:w-3 rounded-t-md bg-gradient-to-t from-[#0B6A6D] to-[#2BB59D] dark:from-[#169C98] dark:to-[#55E3A8] transition-all duration-500"
-                          style={{ height: `${incomeHeight}%` }}
-                        />
-                        <div
-                          className="w-2 sm:w-3 rounded-t-md bg-gradient-to-t from-rose-500 to-rose-400 transition-all duration-500"
-                          style={{ height: `${expenseHeight}%` }}
-                        />
-                      </div>
-                      <span className="text-[9.5px] sm:text-[10.5px] font-extrabold text-[#6B8586] dark:text-[#7E9B9C]">
-                        {point.label}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Selected Bar Exact Nominal Detail Strip */}
-            {(() => {
-              const items =
-                viewMode === "monthly"
-                  ? weeklyTrend.map((w) => ({
-                      key: `w-${w.key}`,
-                      title: `${w.label} (${periodLabel})`,
-                      income: w.income,
-                      expense: w.expense,
-                    }))
-                  : report.monthlyTrend.map((m) => ({
-                      key: `m-${m.month}`,
-                      title: `${m.label} ${year}`,
-                      income: m.income,
-                      expense: m.expense,
-                    }));
-
-              const active =
-                items.find((i) => i.key === selectedTrendKey) ||
-                (viewMode === "yearly"
-                  ? items.find((i) => i.key === `m-${month}`) || items[0]
-                  : items.reduce(
-                      (best, cur) =>
-                        cur.income + cur.expense > best.income + best.expense ? cur : best,
-                      items[0]
-                    ));
-
-              if (!active) return null;
-              return (
-                <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-[#F4F8F8] dark:bg-[#0D1A1C] border border-[#E4EFEF] dark:border-[#1B3134] text-xs">
-                  <div className="flex items-center gap-2">
-                    <span className="font-black text-[#0F2324] dark:text-[#EAF3F3]">
-                      {active.title}
-                    </span>
-                    <span className="text-[10px] font-semibold text-[#7A9495]">
-                      (Tap batang grafik untuk ubah)
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-3 tabular-nums">
-                    <span className="font-extrabold text-[#0B6A6D] dark:text-[#55E3A8]">
-                      Masuk: Rp {formatRupiah(active.income)}
-                    </span>
-                    <span className="font-extrabold text-rose-600 dark:text-rose-400">
-                      Keluar: Rp {formatRupiah(active.expense)}
-                    </span>
-                  </div>
-                </div>
-              );
-            })()}
-          </GlassCard>
+          {/* 3B. Net Worth Trend (6–12 Months Area/Line Chart) */}
+          <NetWorthTrendCard points={report.netWorthTrend} showBalances={showBalances} />
 
           {/* 4. Top Categories (Income + Expense) + Snapshot Grid */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -1041,6 +1020,7 @@ export default function ReportsClientPage({
                 totalAmount={report.summary.totalIncome}
                 categories={report.incomeCategories}
                 emptyMessage="Belum ada pemasukan pada periode ini."
+                showBalances={showBalances}
               />
 
               <CategoryBreakdownCard
@@ -1050,6 +1030,7 @@ export default function ReportsClientPage({
                 totalAmount={report.summary.totalExpense}
                 categories={report.topCategories}
                 emptyMessage="Belum ada pengeluaran pada periode ini."
+                showBalances={showBalances}
               />
             </div>
 
@@ -1069,7 +1050,7 @@ export default function ReportsClientPage({
                   </div>
                 </div>
                 <span className="text-sm font-black text-[#0F2324] dark:text-[#EAF3F3] tabular-nums">
-                  Rp {formatRupiah(report.snapshot.liquidAssets)}
+                  {maskRp(report.snapshot.liquidAssets)}
                 </span>
               </div>
 
@@ -1084,7 +1065,7 @@ export default function ReportsClientPage({
                   </div>
                 </div>
                 <span className="text-sm font-black text-[#0F2324] dark:text-[#EAF3F3] tabular-nums">
-                  Rp {formatRupiah(report.snapshot.savingsPool)}
+                  {maskRp(report.snapshot.savingsPool)}
                 </span>
               </div>
 
@@ -1101,7 +1082,7 @@ export default function ReportsClientPage({
                   </div>
                 </div>
                 <span className="text-sm font-black text-[#0F2324] dark:text-[#EAF3F3] tabular-nums">
-                  Rp {formatRupiah(report.snapshot.totalGoldValue)}
+                  {maskRp(report.snapshot.totalGoldValue)}
                 </span>
               </div>
 
@@ -1116,12 +1097,12 @@ export default function ReportsClientPage({
                   <div>
                     <p className="text-[10.5px] font-bold text-[#6B8586] uppercase">Hutang &amp; Piutang</p>
                     <p className="text-xs font-semibold text-[#5C7677] dark:text-[#86A4A5]">
-                      Piutang Rp {formatRupiah(report.snapshot.totalReceivable)}
+                      Piutang {maskRp(report.snapshot.totalReceivable)}
                     </p>
                   </div>
                 </div>
                 <span className="text-sm font-black text-rose-600 dark:text-rose-400 tabular-nums">
-                  Rp {formatRupiah(report.snapshot.totalPayable)}
+                  {maskRp(report.snapshot.totalPayable)}
                 </span>
               </Link>
 
@@ -1136,12 +1117,12 @@ export default function ReportsClientPage({
                   <div>
                     <p className="text-[10.5px] font-bold text-[#6B8586] uppercase">Tagihan Bulan Ini</p>
                     <p className="text-xs font-semibold text-[#5C7677] dark:text-[#86A4A5]">
-                      Terbayar Rp {formatRupiah(report.snapshot.billsPaid)}
+                      Terbayar {maskRp(report.snapshot.billsPaid)}
                     </p>
                   </div>
                 </div>
                 <span className="text-sm font-black text-[#0F2324] dark:text-[#EAF3F3] tabular-nums">
-                  Rp {formatRupiah(report.snapshot.billsTotal)}
+                  {maskRp(report.snapshot.billsTotal)}
                 </span>
               </Link>
 

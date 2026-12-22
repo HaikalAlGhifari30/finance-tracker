@@ -13,6 +13,7 @@ import {
   ChevronRight, 
   Calendar,
   AlertCircle,
+  AlertTriangle,
   PieChart,
   ArrowRight,
   TrendingUp,
@@ -27,6 +28,7 @@ import {
 import Link from "next/link";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { getBudgetOverview, createBudgetPeriod, upsertBudgetItems, deleteBudgetPeriod, type BudgetOverviewData } from "@/app/actions/budget";
+import { computeBudgetAlerts } from "@/lib/budget-alerts";
 import BudgetActionModal from "./BudgetActionModal";
 import ConfirmationModal from "@/components/ui/ConfirmationModal";
 import { MemberFilter } from "@/components/MemberFilter";
@@ -281,6 +283,11 @@ export default function BudgetClientPage({ allCategories, initialMonth, initialY
     return Math.min((unallocatedAmount / adjustedTotalBudget) * 100, 100);
   }, [unallocatedAmount, adjustedTotalBudget]);
 
+  const budgetAlerts = useMemo(
+    () => computeBudgetAlerts(adjustedItems, categoryExpenses),
+    [adjustedItems, categoryExpenses]
+  );
+
   const getCategoryIcon = (name: string) => {
     const lower = name.toLowerCase();
     if (lower.includes("makan") || lower.includes("minum") || lower.includes("food")) return "🍚";
@@ -526,23 +533,107 @@ export default function BudgetClientPage({ allCategories, initialMonth, initialY
             </div>
           </div>
 
+          {/* Automatic Budget Alert Strip (shown only when any category reaches >=80% or >=100%) */}
+          {budgetAlerts.length > 0 && (() => {
+            const overCount = budgetAlerts.filter((a) => a.level === "OVER").length;
+            const warnCount = budgetAlerts.filter((a) => a.level === "WARNING").length;
+            const hasOver = overCount > 0;
+            return (
+              <div
+                className={`rounded-[20px] border p-3.5 md:p-4 flex flex-col gap-2.5 ${
+                  hasOver
+                    ? "bg-rose-50/90 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800/60"
+                    : "bg-amber-50/90 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/60"
+                }`}
+              >
+                <div className="flex items-start gap-2.5">
+                  <div
+                    className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                      hasOver
+                        ? "bg-rose-500 text-white"
+                        : "bg-amber-500 text-white"
+                    }`}
+                  >
+                    <AlertTriangle className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p
+                      className={`text-xs md:text-sm font-black leading-tight ${
+                        hasOver
+                          ? "text-rose-700 dark:text-rose-300"
+                          : "text-amber-800 dark:text-amber-300"
+                      }`}
+                    >
+                      Peringatan Budget Bulan Ini
+                    </p>
+                    <p className="text-[11px] font-semibold text-[#5C7677] dark:text-[#98B4B5] mt-0.5">
+                      {overCount > 0 && `${overCount} kategori melebihi batas (≥100%)`}
+                      {overCount > 0 && warnCount > 0 && " • "}
+                      {warnCount > 0 && `${warnCount} kategori hampir habis (≥80%)`}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {budgetAlerts.map((alert) => (
+                    <span
+                      key={alert.categoryId}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-extrabold border tabular-nums ${
+                        alert.level === "OVER"
+                          ? "bg-white dark:bg-[#151D1F] border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400"
+                          : "bg-white dark:bg-[#151D1F] border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-300"
+                      }`}
+                    >
+                      <span>{alert.categoryName}</span>
+                      <span>• {alert.percent}%</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
+
           {/* Category List - Clean Horizontal Row Cards */}
           <div className="flex flex-col gap-3">
             {adjustedItems.map((item: any) => {
               const spent = categoryExpenses[item.categoryId] || 0;
               const remaining = item.amount - spent;
-              const progress = item.amount > 0 ? Math.min((spent / item.amount) * 100, 100) : 0;
-              const isOver = spent > item.amount;
+              const rawPercent = item.amount > 0 ? (spent / item.amount) * 100 : 0;
+              const progress = Math.min(rawPercent, 100);
+              const isOver = item.amount > 0 && spent >= item.amount;
+              const isWarning = !isOver && rawPercent >= 80;
 
               return (
-                <GlassCard key={item.id} className={`p-4 md:p-5 bg-white dark:bg-[#101E20] border border-[#E4EFEF] dark:border-[#1B3134] rounded-[20px] flex flex-col md:flex-row md:items-center justify-between gap-3.5 transition-all hover:border-[#0E787B]/40 ${isOver ? 'border-rose-500/50 dark:border-rose-500/50' : ''}`}>
+                <GlassCard
+                  key={item.id}
+                  className={`p-4 md:p-5 bg-white dark:bg-[#101E20] border rounded-[20px] flex flex-col md:flex-row md:items-center justify-between gap-3.5 transition-all hover:border-[#0E787B]/40 ${
+                    isOver
+                      ? "border-rose-400/70 dark:border-rose-500/60"
+                      : isWarning
+                      ? "border-amber-400/70 dark:border-amber-500/60"
+                      : "border-[#E4EFEF] dark:border-[#1B3134]"
+                  }`}
+                >
                   {/* Category Name */}
                   <div className="flex items-center gap-3 min-w-[200px]">
                     <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${getCategoryColor(item.categoryName)}`}>
                       <span className="text-lg">{getCategoryIcon(item.categoryName)}</span>
                     </div>
-                    <div>
-                      <h4 className="text-sm md:text-base font-extrabold text-[#0F2324] dark:text-[#EAF3F3] leading-tight">{item.categoryName}</h4>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <h4 className="text-sm md:text-base font-extrabold text-[#0F2324] dark:text-[#EAF3F3] leading-tight">
+                          {item.categoryName}
+                        </h4>
+                        {isOver && (
+                          <span className="px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 text-[9.5px] font-black uppercase tracking-wider">
+                            Overbudget
+                          </span>
+                        )}
+                        {isWarning && (
+                          <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-[9.5px] font-black uppercase tracking-wider">
+                            Hampir Habis
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
 
@@ -558,7 +649,7 @@ export default function BudgetClientPage({ allCategories, initialMonth, initialY
                     </div>
                     <div>
                       <span className="text-[#7A9596] text-[10px] font-bold uppercase block">Sisa</span>
-                      <span className={`font-extrabold text-xs md:text-sm tabular-nums ${remaining < 0 ? 'text-rose-500' : 'text-[#0B6A6D] dark:text-[#55E3A8]'}`}>
+                      <span className={`font-extrabold text-xs md:text-sm tabular-nums ${remaining < 0 ? 'text-rose-500' : isWarning ? 'text-amber-600 dark:text-amber-400' : 'text-[#0B6A6D] dark:text-[#55E3A8]'}`}>
                         Rp {remaining.toLocaleString("id-ID")}
                       </span>
                     </div>
@@ -568,12 +659,26 @@ export default function BudgetClientPage({ allCategories, initialMonth, initialY
                   <div className="flex items-center gap-3 min-w-[150px]">
                     <div className="flex-1 h-2 bg-[#EAF2F2] dark:bg-[#16292B] rounded-full overflow-hidden">
                       <div 
-                        className={`h-full rounded-full transition-all duration-1000 ${isOver ? 'bg-rose-500' : 'bg-gradient-to-r from-[#0B6A6D] to-[#2BB59D] dark:from-[#169C98] dark:to-[#55E3A8]'}`}
+                        className={`h-full rounded-full transition-all duration-700 ${
+                          isOver
+                            ? "bg-rose-500"
+                            : isWarning
+                            ? "bg-amber-500"
+                            : "bg-gradient-to-r from-[#0B6A6D] to-[#2BB59D] dark:from-[#169C98] dark:to-[#55E3A8]"
+                        }`}
                         style={{ width: `${progress}%` }}
                       />
                     </div>
-                    <span className={`text-xs font-black shrink-0 tabular-nums ${isOver ? 'text-rose-500' : 'text-[#0B6A6D] dark:text-[#55E3A8]'}`}>
-                      {progress.toFixed(0)}%
+                    <span
+                      className={`text-xs font-black shrink-0 tabular-nums ${
+                        isOver
+                          ? "text-rose-500"
+                          : isWarning
+                          ? "text-amber-600 dark:text-amber-400"
+                          : "text-[#0B6A6D] dark:text-[#55E3A8]"
+                      }`}
+                    >
+                      {Math.round(rawPercent)}%
                     </span>
                   </div>
                 </GlassCard>

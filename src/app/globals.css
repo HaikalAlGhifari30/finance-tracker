@@ -383,7 +383,52 @@ body {
   transform: translateY(0);
 }
 
-/* 6. Reduced Motion Accessibility */
+/* 6. Branded FinTrack Logo Loader Animations */
+@keyframes ftLoaderSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ftLoaderBreathe {
+  0%, 100% {
+    transform: scale(0.97);
+  }
+  50% {
+    transform: scale(1.03);
+  }
+}
+
+@keyframes ftLoaderDot {
+  0%, 80%, 100% {
+    opacity: 0.28;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-2.5px);
+  }
+}
+
+.ft-loader-ring {
+  animation: ftLoaderSpin 950ms cubic-bezier(0.55, 0.25, 0.45, 0.75) infinite;
+  will-change: transform;
+}
+
+.ft-loader-breathe {
+  animation: ftLoaderBreathe 1.7s ease-in-out infinite;
+  will-change: transform;
+}
+
+.ft-loader-glow {
+  animation: ftLoaderBreathe 1.7s ease-in-out infinite;
+}
+
+.ft-loader-dot {
+  animation: ftLoaderDot 1.05s ease-in-out infinite;
+}
+
+/* 7. Reduced Motion Accessibility */
 @media (prefers-reduced-motion: reduce) {
   .ft-stagger-item,
   .ft-backdrop-enter,
@@ -396,6 +441,10 @@ body {
   .ft-pop-exit,
   .ft-dropdown-enter,
   .ft-dropdown-exit,
+  .ft-loader-ring,
+  .ft-loader-breathe,
+  .ft-loader-glow,
+  .ft-loader-dot,
   .animate-fade-in,
   .welcome-fade-in {
     animation-duration: 0.01ms !important;

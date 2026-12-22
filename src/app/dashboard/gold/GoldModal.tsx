@@ -5,9 +5,11 @@ import { createPortal } from "react-dom";
 import { X, Award, Banknote, Calendar, FileText, Loader2, Sparkles, User, Tag, ShieldCheck, AlertCircle, Wallet, PiggyBank } from "lucide-react";
 import { createGoldAsset, updateGoldAsset, type GoldFundingContext, type GoldFundingSource } from "@/app/actions/gold";
 import { GoldCoinIcon, GoldRingIcon } from "@/components/icons/GoldAssetIcons";
-import { formatRupiah, formatPurityPercentage } from "@/lib/format";
+import { formatRupiah, formatPurityKarat, GOLD_KARAT_OPTIONS } from "@/lib/format";
 import { toast } from "sonner";
 import SlidingSegment from "@/components/motion/SlidingSegment";
+
+const STANDARD_KARAT_VALUES = GOLD_KARAT_OPTIONS.map((opt) => opt.value);
 
 interface GoldModalProps {
   isOpen: boolean;
@@ -30,11 +32,8 @@ export default function GoldModal({ isOpen, onClose, members, fundingContext, in
   const [brand, setBrand] = useState("");
   const [productName, setProductName] = useState("");
   const [jewelryType, setJewelryType] = useState("Cincin");
-  const STANDARD_PURITY_OPTIONS = [
-    "25%", "37.5%", "42%", "58.5%", "62.5%", "70%", "75%", "80%", "83.3%", "87.5%", "91.6%", "95.8%", "99.9%"
-  ];
 
-  const [puritySelect, setPuritySelect] = useState("75%");
+  const [puritySelect, setPuritySelect] = useState("18K");
   const [customPurity, setCustomPurity] = useState("");
   const [weight, setWeight] = useState("");
   const [purchasePrice, setPurchasePrice] = useState("");
@@ -57,55 +56,15 @@ export default function GoldModal({ isOpen, onClose, members, fundingContext, in
       setProductName(initialData.productName || "");
       setJewelryType(initialData.jewelryType || "Cincin");
       
-      const initPurity = initialData.purity || "75%";
-      const normalizedInit = formatPurityPercentage(initPurity);
-      const pLower = initPurity.trim().toLowerCase();
-      
-      if (STANDARD_PURITY_OPTIONS.includes(normalizedInit)) {
-        setPuritySelect(normalizedInit);
-        setCustomPurity("");
-      } else if (pLower.includes("25") || pLower.includes("6 karat")) {
-        setPuritySelect("25%");
-        setCustomPurity("");
-      } else if (pLower.includes("62.5") || pLower.includes("15 karat")) {
-        setPuritySelect("62.5%");
-        setCustomPurity("");
-      } else if (pLower.includes("37.5") || pLower.includes("9 karat")) {
-        setPuritySelect("37.5%");
-        setCustomPurity("");
-      } else if (pLower.includes("42") || pLower.includes("10 karat")) {
-        setPuritySelect("42%");
-        setCustomPurity("");
-      } else if (pLower.includes("58.5") || pLower.includes("14 karat")) {
-        setPuritySelect("58.5%");
-        setCustomPurity("");
-      } else if (pLower.includes("70") || pLower.includes("16") || pLower.includes("17")) {
-        setPuritySelect("70%");
-        setCustomPurity("");
-      } else if (pLower.includes("75") || pLower.includes("18 karat")) {
-        setPuritySelect("75%");
-        setCustomPurity("");
-      } else if (pLower.includes("80") || pLower.includes("19 karat")) {
-        setPuritySelect("80%");
-        setCustomPurity("");
-      } else if (pLower.includes("83.3") || pLower.includes("20 karat")) {
-        setPuritySelect("83.3%");
-        setCustomPurity("");
-      } else if (pLower.includes("87.5") || pLower.includes("21 karat")) {
-        setPuritySelect("87.5%");
-        setCustomPurity("");
-      } else if (pLower.includes("91.6") || pLower.includes("22 karat")) {
-        setPuritySelect("91.6%");
-        setCustomPurity("");
-      } else if (pLower.includes("95.8") || pLower.includes("23 karat")) {
-        setPuritySelect("95.8%");
-        setCustomPurity("");
-      } else if (pLower.includes("99.9") || pLower.includes("24 karat")) {
-        setPuritySelect("99.9%");
+      const initPurity = initialData.purity || "18K";
+      const normalizedKarat = formatPurityKarat(initPurity, "short");
+
+      if (STANDARD_KARAT_VALUES.includes(normalizedKarat)) {
+        setPuritySelect(normalizedKarat);
         setCustomPurity("");
       } else {
         setPuritySelect("CUSTOM");
-        setCustomPurity(normalizedInit);
+        setCustomPurity(normalizedKarat);
       }
 
       setWeight(initialData.weight ? String(initialData.weight) : "");
@@ -123,7 +82,7 @@ export default function GoldModal({ isOpen, onClose, members, fundingContext, in
       setBrand("Antam");
       setProductName("");
       setJewelryType("Cincin");
-      setPuritySelect("75%");
+      setPuritySelect("18K");
       setCustomPurity("");
       setWeight("");
       setPurchasePrice("");
@@ -242,7 +201,7 @@ export default function GoldModal({ isOpen, onClose, members, fundingContext, in
 
     startTransition(async () => {
       const rawPurity = puritySelect === "CUSTOM" ? customPurity : puritySelect;
-      const finalPurity = formatPurityPercentage(rawPurity);
+      const finalPurity = formatPurityKarat(rawPurity, "short");
 
       const payload = {
         memberId,
@@ -250,7 +209,7 @@ export default function GoldModal({ isOpen, onClose, members, fundingContext, in
         brand: type === "LOGAM_MULIA" ? (brand || "Antam") : (brand || undefined),
         productName: type === "LOGAM_MULIA" ? (productName || `${brand || "Antam"} ${numWeight} gram`) : `${jewelryType} Emas`,
         jewelryType: type === "PERHIASAN" ? jewelryType : undefined,
-        purity: type === "PERHIASAN" ? finalPurity : undefined,
+        purity: type === "PERHIASAN" ? finalPurity : "24K",
         weight: numWeight,
         purchasePrice: rawPrice,
         purchaseDate,
@@ -421,19 +380,11 @@ export default function GoldModal({ isOpen, onClose, members, fundingContext, in
                       onChange={(e) => setPuritySelect(e.target.value)}
                       className="w-full px-4 py-3 md:py-4 rounded-[16px] md:rounded-[24px] border-2 border-[#E4EFEF] dark:border-[#1B3134] bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] transition-all font-bold text-xs md:text-sm"
                     >
-                      <option value="25%">25% (6 Karat)</option>
-                      <option value="37.5%">37.5% (9 Karat)</option>
-                      <option value="42%">42% (10 Karat)</option>
-                      <option value="58.5%">58.5% (14 Karat)</option>
-                      <option value="62.5%">62.5% (15 Karat)</option>
-                      <option value="70%">70% (16-17 Karat)</option>
-                      <option value="75%">75% (18 Karat)</option>
-                      <option value="80%">80% (19 Karat)</option>
-                      <option value="83.3%">83.3% (20 Karat)</option>
-                      <option value="87.5%">87.5% (21 Karat)</option>
-                      <option value="91.6%">91.6% (22 Karat)</option>
-                      <option value="95.8%">95.8% (23 Karat)</option>
-                      <option value="99.9%">99.9% (24 Karat)</option>
+                      {GOLD_KARAT_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
                       <option value="CUSTOM">Custom (Input Sendiri)</option>
                     </select>
                   </div>
@@ -448,7 +399,7 @@ export default function GoldModal({ isOpen, onClose, members, fundingContext, in
                       name="gold_custom_purity"
                       value={customPurity}
                       onChange={(e) => setCustomPurity(e.target.value)}
-                      placeholder="cth: 85% atau 15 Karat"
+                      placeholder="cth: 12 Karat, 17K, atau 70%"
                       className="w-full px-4 py-3 md:py-3.5 rounded-[16px] md:rounded-[20px] border-2 border-amber-500/50 bg-amber-50/10 dark:bg-amber-900/10 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-amber-500 font-bold text-xs md:text-sm"
                       required
                     />

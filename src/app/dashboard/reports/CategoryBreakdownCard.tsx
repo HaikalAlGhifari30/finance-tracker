@@ -13,6 +13,7 @@ interface CategoryBreakdownCardProps {
   totalAmount: number;
   categories: CategoryBreakdownItem[];
   emptyMessage: string;
+  showBalances?: boolean;
 }
 
 const EXPENSE_PALETTE = [
@@ -54,8 +55,9 @@ export default function CategoryBreakdownCard({
   totalAmount,
   categories,
   emptyMessage,
+  showBalances = true,
 }: CategoryBreakdownCardProps) {
-  const [view, setView] = useState<"bar" | "donut">("bar");
+  const [view, setView] = useState<"bar" | "donut">("donut");
   const [showAll, setShowAll] = useState(false);
 
   const isIncome = variant === "INCOME";
@@ -128,7 +130,7 @@ export default function CategoryBreakdownCard({
                 : "text-rose-600 dark:text-rose-400"
             }`}
           >
-            Rp {formatRupiah(totalAmount)}
+            {showBalances ? `Rp ${formatRupiah(totalAmount)}` : "Rp •••••••"}
           </span>
           {categories.length > 0 && (
             <button
@@ -136,8 +138,8 @@ export default function CategoryBreakdownCard({
               onClick={() => setView((v) => (v === "bar" ? "donut" : "bar"))}
               aria-label={view === "bar" ? "Tampilkan Donut Chart" : "Tampilkan Bar"}
               title={view === "bar" ? "Ubah ke Donut Chart" : "Ubah ke Bar"}
-              className={`p-1.5 rounded-xl border transition-all active:scale-95 cursor-pointer ${
-                view === "donut"
+              className={`p-1.5 rounded-xl border transition-all ft-press-sm cursor-pointer ${
+                view === "bar"
                   ? "bg-[#0B6A6D] border-[#0B6A6D] text-white"
                   : "bg-[#F4F8F8] dark:bg-[#132426] border-[#E4EFEF] dark:border-[#1B3134] text-[#0B6A6D] dark:text-[#55E3A8] hover:bg-[#EBF6F6]"
               }`}
@@ -196,7 +198,7 @@ export default function CategoryBreakdownCard({
                 {isIncome ? "Total Masuk" : "Total Keluar"}
               </span>
               <span className="text-xs font-black text-[#0F2324] dark:text-[#EAF3F3] tabular-nums mt-0.5">
-                {formatCompactCenter(totalAmount)}
+                {showBalances ? formatCompactCenter(totalAmount) : "Rp •••••"}
               </span>
             </div>
           </div>
@@ -222,7 +224,9 @@ export default function CategoryBreakdownCard({
                     {slice.percentage}%
                   </span>
                   <span className="text-[11px] font-bold text-[#6B8586] dark:text-[#7E9B9C]">
-                    (Rp {formatRupiah(slice.amount)})
+                    {showBalances
+                      ? `(Rp ${formatRupiah(slice.amount)})`
+                      : "(Rp •••••)"}
                   </span>
                 </div>
               </div>
@@ -239,7 +243,9 @@ export default function CategoryBreakdownCard({
                 </span>
                 <div className="flex items-center gap-2 shrink-0 tabular-nums">
                   <span className="font-black text-[#0F2324] dark:text-[#EAF3F3]">
-                    Rp {formatRupiah(cat.amount)}
+                    {showBalances
+                      ? `Rp ${formatRupiah(cat.amount)}`
+                      : "Rp •••••••"}
                   </span>
                   <span
                     className={`text-[10.5px] font-extrabold px-2 py-0.5 rounded-full ${

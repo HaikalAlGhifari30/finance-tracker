@@ -1,16 +1,13 @@
 import { db } from "@/db";
 import { transactions, categories, accounts, members as membersTable } from "@/db/schema";
-import { auth } from "@/lib/auth";
+import { getCachedSession } from "@/lib/session";
 import { eq, desc, and, sql } from "drizzle-orm";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getMembers } from "@/app/actions/members";
 import IncomeClientPage from "./IncomeClientPage";
 
 export default async function IncomePage() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getCachedSession();
 
   if (!session?.user) redirect("/");
 
