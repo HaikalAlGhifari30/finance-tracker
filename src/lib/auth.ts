@@ -18,8 +18,7 @@ export const auth = betterAuth({
         expiresIn: 60 * 60 * 24 * 365, // Sesi berlaku 1 tahun agar pengguna tetap login dan tidak perlu berulang kali login
         updateAge: 60 * 60 * 24 * 7, // Hanya update updatedAt di DB Neon 7 hari sekali (menghemat query & storage DB)
         cookieCache: {
-            enabled: true,
-            maxAge: 5 * 60 // Cache sesi di cookie untuk menghemat query DB ke Neon
+            enabled: false, // Dinonaktifkan karena user.image (base64) membuat cookie session_data > 16KB dan memicu HTTP 431
         }
     },
     emailAndPassword: {

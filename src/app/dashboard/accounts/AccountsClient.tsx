@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { GlassCard } from "@/components/ui/GlassCard";
-import { Plus, Wallet, ArrowRightLeft, CreditCard, Landmark, Smartphone, Banknote, MoreVertical, Pencil, Trash2, X, ChevronRight, Search, ChevronLeft, Calendar, ChevronDown } from "lucide-react";
+import { Plus, Wallet, ArrowRightLeft, CreditCard, Landmark, Smartphone, Banknote, MoreVertical, Pencil, Trash2, X, ChevronRight, Search, ChevronLeft, Calendar, ChevronDown, Scale, Palette, Eye, EyeOff } from "lucide-react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { ACCOUNT_ICONS, ACCOUNT_TYPES, PRESET_ACCOUNTS, getAccountBrand } from "@/lib/constants";
 import { addAccount, updateAccount, deleteAccount, getTransferHistory } from "@/app/actions/accounts";
@@ -14,28 +14,63 @@ import { formatRupiah, unformatRupiah } from "@/lib/format";
 import { getMemberTagClass } from "@/lib/memberColors";
 import { createPortal } from "react-dom";
 import { MemberFilter } from "@/components/MemberFilter";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import AccountDetailModal, { type SharedOriginRect } from "./AccountDetailModal";
+import AdjustBalanceModal from "./AdjustBalanceModal";
+import CardDesignPickerModal from "./CardDesignPickerModal";
+import RollingNumber from "@/components/motion/RollingNumber";
+import ScrollReveal from "@/components/motion/ScrollReveal";
 
 interface Account {
   id: string;
   name: string;
   type: string;
   accountNumber: string | null;
+  cardDesign?: string | null;
   balance: number;
   createdAt: Date;
   memberId?: string | null;
 }
 
 export default function AccountsClient({ initialAccounts, initialTransferHistory, initialTransferTotal, user, categories, members }: { initialAccounts: Account[], initialTransferHistory: any[], initialTransferTotal: number, user: any, categories: any[], members: any[] }) {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const currentMember = searchParams.get("member") || "all";
+  const accountParam = searchParams.get("account");
+
+  const [accounts, setAccounts] = useState<Account[]>(initialAccounts);
+  useEffect(() => {
+    setAccounts(initialAccounts);
+  }, [initialAccounts]);
 
   // Filter accounts client-side
-  const filteredAccounts = initialAccounts.filter(acc => 
+  const filteredAccounts = accounts.filter(acc => 
     currentMember === "all" ? true : acc.memberId === currentMember
   );
 
-  const [accounts, setAccounts] = useState<Account[]>(initialAccounts);
+  // Detail Mutation, Adjust Balance & Card Design Modal States
+  const [showBalances, setShowBalances] = useState(true);
+  const [selectedDetailAccountId, setSelectedDetailAccountId] = useState<string | null>(null);
+  const [detailOriginRect, setDetailOriginRect] = useState<SharedOriginRect | null>(null);
+  const [adjustTargetAccountId, setAdjustTargetAccountId] = useState<string | null>(null);
+  const [designTargetAccountId, setDesignTargetAccountId] = useState<string | null>(null);
+  const [detailRefreshKey, setDetailRefreshKey] = useState(0);
+  const [transferRefreshKey, setTransferRefreshKey] = useState(0);
+  const handledDeepLinkRef = useRef<string | null>(null);
+  const skippedInitialTransferFetchRef = useRef(false);
+
+  useEffect(() => {
+    if (accountParam && accountParam !== handledDeepLinkRef.current) {
+      if (accounts.some((a) => a.id === accountParam)) {
+        handledDeepLinkRef.current = accountParam;
+        setSelectedDetailAccountId(accountParam);
+      }
+    }
+  }, [accountParam, accounts]);
+
+  const selectedDetailAccount = accounts.find((a) => a.id === selectedDetailAccountId) || null;
+  const adjustTargetAccount = accounts.find((a) => a.id === adjustTargetAccountId) || null;
+  const designTargetAccount = accounts.find((a) => a.id === designTargetAccountId) || null;
   
   // Transfer History State
   const [transferHistory, setTransferHistory] = useState(initialTransferHistory);
@@ -90,7 +125,19 @@ export default function AccountsClient({ initialAccounts, initialTransferHistory
     
     if (res.success) {
       toast.success(editingAccount ? "Rekening diperbarui" : "Rekening ditambahkan");
-      window.location.reload(); // Simple way to refresh data
+      if (editingAccount) {
+        setAccounts((prev) =>
+          prev.map((a) =>
+            a.id === editingAccount.id
+              ? { ...a, name, type, accountNumber: accountNumber || null }
+              : a
+          )
+        );
+      }
+      setShowAddModal(false);
+      setEditingAccount(null);
+      setDetailRefreshKey((k) => k + 1);
+      router.refresh();
     } else {
       toast.error(res.error || "Gagal menyimpan rekening");
     }
@@ -127,7 +174,14 @@ export default function AccountsClient({ initialAccounts, initialTransferHistory
 
     if (res.success) {
       toast.success("Rekening berhasil dihapus");
-      window.location.reload();
+      if (selectedDetailAccountId === accountToDelete) {
+        setSelectedDetailAccountId(null);
+      }
+      setAccounts((prev) => prev.filter((a) => a.id !== accountToDelete));
+      if (deleteMode === "TRANSFER" && account.balance > 0) {
+        setTransferRefreshKey((k) => k + 1);
+      }
+      router.refresh();
     } else {
       toast.error(res.error || "Gagal menghapus rekening");
     }
@@ -200,7 +254,20 @@ export default function AccountsClient({ initialAccounts, initialTransferHistory
 
     if (res.success) {
       toast.success("Transfer berhasil");
-      window.location.reload();
+      setAccounts((prev) =>
+        prev.map((a) => {
+          if (a.id === fromAccount) return { ...a, balance: a.balance - cleanAmount };
+          if (a.id === toAccount) return { ...a, balance: a.balance + cleanAmount };
+          return a;
+        })
+      );
+      setShowTransferModal(false);
+      setTransferAmount("");
+      setTransferDesc("");
+      setTransferPage(1);
+      setTransferRefreshKey((k) => k + 1);
+      setDetailRefreshKey((k) => k + 1);
+      router.refresh();
     } else {
       toast.error(res.error || "Gagal melakukan transfer");
     }
@@ -209,6 +276,11 @@ export default function AccountsClient({ initialAccounts, initialTransferHistory
 
   // Fetch Transfers Effect
   useEffect(() => {
+    if (!skippedInitialTransferFetchRef.current) {
+      skippedInitialTransferFetchRef.current = true;
+      return;
+    }
+
     const loadTransfers = async () => {
       setIsLoadingTransfers(true);
       try {
@@ -229,7 +301,7 @@ export default function AccountsClient({ initialAccounts, initialTransferHistory
     };
 
     loadTransfers();
-  }, [transferDate, transferViewMode, transferPage, transferLimit]);
+  }, [transferDate, transferViewMode, transferPage, transferLimit, transferRefreshKey]);
 
   const changeTransferPeriod = (delta: number) => {
     const newDate = new Date(transferDate);
@@ -262,9 +334,23 @@ export default function AccountsClient({ initialAccounts, initialTransferHistory
       <div className="p-5 md:p-6 rounded-[24px] bg-gradient-to-br from-[#0B6A6D] to-[#128684] dark:from-[#0A4D50] dark:to-[#0E6466] text-white shadow-[0_14px_32px_-14px_rgba(9,91,94,0.38)]">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-white/75 font-bold uppercase tracking-[0.15em] text-[10px] mb-1">Total Seluruh Saldo</p>
+            <div className="flex items-center gap-2 mb-1">
+              <p className="text-white/75 font-bold uppercase tracking-[0.15em] text-[10px]">Total Seluruh Saldo</p>
+              <button
+                type="button"
+                onClick={() => setShowBalances((v) => !v)}
+                aria-label={showBalances ? "Sembunyikan saldo" : "Tampilkan saldo"}
+                className="p-1 rounded-full bg-white/14 hover:bg-white/24 border border-white/15 transition-all cursor-pointer active:scale-95"
+              >
+                {showBalances ? <Eye className="w-3 h-3 text-white" /> : <EyeOff className="w-3 h-3 text-white" />}
+              </button>
+            </div>
             <h2 className="text-2xl md:text-3xl font-black text-white tracking-tight leading-none tabular-nums">
-              Rp {totalBalance.toLocaleString('id-ID')}
+              <RollingNumber
+                value={totalBalance}
+                masked={!showBalances}
+                maskText="••••••••"
+              />
             </h2>
           </div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/14 backdrop-blur-md rounded-full border border-white/20 shrink-0">
@@ -285,7 +371,7 @@ export default function AccountsClient({ initialAccounts, initialTransferHistory
               setTransferDesc("");
               setShowTransferModal(true);
             }}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 bg-white/14 hover:bg-white/22 text-white text-xs font-extrabold rounded-2xl border border-white/20 backdrop-blur-md transition-all whitespace-nowrap active:scale-95 cursor-pointer sm:min-w-[130px]"
+            className="flex items-center justify-center gap-2 px-4 py-2.5 bg-white/14 hover:bg-white/22 text-white text-xs font-extrabold rounded-2xl border border-white/20 backdrop-blur-md whitespace-nowrap ft-press cursor-pointer sm:min-w-[130px]"
           >
             <ArrowRightLeft className="w-3.5 h-3.5 text-[#CCF669]" /> <span>Transfer</span>
           </button>
@@ -298,7 +384,7 @@ export default function AccountsClient({ initialAccounts, initialTransferHistory
               setMemberId(currentMember !== "all" ? currentMember : members[0]?.id);
               setShowAddModal(true);
             }}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-[#F2FAFA] text-[#0B6A6D] text-xs font-black rounded-2xl shadow-sm transition-all whitespace-nowrap active:scale-95 cursor-pointer sm:min-w-[155px]"
+            className="flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-[#F2FAFA] text-[#0B6A6D] text-xs font-black rounded-2xl shadow-sm whitespace-nowrap ft-press cursor-pointer sm:min-w-[155px]"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" /> <span>Tambah Rekening</span>
           </button>
@@ -306,97 +392,170 @@ export default function AccountsClient({ initialAccounts, initialTransferHistory
       </div>
 
       {/* 2. Filter Bar BELOW Card (Right above wallet list for easy thumb filtering) */}
-      <div className="flex items-center justify-between gap-2.5">
-        <div className="flex-1 max-w-[240px]">
+      <div className="flex items-center justify-between gap-2.5 flex-wrap">
+        <div className="flex-1 min-w-[160px] max-w-[240px]">
           <MemberFilter members={members} className="w-full" />
         </div>
-        <span className="px-3 py-1.5 rounded-full bg-white dark:bg-[#101E20] border border-[#E4EFEF] dark:border-[#1B3134] text-[10.5px] font-extrabold text-[#5C7677] dark:text-[#86A4A5] shrink-0">
-          {filteredAccounts.length} Dompet
-        </span>
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="hidden sm:inline text-[11px] font-semibold text-[#7A9596] dark:text-[#86A4A5]">
+            Klik rekening untuk lihat kartu &amp; mutasi
+          </span>
+          <span className="px-3 py-1.5 rounded-full bg-white dark:bg-[#101E20] border border-[#E4EFEF] dark:border-[#1B3134] text-[10.5px] font-extrabold text-[#5C7677] dark:text-[#86A4A5] shrink-0">
+            {filteredAccounts.length} Dompet
+          </span>
+        </div>
       </div>
 
-      {/* Accounts List — Slim, Modern Horizontal Wallet Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5 md:gap-3.5">
-        {filteredAccounts.map((acc) => {
-          const config = getIcon(acc.name, acc.type);
-          const Icon = config.icon;
-          const memberObj = currentMember === "all" ? members.find(m => m.id === acc.memberId) : null;
-          
-          return (
-            <div
-              key={acc.id}
-              className="group relative flex items-center gap-3.5 px-3.5 py-3 md:px-4 md:py-3.5 rounded-[20px] bg-white dark:bg-[#101E20] border border-[#E4EFEF] dark:border-[#1B3134] shadow-[0_4px_18px_-10px_rgba(11,106,109,0.1)] hover:border-[#0E787B]/45 dark:hover:border-[#2A5357] hover:shadow-[0_10px_26px_-12px_rgba(11,106,109,0.16)] transition-all"
-            >
-              {/* Bank / E-Wallet Logo Badge */}
-              {config.logo ? (
-                <div className="w-14 h-10 md:w-16 md:h-11 rounded-[13px] bg-white border border-[#E6EFEF] dark:border-[#243E41] px-2 py-1.5 flex items-center justify-center shrink-0 shadow-2xs">
-                  <img
-                    src={config.logo}
-                    alt={acc.name}
-                    className="w-full h-full object-contain"
-                  />
-                </div>
-              ) : (
-                <div className={`w-14 h-10 md:w-16 md:h-11 rounded-[13px] ${config.bgColor} dark:bg-[#152B2D] border border-[#E6EFEF]/80 dark:border-[#20383B] flex items-center justify-center shrink-0`}>
-                  <Icon className="w-5 h-5" style={{ color: config.color }} />
-                </div>
-              )}
+      {/* 3. Accounts List — Original Slim Horizontal Wallet Cards */}
+      {filteredAccounts.length === 0 ? (
+        <div className="py-14 text-center rounded-[24px] bg-white dark:bg-[#101E20] border border-dashed border-[#D3E4E4] dark:border-[#213B3E]">
+          <Wallet className="w-8 h-8 text-[#8DA7A8] mx-auto mb-2.5" />
+          <p className="text-sm font-extrabold text-[#4F6B6C] dark:text-[#98B4B5]">
+            Belum ada rekening terdaftar
+          </p>
+          <p className="text-xs text-[#7A9596] mt-1">
+            Klik &quot;Tambah Rekening&quot; untuk mulai menambahkan rekening bank, e-wallet, atau tunai.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5 md:gap-3.5">
+          {filteredAccounts.map((acc, idx) => {
+            const config = getIcon(acc.name, acc.type);
+            const Icon = config.icon;
+            const memberObj = currentMember === "all" ? members.find(m => m.id === acc.memberId) : null;
+            
+            return (
+              <div
+                key={acc.id}
+                role="button"
+                tabIndex={0}
+                style={{ "--stagger-i": idx } as React.CSSProperties}
+                onClick={(e) => {
+                  const r = e.currentTarget.getBoundingClientRect();
+                  setDetailOriginRect({
+                    top: r.top,
+                    left: r.left,
+                    width: r.width,
+                    height: r.height,
+                  });
+                  setSelectedDetailAccountId(acc.id);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    const r = e.currentTarget.getBoundingClientRect();
+                    setDetailOriginRect({
+                      top: r.top,
+                      left: r.left,
+                      width: r.width,
+                      height: r.height,
+                    });
+                    setSelectedDetailAccountId(acc.id);
+                  }
+                }}
+                className="ft-stagger-item ft-press group relative flex items-center gap-3.5 px-3.5 py-3 md:px-4 md:py-3.5 rounded-[20px] bg-white dark:bg-[#101E20] border border-[#E4EFEF] dark:border-[#1B3134] shadow-[0_4px_18px_-10px_rgba(11,106,109,0.1)] hover:border-[#0E787B]/50 dark:hover:border-[#2A5357] hover:shadow-[0_10px_26px_-12px_rgba(11,106,109,0.18)] cursor-pointer"
+              >
+                {/* Bank / E-Wallet Logo Badge */}
+                {config.logo ? (
+                  <div className="w-14 h-10 md:w-16 md:h-11 rounded-[13px] bg-white border border-[#E6EFEF] dark:border-[#243E41] px-2 py-1.5 flex items-center justify-center shrink-0 shadow-2xs">
+                    <img
+                      src={config.logo}
+                      alt={acc.name}
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                ) : (
+                  <div className={`w-14 h-10 md:w-16 md:h-11 rounded-[13px] ${config.bgColor} dark:bg-[#152B2D] border border-[#E6EFEF]/80 dark:border-[#20383B] flex items-center justify-center shrink-0`}>
+                    <Icon className="w-5 h-5" style={{ color: config.color }} />
+                  </div>
+                )}
 
-              {/* Account Identity */}
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <h3 className="text-[13.5px] md:text-sm font-extrabold text-[#0F2324] dark:text-[#EAF3F3] truncate leading-tight">
-                    {acc.name}
-                  </h3>
-                  {memberObj && (
-                    <span className={`shrink-0 ${getMemberTagClass(memberObj.name || "", "sm")}`}>
-                      {memberObj.name}
-                    </span>
-                  )}
+                {/* Account Identity */}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <h3 className="text-[13.5px] md:text-sm font-extrabold text-[#0F2324] dark:text-[#EAF3F3] truncate leading-tight">
+                      {acc.name}
+                    </h3>
+                    {memberObj && (
+                      <span className={`shrink-0 ${getMemberTagClass(memberObj.name || "", "sm")}`}>
+                        {memberObj.name}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[10.5px] text-[#7A9596] dark:text-[#86A4A5] font-medium truncate mt-0.5">
+                    {acc.type === 'BANK' ? 'Bank' : acc.type === 'EWALLET' ? 'E-Wallet' : 'Tunai'}
+                    {acc.accountNumber ? ` • ${acc.accountNumber}` : ''}
+                  </p>
                 </div>
-                <p className="text-[10.5px] text-[#7A9596] dark:text-[#86A4A5] font-medium truncate mt-0.5">
-                  {acc.type === 'BANK' ? 'Bank' : acc.type === 'EWALLET' ? 'E-Wallet' : 'Tunai'}
-                  {acc.accountNumber ? ` • ${acc.accountNumber}` : ''}
-                </p>
-              </div>
 
-              {/* Balance & Slim Inline Actions */}
-              <div className="flex flex-col items-end shrink-0 gap-1">
-                <p className="text-[13.5px] md:text-[14.5px] font-black text-[#0B6A6D] dark:text-[#55E3A8] tracking-tight tabular-nums leading-none">
-                  Rp {acc.balance.toLocaleString('id-ID')}
-                </p>
-                <div className="flex items-center gap-1 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
-                  <button 
-                    type="button"
-                    onClick={() => {
-                      setEditingAccount(acc);
-                      setName(acc.name);
-                      setType(acc.type);
-                      setAccountNumber(acc.accountNumber || "");
-                      setShowAddModal(true);
-                    }}
-                    aria-label={`Edit ${acc.name}`}
-                    className="p-1 text-[#8DA7A8] hover:text-[#0B6A6D] dark:hover:text-[#55E3A8] hover:bg-[#EBF6F6] dark:hover:bg-[#173032] rounded-lg transition-colors cursor-pointer"
-                  >
-                    <Pencil className="w-3 h-3" />
-                  </button>
-                  <button 
-                    type="button"
-                    onClick={() => handleDelete(acc.id)}
-                    aria-label={`Hapus ${acc.name}`}
-                    className="p-1 text-[#8DA7A8] hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                  </button>
+                {/* Balance & Slim Inline Actions */}
+                <div className="flex flex-col items-end shrink-0 gap-1">
+                  <p className="text-[13.5px] md:text-[14.5px] font-black text-[#0B6A6D] dark:text-[#55E3A8] tracking-tight tabular-nums leading-none">
+                    {showBalances ? `Rp ${acc.balance.toLocaleString('id-ID')}` : "Rp •••••••"}
+                  </p>
+                  <div className="flex items-center gap-1 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDesignTargetAccountId(acc.id);
+                      }}
+                      aria-label={`Pilih desain kartu ${acc.name}`}
+                      title="Ganti Desain Kartu"
+                      className="p-1 text-[#8DA7A8] hover:text-[#0B6A6D] dark:hover:text-[#55E3A8] hover:bg-[#EBF6F6] dark:hover:bg-[#173032] rounded-lg transition-colors cursor-pointer"
+                    >
+                      <Palette className="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setAdjustTargetAccountId(acc.id);
+                      }}
+                      aria-label={`Sesuaikan saldo ${acc.name}`}
+                      title="Sesuaikan Saldo"
+                      className="p-1 text-[#8DA7A8] hover:text-[#0B6A6D] dark:hover:text-[#55E3A8] hover:bg-[#EBF6F6] dark:hover:bg-[#173032] rounded-lg transition-colors cursor-pointer"
+                    >
+                      <Scale className="w-3 h-3" />
+                    </button>
+                    <button 
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditingAccount(acc);
+                        setName(acc.name);
+                        setType(acc.type);
+                        setAccountNumber(acc.accountNumber || "");
+                        setShowAddModal(true);
+                      }}
+                      aria-label={`Edit ${acc.name}`}
+                      title="Edit Rekening"
+                      className="p-1 text-[#8DA7A8] hover:text-[#0B6A6D] dark:hover:text-[#55E3A8] hover:bg-[#EBF6F6] dark:hover:bg-[#173032] rounded-lg transition-colors cursor-pointer"
+                    >
+                      <Pencil className="w-3 h-3" />
+                    </button>
+                    <button 
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDelete(acc.id);
+                      }}
+                      aria-label={`Hapus ${acc.name}`}
+                      title="Hapus Rekening"
+                      className="p-1 text-[#8DA7A8] hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
       
       {/* Riwayat Transfer Section */}
-      <div className="space-y-4 md:space-y-5 pt-2">
+      <ScrollReveal className="space-y-4 md:space-y-5 pt-2">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
           <div className="flex items-center gap-2.5">
             <div className="p-2 bg-[#E9F7F5] dark:bg-[#132E30] rounded-xl">
@@ -538,7 +697,7 @@ export default function AccountsClient({ initialAccounts, initialTransferHistory
             </>
           )}
         </GlassCard>
-      </div>
+      </ScrollReveal>
 
 
       {/* Add/Edit Account Modal — Deep Teal Geometric Concept */}
@@ -1049,6 +1208,86 @@ export default function AccountsClient({ initialAccounts, initialTransferHistory
           </div>
         );
       })(), document.body)}
+
+      {/* Detail Mutasi Rekening Modal (Persistent mount for smooth exit & Shared Element FLIP) */}
+      <AccountDetailModal
+        account={selectedDetailAccount}
+        originRect={detailOriginRect}
+        memberName={
+          selectedDetailAccount?.memberId
+            ? members.find((m) => m.id === selectedDetailAccount.memberId)?.name ?? null
+            : null
+        }
+        refreshKey={detailRefreshKey}
+        disableEscape={Boolean(adjustTargetAccountId || designTargetAccountId || showAddModal || showTransferModal)}
+        onClose={() => setSelectedDetailAccountId(null)}
+        onOpenAdjust={() => {
+          if (selectedDetailAccount) {
+            setAdjustTargetAccountId(selectedDetailAccount.id);
+          }
+        }}
+        onOpenTransfer={() => {
+          if (!selectedDetailAccount) return;
+          setFromMember(selectedDetailAccount.memberId || members[0]?.id || "");
+          setFromAccount(selectedDetailAccount.id);
+          setToMember("");
+          setToAccount("");
+          setTransferAmount("");
+          setTransferDesc("");
+          setShowTransferModal(true);
+        }}
+        onOpenDesign={() => {
+          if (selectedDetailAccount) {
+            setDesignTargetAccountId(selectedDetailAccount.id);
+          }
+        }}
+        onOpenEdit={() => {
+          if (!selectedDetailAccount) return;
+          setEditingAccount(selectedDetailAccount);
+          setName(selectedDetailAccount.name);
+          setType(selectedDetailAccount.type);
+          setAccountNumber(selectedDetailAccount.accountNumber || "");
+          setShowAddModal(true);
+        }}
+      />
+
+      {/* Katalog Pilih Desain Kartu Modal */}
+      <CardDesignPickerModal
+        account={designTargetAccount}
+        memberName={
+          designTargetAccount?.memberId
+            ? members.find((m) => m.id === designTargetAccount.memberId)?.name ?? null
+            : null
+        }
+        onClose={() => setDesignTargetAccountId(null)}
+        onSaved={(designId) => {
+          if (designTargetAccount) {
+            setAccounts((prev) =>
+              prev.map((a) =>
+                a.id === designTargetAccount.id ? { ...a, cardDesign: designId } : a
+              )
+            );
+          }
+          router.refresh();
+        }}
+      />
+
+      {/* Penyesuaian Saldo (Rekonsiliasi) Modal */}
+      <AdjustBalanceModal
+        account={adjustTargetAccount}
+        onClose={() => setAdjustTargetAccountId(null)}
+        onAdjusted={(newBalance) => {
+          if (adjustTargetAccount) {
+            setAccounts((prev) =>
+              prev.map((a) =>
+                a.id === adjustTargetAccount.id ? { ...a, balance: newBalance } : a
+              )
+            );
+          }
+          setDetailRefreshKey((k) => k + 1);
+          router.refresh();
+        }}
+      />
     </div>
   );
 }

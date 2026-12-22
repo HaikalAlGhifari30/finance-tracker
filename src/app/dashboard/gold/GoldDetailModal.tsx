@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { X, Sparkles, Award, Scale, Banknote, Calendar, User, FileText, Trash2, Edit3, DollarSign, TrendingUp, TrendingDown, Info } from "lucide-react";
+import { X, Sparkles, Award, Scale, Banknote, Calendar, User, FileText, Trash2, Edit3, DollarSign, TrendingUp, TrendingDown, Info, Wallet, PiggyBank } from "lucide-react";
 import { getMemberTagClass } from "@/lib/memberColors";
 import { getGoldAssetIcon } from "@/lib/goldIcons";
 import { formatPurityPercentage } from "@/lib/format";
@@ -113,6 +113,24 @@ export default function GoldDetailModal({
                 </span>
                 <span className="font-bold text-gray-800 dark:text-gray-200">
                   Rp {purchasePrice.toLocaleString("id-ID")}
+                </span>
+              </div>
+
+              <div className="flex justify-between items-center py-1 border-b border-[#E4EFEF] dark:border-[#1B3134] text-xs">
+                <span className="font-bold text-gray-400 flex items-center gap-2">
+                  {asset.fundingSource === "SAVINGS" ? (
+                    <PiggyBank className="w-3.5 h-3.5 text-amber-500" />
+                  ) : (
+                    <Wallet className="w-3.5 h-3.5 text-[#0B6A6D] dark:text-[#55E3A8]" />
+                  )}
+                  Sumber Dana:
+                </span>
+                <span className="font-bold text-gray-800 dark:text-gray-200 text-right">
+                  {asset.fundingSource === "ACCOUNT"
+                    ? `Rekening • ${asset.accountName || "Rekening"}`
+                    : asset.fundingSource === "SAVINGS"
+                    ? `Tabungan • ${asset.goalName || "Tabungan Umum"}`
+                    : "Tanpa Potong Saldo"}
                 </span>
               </div>
 

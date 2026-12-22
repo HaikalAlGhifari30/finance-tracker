@@ -50,7 +50,7 @@ export default async function RootLayout({
         <meta name="google" content="notranslate" />
         <meta name="color-scheme" content={isDark ? "dark" : "light"} />
       </head>
-      <body className={`${inter.className} min-h-[100dvh] w-full bg-[#F3F6F6] dark:bg-[#091314] antialiased selection:bg-teal-500/30`} suppressHydrationWarning>
+      <body className={`${inter.className} min-h-[100dvh] w-full bg-[#F8FCFC] dark:bg-[#091314] fintrack-geo-pattern-light antialiased selection:bg-teal-500/30`} suppressHydrationWarning>
         <ThemeProvider>
           {children}
           <Toaster

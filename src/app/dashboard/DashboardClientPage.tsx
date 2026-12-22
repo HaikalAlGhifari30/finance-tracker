@@ -16,6 +16,8 @@ import { GoldBarIcon } from "@/components/icons/GoldBarIcon";
 import MenuOrderModal from "./MenuOrderModal";
 import DueRemindersModal, { UrgentRemindersBanner } from "./DueRemindersModal";
 import type { DueReminderItem } from "@/lib/due-reminders";
+import RollingNumber from "@/components/motion/RollingNumber";
+import ScrollReveal from "@/components/motion/ScrollReveal";
 
 const DEFAULT_MENU_ORDER = [
   "accounts",
@@ -224,39 +226,55 @@ export default function DashboardClientPage({
     [accounts]
   );
 
-  // Build 3 hero quick tiles matching the reference 3-pill strip
-  const heroQuickCards = useMemo(() => {
+  // Portfolio composition for the Hero Portfolio Bar + 3 Uniform Mini Tiles
+  const portfolioTiles = useMemo(() => {
+    const rekeningVal = Math.max(0, liquidAssets);
+    const tabunganVal = Math.max(0, totalSavingsPool);
+    const emasVal = Math.max(0, totalGoldValue);
+    const positiveSum = rekeningVal + tabunganVal + emasVal;
+
+    const calcPct = (val: number) =>
+      positiveSum > 0 ? Math.round((val / positiveSum) * 100) : 0;
+
     return [
       {
+        key: "rekening",
         href: "/dashboard/accounts",
         label: "Rekening",
-        sub: renderBalance(liquidAssets, "Rp"),
+        amount: liquidAssets,
+        displayAmount: renderBalance(liquidAssets, "Rp"),
+        pct: calcPct(rekeningVal),
+        barWidth: positiveSum > 0 ? (rekeningVal / positiveSum) * 100 : 0,
+        dotColor: "#CCF669",
+        barColor: "#CCF669",
         icon: Wallet,
-        featured: true,
       },
       {
+        key: "tabungan",
         href: "/dashboard/savings",
         label: "Tabungan",
-        sub: renderBalance(totalSavingsPool, "Rp"),
+        amount: totalSavingsPool,
+        displayAmount: renderBalance(totalSavingsPool, "Rp"),
+        pct: calcPct(tabunganVal),
+        barWidth: positiveSum > 0 ? (tabunganVal / positiveSum) * 100 : 0,
+        dotColor: "#5CE1E6",
+        barColor: "#5CE1E6",
         icon: Trophy,
-        featured: false,
       },
       {
+        key: "emas",
         href: "/dashboard/gold",
-        label: "Aset Emas",
-        sub: renderBalance(totalGoldValue, "Rp"),
+        label: "Emas",
+        amount: totalGoldValue,
+        displayAmount: renderBalance(totalGoldValue, "Rp"),
+        pct: calcPct(emasVal),
+        barWidth: positiveSum > 0 ? (emasVal / positiveSum) * 100 : 0,
+        dotColor: "#FBBF24",
+        barColor: "#FBBF24",
         icon: GoldBarIcon,
-        featured: false,
-      },
-      {
-        href: "/dashboard/debts",
-        label: "Hutang",
-        sub: renderBalance(totalPayable, "Rp"),
-        icon: HandCoins,
-        featured: false,
       },
     ];
-  }, [liquidAssets, totalSavingsPool, totalGoldValue, totalPayable, showBalances]);
+  }, [liquidAssets, totalSavingsPool, totalGoldValue, showBalances]);
 
   const serviceTiles = useMemo(() => [
     { key: "accounts", href: "/dashboard/accounts", label: "Rekening", icon: Wallet, count: accounts.length > 0 ? accounts.length : undefined },
@@ -352,11 +370,16 @@ export default function DashboardClientPage({
                     </button>
                   </div>
                   <h3
-                    className={`text-3xl md:text-4xl lg:text-[42px] font-black tracking-tight leading-none ${
+                    className={`text-3xl md:text-4xl lg:text-[42px] font-black tracking-tight leading-none tabular-nums ${
                       overallTotalAssets < 0 && showBalances ? "text-rose-200" : "text-white"
                     }`}
                   >
-                    {renderBalance(overallTotalAssets)}
+                    <RollingNumber
+                      value={Math.abs(overallTotalAssets)}
+                      prefix={overallTotalAssets < 0 && showBalances ? "-Rp " : "Rp "}
+                      masked={!showBalances}
+                      maskText="•••••••"
+                    />
                   </h3>
                 </div>
 
@@ -380,43 +403,71 @@ export default function DashboardClientPage({
                 </button>
               </div>
 
-              {/* Frosted Wallet Pills */}
-              <div className="flex flex-wrap items-center gap-2.5">
+              {/* Compact Unified 3-Column Glass Strip */}
+              <div className="rounded-[20px] bg-white/12 border border-white/18 backdrop-blur-md overflow-hidden">
+                <div className="h-[3px] w-full bg-white/10 flex">
+                  {portfolioTiles.map(
+                    (tile) =>
+                      tile.barWidth > 0 && (
+                        <div
+                          key={tile.key}
+                          style={{
+                            width: `${tile.barWidth}%`,
+                            backgroundColor: tile.barColor,
+                          }}
+                          className="h-full transition-all duration-500"
+                          title={`${tile.label}: ${tile.pct}%`}
+                        />
+                      )
+                  )}
+                </div>
+
+                <div className="grid grid-cols-3 divide-x divide-white/15">
+                  {portfolioTiles.map((tile) => (
+                    <Link
+                      key={tile.key}
+                      href={tile.href}
+                      className="px-3.5 py-3 flex flex-col gap-0.5 hover:bg-white/10 transition-colors min-w-0"
+                    >
+                      <div className="flex items-center justify-between gap-1 min-w-0">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-white/80 truncate">
+                          <span
+                            className="w-1.5 h-1.5 rounded-full shrink-0"
+                            style={{ backgroundColor: tile.dotColor }}
+                          />
+                          {tile.label}
+                        </span>
+                        <span className="text-[10px] font-extrabold text-white/60 tabular-nums shrink-0">
+                          {tile.pct}%
+                        </span>
+                      </div>
+                      <p className="text-xs md:text-[13px] font-black text-white tracking-tight tabular-nums truncate mt-0.5">
+                        {tile.displayAmount}
+                      </p>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+
+              {/* Frosted Liquid, Debt & Member Pills */}
+              <div className="flex flex-wrap items-center gap-2">
                 <div
-                  className="inline-flex items-center gap-2 rounded-full bg-white/12 border border-[#CCF669]/40 backdrop-blur-md px-4 py-2 text-xs font-bold text-white"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white/12 border border-[#CCF669]/40 backdrop-blur-md px-3.5 py-1.5 text-[11px] font-bold text-white"
                   title="Total Rekening + Tabungan"
                 >
                   <Wallet className="w-3.5 h-3.5 text-[#CCF669]" />
                   <span className="text-white/80 font-medium">Likuid</span>
-                  <span className="font-black">{renderBalance(liquidTotal)}</span>
+                  <span className="font-black tabular-nums">{renderBalance(liquidTotal)}</span>
                 </div>
-
-                <Link
-                  href="/dashboard/savings"
-                  className="inline-flex items-center gap-2 rounded-full bg-white/10 hover:bg-white/18 border border-white/15 backdrop-blur-md px-3.5 py-2 text-[11px] font-bold text-white transition-all"
-                >
-                  <Trophy className="w-3.5 h-3.5 text-[#CCF669]" />
-                  <span className="text-white/75 font-medium">Tabungan:</span>
-                  <span>{renderBalance(totalSavingsPool)}</span>
-                </Link>
-
-                <Link
-                  href="/dashboard/gold"
-                  className="inline-flex items-center gap-2 rounded-full bg-white/10 hover:bg-white/18 border border-white/15 backdrop-blur-md px-3.5 py-2 text-[11px] font-bold text-white transition-all"
-                >
-                  <GoldBarIcon className="w-3.5 h-3.5 text-amber-300" />
-                  <span className="text-white/75 font-medium">Emas:</span>
-                  <span>{renderBalance(totalGoldValue)}</span>
-                </Link>
 
                 {totalPayable > 0 && (
                   <Link
                     href="/dashboard/debts"
-                    className="inline-flex items-center gap-2 rounded-full bg-orange-500/20 hover:bg-orange-500/30 border border-orange-300/35 backdrop-blur-md px-3.5 py-2 text-[11px] font-bold text-orange-100 transition-all"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-orange-500/20 hover:bg-orange-500/30 border border-orange-300/35 backdrop-blur-md px-3.5 py-1.5 text-[11px] font-bold text-orange-100 transition-all"
                   >
                     <HandCoins className="w-3.5 h-3.5 text-orange-200" />
-                    <span className="font-medium">Hutang:</span>
-                    <span className="font-black">{renderBalance(totalPayable)}</span>
+                    <span className="font-medium">Hutang</span>
+                    <span className="font-black tabular-nums">{renderBalance(totalPayable)}</span>
                   </Link>
                 )}
 
@@ -424,10 +475,10 @@ export default function DashboardClientPage({
                   <Link
                     key={m.id}
                     href={`/dashboard/accounts?member=${m.id}`}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/18 border border-white/15 backdrop-blur-md px-3.5 py-2 text-[11px] font-bold text-white transition-all"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/18 border border-white/15 backdrop-blur-md px-3 py-1.5 text-[11px] font-bold text-white transition-all"
                   >
                     <span className="text-white/70 font-medium">{m.name}:</span>
-                    <span>{renderBalance(m.balance)}</span>
+                    <span className="tabular-nums">{renderBalance(m.balance)}</span>
                   </Link>
                 ))}
               </div>
@@ -449,8 +500,8 @@ export default function DashboardClientPage({
                 <p className="text-[#6B8586] dark:text-[#7E9C9D] text-[10px] font-extrabold uppercase tracking-widest mb-1">
                   Pemasukan ({viewMode === "monthly" ? "Bulan Ini" : "Tahun Ini"})
                 </p>
-                <h3 className="text-xl md:text-2xl font-black text-[#0B6A6D] dark:text-[#55E3A8] tracking-tight">
-                  Rp {stats.income.toLocaleString("id-ID")}
+                <h3 className="text-xl md:text-2xl font-black text-[#0B6A6D] dark:text-[#55E3A8] tracking-tight tabular-nums">
+                  {renderBalance(stats.income)}
                 </h3>
               </div>
               <div className="flex flex-col gap-1.5 mt-4 pt-3 border-t border-[#EEF5F5] dark:border-[#1B3134]">
@@ -459,8 +510,8 @@ export default function DashboardClientPage({
                     <span className="font-bold text-[#6B8586] dark:text-[#7E9C9D] uppercase tracking-wider">
                       {m.name}
                     </span>
-                    <span className="font-black text-[#0F2324] dark:text-[#D9ECEC]">
-                      Rp {(stats.incomeByMember[m.id] || 0).toLocaleString("id-ID")}
+                    <span className="font-black text-[#0F2324] dark:text-[#D9ECEC] tabular-nums">
+                      {renderBalance(stats.incomeByMember[m.id] || 0)}
                     </span>
                   </div>
                 ))}
@@ -483,8 +534,8 @@ export default function DashboardClientPage({
                 <p className="text-[#6B8586] dark:text-[#7E9C9D] text-[10px] font-extrabold uppercase tracking-widest mb-1">
                   Pengeluaran ({viewMode === "monthly" ? "Bulan Ini" : "Tahun Ini"})
                 </p>
-                <h3 className="text-xl md:text-2xl font-black text-rose-600 dark:text-rose-400 tracking-tight">
-                  Rp {stats.expense.toLocaleString("id-ID")}
+                <h3 className="text-xl md:text-2xl font-black text-rose-600 dark:text-rose-400 tracking-tight tabular-nums">
+                  {renderBalance(stats.expense)}
                 </h3>
               </div>
               <div className="flex flex-col gap-1.5 mt-4 pt-3 border-t border-[#EEF5F5] dark:border-[#1B3134]">
@@ -493,8 +544,8 @@ export default function DashboardClientPage({
                     <span className="font-bold text-[#6B8586] dark:text-[#7E9C9D] uppercase tracking-wider">
                       {m.name}
                     </span>
-                    <span className="font-black text-[#0F2324] dark:text-[#D9ECEC]">
-                      Rp {(stats.expenseByMember[m.id] || 0).toLocaleString("id-ID")}
+                    <span className="font-black text-[#0F2324] dark:text-[#D9ECEC] tabular-nums">
+                      {renderBalance(stats.expenseByMember[m.id] || 0)}
                     </span>
                   </div>
                 ))}
@@ -539,9 +590,10 @@ export default function DashboardClientPage({
                   const Icon = config.icon;
                   const memberObj = members?.find((m) => m.id === acc.memberId);
                   return (
-                    <div
+                    <Link
                       key={acc.id}
-                      className="flex items-center gap-4 p-4 bg-[#F4F8F8] dark:bg-[#142527] rounded-[20px] border border-[#E6EFEF] dark:border-[#1E3639] hover:border-[#0E787B]/40 transition-all group"
+                      href={`/dashboard/accounts?account=${acc.id}`}
+                      className="flex items-center gap-4 p-4 bg-[#F4F8F8] dark:bg-[#142527] rounded-[20px] border border-[#E6EFEF] dark:border-[#1E3639] hover:border-[#0E787B]/50 hover:shadow-xs transition-all group"
                     >
                       {config.logo ? (
                         <div className="w-14 h-10 rounded-xl bg-white border border-[#E6EFEF] dark:border-[#243E41] px-2 py-1.5 flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform shrink-0">
@@ -567,7 +619,8 @@ export default function DashboardClientPage({
                           {renderBalance(acc.balance)}
                         </p>
                       </div>
-                    </div>
+                      <ChevronRight className="w-4 h-4 text-[#8DA7A8] group-hover:text-[#0B6A6D] dark:group-hover:text-[#55E3A8] group-hover:translate-x-0.5 transition-all shrink-0" />
+                    </Link>
                   );
                 })
               )}
@@ -666,19 +719,21 @@ export default function DashboardClientPage({
         </div>
 
         {/* Log Aktivitas Keuangan */}
-        <GlassCard className="p-0 overflow-hidden flex flex-col">
-          <div className="p-6 md:p-7 border-b border-[#E8F0F0] dark:border-[#1B3134] flex justify-between items-center bg-[#F8FBFB] dark:bg-[#132325]">
-            <h3 className="font-black text-lg text-[#0F2324] dark:text-[#EAF3F3] tracking-tight flex items-center gap-3">
-              <span className="w-9 h-9 rounded-xl bg-[#E9F7F5] dark:bg-[#132E30] text-[#0B6A6D] dark:text-[#55E3A8] flex items-center justify-center">
-                <List className="w-5 h-5" />
-              </span>
-              Aktivitas Keuangan
-            </h3>
-          </div>
-          <div className="flex-1">
-            <ActivityLogClient activities={filteredActivities} />
-          </div>
-        </GlassCard>
+        <ScrollReveal>
+          <GlassCard className="p-0 overflow-hidden flex flex-col">
+            <div className="p-6 md:p-7 border-b border-[#E8F0F0] dark:border-[#1B3134] flex justify-between items-center bg-[#F8FBFB] dark:bg-[#132325]">
+              <h3 className="font-black text-lg text-[#0F2324] dark:text-[#EAF3F3] tracking-tight flex items-center gap-3">
+                <span className="w-9 h-9 rounded-xl bg-[#E9F7F5] dark:bg-[#132E30] text-[#0B6A6D] dark:text-[#55E3A8] flex items-center justify-center">
+                  <List className="w-5 h-5" />
+                </span>
+                Aktivitas Keuangan
+              </h3>
+            </div>
+            <div className="flex-1">
+              <ActivityLogClient activities={filteredActivities} />
+            </div>
+          </GlassCard>
+        </ScrollReveal>
       </div>
 
       {/* ==================== MOBILE LAYOUT (Deep Teal Geometric FinTech Concept) ==================== */}
@@ -740,11 +795,11 @@ export default function DashboardClientPage({
             </div>
 
             {/* Centered Hero Total Balance */}
-            <div className="text-center pt-0.5">
+            <div className="text-center pt-0.5 px-0.5">
               <button
                 type="button"
                 onClick={() => setShowBalances(!showBalances)}
-                className="inline-flex items-center gap-1.5 text-[11px] font-medium text-white/80 hover:text-white transition-colors"
+                className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-white/80 hover:text-white transition-colors"
               >
                 <span>Total Aset Bersih</span>
                 {showBalances ? (
@@ -755,85 +810,108 @@ export default function DashboardClientPage({
               </button>
 
               <h2
-                className={`mt-0.5 text-[28px] font-black tracking-tight leading-none ${
+                className={`mt-0.5 text-[28px] font-black tracking-tight leading-none tabular-nums ${
                   overallTotalAssets < 0 && showBalances ? "text-rose-200" : "text-white"
                 }`}
               >
-                {renderBalance(overallTotalAssets)}
+                <RollingNumber
+                  value={Math.abs(overallTotalAssets)}
+                  prefix={overallTotalAssets < 0 && showBalances ? "-Rp " : "Rp "}
+                  masked={!showBalances}
+                  maskText="•••••••"
+                />
               </h2>
 
-              {/* Centered Frosted Liquid Pill + Optional Debt Pill */}
-              <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
+              {/* Centered Compact Pills: Liquid + Optional Debt */}
+              <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5">
                 <div
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white/12 border border-[#CCF669]/50 backdrop-blur-md px-3.5 py-1.5 text-[11px] text-white shadow-inner"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white/12 border border-[#CCF669]/45 backdrop-blur-md px-3 py-1 text-[10.5px] text-white"
                   title="Total Rekening + Tabungan"
                 >
-                  <Wallet className="w-3.5 h-3.5 text-[#CCF669] shrink-0" />
+                  <Wallet className="w-3 h-3 text-[#CCF669] shrink-0" />
                   <span className="text-white/80 font-medium">Likuid</span>
-                  <span className="font-extrabold tracking-tight">
-                    {renderBalance(liquidTotal)}
+                  <span className="font-extrabold tracking-tight tabular-nums">
+                    <RollingNumber
+                      value={liquidTotal}
+                      masked={!showBalances}
+                      maskText="•••••••"
+                    />
                   </span>
                 </div>
 
                 {totalPayable > 0 && (
                   <Link
                     href="/dashboard/debts"
-                    className="inline-flex items-center gap-1.5 rounded-full bg-orange-500/20 border border-orange-300/40 backdrop-blur-md px-3 py-1.5 text-[11px] text-orange-100 shadow-inner active:scale-95 transition-transform"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-orange-500/20 border border-orange-300/40 backdrop-blur-md px-3 py-1 text-[10.5px] text-orange-100 ft-press-sm"
                   >
-                    <HandCoins className="w-3.5 h-3.5 text-orange-200 shrink-0" />
+                    <HandCoins className="w-3 h-3 text-orange-200 shrink-0" />
                     <span className="font-medium">Hutang</span>
-                    <span className="font-extrabold tracking-tight">
-                      {renderBalance(totalPayable)}
+                    <span className="font-extrabold tracking-tight tabular-nums">
+                      <RollingNumber
+                        value={totalPayable}
+                        masked={!showBalances}
+                        maskText="•••••••"
+                      />
                     </span>
                   </Link>
                 )}
               </div>
             </div>
 
-            {/* 4 Quick-Switch Compact Horizontal Cards in 2x2 Grid */}
-            <div className="grid grid-cols-2 gap-2 pt-0.5">
-              {heroQuickCards.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <Link
-                    key={card.href + card.label}
-                    href={card.href}
-                    className={`rounded-[18px] px-3 py-3 flex flex-col gap-1.5 transition-transform active:scale-95 min-w-0 ${
-                      card.featured
-                        ? "bg-white text-[#0B6A6D] shadow-[0_8px_20px_-8px_rgba(0,0,0,0.22)]"
-                        : "bg-white/15 border border-white/20 text-white backdrop-blur-md"
-                    }`}
-                  >
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <Icon
-                        className={`w-4 h-4 shrink-0 ${
-                          card.featured ? "text-[#0B6A6D]" : "text-white"
-                        }`}
+            {/* 1 Unified Compact Glass Strip (3 Columns with Hairline Dividers) */}
+            <div className="rounded-[18px] bg-white/13 border border-white/20 backdrop-blur-md overflow-hidden shadow-[0_8px_24px_-12px_rgba(0,0,0,0.28)]">
+              <div className="h-[3px] w-full bg-white/10 flex">
+                {portfolioTiles.map(
+                  (tile) =>
+                    tile.barWidth > 0 && (
+                      <div
+                        key={tile.key}
+                        style={{
+                          width: `${tile.barWidth}%`,
+                          backgroundColor: tile.barColor,
+                        }}
+                        className="h-full transition-all duration-500"
                       />
-                      <p
-                        className={`text-[12px] font-extrabold leading-tight truncate ${
-                          card.featured ? "text-[#0B6A6D]" : "text-white"
-                        }`}
-                      >
-                        {card.label}
-                      </p>
+                    )
+                )}
+              </div>
+
+              <div className="grid grid-cols-3 divide-x divide-white/15">
+                {portfolioTiles.map((tile) => (
+                  <Link
+                    key={tile.key}
+                    href={tile.href}
+                    className="px-2.5 py-2.5 flex flex-col gap-0.5 active:bg-white/10 transition-colors min-w-0"
+                  >
+                    <div className="flex items-center justify-between gap-1 min-w-0">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-white/80 truncate">
+                        <span
+                          className="w-1.5 h-1.5 rounded-full shrink-0"
+                          style={{ backgroundColor: tile.dotColor }}
+                        />
+                        {tile.label}
+                      </span>
+                      <span className="text-[9px] font-extrabold text-white/60 tabular-nums shrink-0">
+                        {tile.pct}%
+                      </span>
                     </div>
-                    <p
-                      className={`text-[12.5px] font-black tracking-tight leading-tight truncate tabular-nums ${
-                        card.featured ? "text-[#0F2324]" : "text-white"
-                      }`}
-                    >
-                      {card.sub}
+                    <p className="text-[11.5px] font-black text-white tracking-tight leading-tight truncate tabular-nums mt-0.5">
+                      <RollingNumber
+                        value={tile.amount}
+                        prefix="Rp"
+                        masked={!showBalances}
+                        maskText="•••••••"
+                      />
                     </p>
                   </Link>
-                );
-              })}
+                ))}
+              </div>
             </div>
           </div>
         </section>
 
         {/* 2. Curved Light Sheet Overlapping the Hero */}
-        <div className="-mt-5 relative z-20 rounded-t-[26px] bg-[#F3F6F6] dark:bg-[#091314] px-4 pt-3.5 space-y-3">
+        <div className="-mt-5 relative z-20 rounded-t-[26px] bg-[#F8FCFC] dark:bg-[#091314] fintrack-geo-pattern-light px-4 pt-3.5 space-y-3">
           {/* Urgent H-1 / Today / Overdue Reminders Banner (Mobile) */}
           <UrgentRemindersBanner
             items={urgentReminders}
@@ -905,7 +983,12 @@ export default function DashboardClientPage({
                       : "text-rose-600 dark:text-rose-400"
                   }`}
                 >
-                  {isSurplus ? "+" : "-"}Rp {Math.abs(stats.net).toLocaleString("id-ID")}
+                  <RollingNumber
+                    value={Math.abs(stats.net)}
+                    prefix={showBalances ? (isSurplus ? "+Rp " : "-Rp ") : "Rp "}
+                    masked={!showBalances}
+                    maskText="•••••••"
+                  />
                 </p>
               </div>
               <span className="inline-flex items-center gap-0.5 rounded-full bg-white dark:bg-[#101E20] border border-[#DCEAEA] dark:border-[#1E3639] px-2 py-0.5 text-[9.5px] font-extrabold text-[#0B6A6D] dark:text-[#55E3A8] shrink-0">
@@ -930,7 +1013,11 @@ export default function DashboardClientPage({
                     </div>
                   </div>
                   <h3 className="text-[14px] font-black text-[#0B6A6D] dark:text-[#55E3A8] tracking-tight tabular-nums mt-1.5 leading-none">
-                    Rp {stats.income.toLocaleString("id-ID")}
+                    <RollingNumber
+                      value={stats.income}
+                      masked={!showBalances}
+                      maskText="•••••••"
+                    />
                   </h3>
                 </div>
                 {members?.length > 0 && (
@@ -941,7 +1028,7 @@ export default function DashboardClientPage({
                           {m.name}
                         </span>
                         <span className="font-extrabold text-[#0F2324] dark:text-[#D9ECEC] shrink-0 tabular-nums">
-                          Rp {(stats.incomeByMember[m.id] || 0).toLocaleString("id-ID")}
+                          {renderBalance(stats.incomeByMember[m.id] || 0)}
                         </span>
                       </div>
                     ))}
@@ -963,7 +1050,11 @@ export default function DashboardClientPage({
                     </div>
                   </div>
                   <h3 className="text-[14px] font-black text-rose-600 dark:text-rose-400 tracking-tight tabular-nums mt-1.5 leading-none">
-                    Rp {stats.expense.toLocaleString("id-ID")}
+                    <RollingNumber
+                      value={stats.expense}
+                      masked={!showBalances}
+                      maskText="•••••••"
+                    />
                   </h3>
                 </div>
                 {members?.length > 0 && (
@@ -974,7 +1065,7 @@ export default function DashboardClientPage({
                           {m.name}
                         </span>
                         <span className="font-extrabold text-[#0F2324] dark:text-[#D9ECEC] shrink-0 tabular-nums">
-                          Rp {(stats.expenseByMember[m.id] || 0).toLocaleString("id-ID")}
+                          {renderBalance(stats.expenseByMember[m.id] || 0)}
                         </span>
                       </div>
                     ))}
@@ -1014,14 +1105,16 @@ export default function DashboardClientPage({
               </div>
             </div>
 
+            {/* Primary Top-4 Menu Row (Stagger + Tactile Press) */}
             <div className="grid grid-cols-4 gap-y-3 gap-x-2">
-              {(showAllMenus ? orderedServiceTiles : orderedServiceTiles.slice(0, 4)).map((tile) => {
+              {orderedServiceTiles.slice(0, 4).map((tile, idx) => {
                 const Icon = tile.icon;
                 return (
                   <Link
                     key={tile.href}
                     href={tile.href}
-                    className="group flex flex-col items-center text-center gap-1.5 active:scale-95 transition-transform"
+                    style={{ "--stagger-i": idx } as React.CSSProperties}
+                    className="ft-stagger-item ft-press-sm group flex flex-col items-center text-center gap-1.5"
                   >
                     <div className="relative w-12 h-12 rounded-[16px] bg-[#F2F7F7] dark:bg-[#152628] group-hover:bg-[#E4F2F2] dark:group-hover:bg-[#1B3336] border border-[#E5EFEF] dark:border-[#1E3639] flex items-center justify-center transition-colors">
                       <Icon className="w-[21px] h-[21px] text-[#0B6A6D] dark:text-[#55E3A8]" />
@@ -1043,134 +1136,178 @@ export default function DashboardClientPage({
                 );
               })}
             </div>
-          </div>
 
-          {/* Progress Target Tabungan (Mobile) */}
-          {mainGoal && (
-            <Link href="/dashboard/savings" className="block active:scale-[0.98] transition-transform">
-              <div
-                className={`p-5 rounded-[24px] relative overflow-hidden text-white shadow-[0_12px_30px_-12px_rgba(9,91,94,0.45)] ${
-                  Number(mainGoal.balance) >= Number(mainGoal.targetAmount)
-                    ? "bg-gradient-to-br from-amber-500 to-yellow-600"
-                    : "fintrack-teal-hero"
-                }`}
-              >
-                <div className="relative z-10">
-                  <div className="flex justify-between items-start mb-3.5">
-                    <div>
-                      <p className="text-[9.5px] font-extrabold uppercase tracking-widest mb-0.5 text-white/75">
-                        Target Prioritas
-                      </p>
-                      <h3 className="text-sm font-black text-white">{mainGoal.name}</h3>
-                    </div>
-                    <div className="w-8 h-8 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center">
-                      <Trophy className="w-4 h-4 text-[#CCF669]" />
-                    </div>
-                  </div>
-
-                  <div className="h-2 rounded-full overflow-hidden bg-white/20">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-[#CCF669] to-[#4FE3A4] transition-all duration-1000"
-                      style={{
-                        width: `${Math.min(
-                          (Number(mainGoal.balance) / Number(mainGoal.targetAmount)) * 100,
-                          100
-                        )}%`,
-                      }}
-                    />
-                  </div>
-                  <div className="mt-2 flex justify-between text-[10px] font-bold text-white/85">
-                    <span>{renderBalance(Number(mainGoal.balance))}</span>
-                    <span className="text-[#CCF669] font-extrabold">
-                      {Math.min(
-                        (Number(mainGoal.balance) / Number(mainGoal.targetAmount)) * 100,
-                        100
-                      ).toFixed(0)}
-                      %
-                    </span>
+            {/* Smooth Layout Animation (CSS Grid Row 0fr -> 1fr) for "Menu Lainnya" */}
+            {orderedServiceTiles.length > 4 && (
+              <div className="ft-collapse" data-open={showAllMenus}>
+                <div className="ft-collapse-inner">
+                  <div className="grid grid-cols-4 gap-y-3 gap-x-2 pt-3">
+                    {orderedServiceTiles.slice(4).map((tile) => {
+                      const Icon = tile.icon;
+                      return (
+                        <Link
+                          key={tile.href}
+                          href={tile.href}
+                          tabIndex={showAllMenus ? 0 : -1}
+                          className="ft-press-sm group flex flex-col items-center text-center gap-1.5"
+                        >
+                          <div className="relative w-12 h-12 rounded-[16px] bg-[#F2F7F7] dark:bg-[#152628] group-hover:bg-[#E4F2F2] dark:group-hover:bg-[#1B3336] border border-[#E5EFEF] dark:border-[#1E3639] flex items-center justify-center transition-colors">
+                            <Icon className="w-[21px] h-[21px] text-[#0B6A6D] dark:text-[#55E3A8]" />
+                            {tile.count !== undefined && (
+                              <span className="absolute -top-1.5 -right-1.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#E5533D] text-white text-[9px] font-black flex items-center justify-center shadow-xs ring-2 ring-white dark:ring-[#101E20]">
+                                {tile.count}
+                              </span>
+                            )}
+                            {tile.ribbon && (
+                              <span className="absolute -top-1.5 -right-2 rounded-full bg-gradient-to-r from-[#B45309] via-[#D97706] to-[#F59E0B] px-1.5 py-0.5 text-[7px] font-black uppercase tracking-wider text-white shadow-xs ring-2 ring-white dark:ring-[#101E20]">
+                                {tile.ribbon}
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-[10.5px] font-bold text-[#1B3334] dark:text-[#D5E9E9] leading-tight truncate max-w-full">
+                            {tile.label}
+                          </span>
+                        </Link>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
-            </Link>
-          )}
-
-          {/* Riwayat Terakhir */}
-          <div className="bg-white dark:bg-[#101E20] rounded-[26px] p-4 border border-[#E6EFEF] dark:border-[#1B3134] shadow-[0_8px_28px_-12px_rgba(11,106,109,0.08)]">
-            <div className="flex justify-between items-center">
-              <button
-                onClick={() => setIsHistoryExpanded(!isHistoryExpanded)}
-                className="flex items-center gap-2 text-[#0F2324] dark:text-[#EAF3F3] select-none active:opacity-80 transition-opacity"
-              >
-                <h3 className="font-black text-sm tracking-tight">Riwayat Terakhir</h3>
-                <ChevronDown
-                  className={`w-4 h-4 text-[#6B8586] transition-transform duration-300 ${
-                    isHistoryExpanded ? "rotate-180" : ""
-                  }`}
-                />
-              </button>
-              <Link
-                href="/dashboard/expenses"
-                className="text-[10.5px] font-extrabold text-[#0B6A6D] dark:text-[#55E3A8] bg-[#EBF6F6] dark:bg-[#152D30] px-3 py-1 rounded-full active:scale-95 transition-transform"
-              >
-                Lihat Semua
-              </Link>
-            </div>
-
-            {isHistoryExpanded && (
-              <div className="space-y-3.5 mt-4 animate-fade-in">
-                {filteredActivities.slice(0, 5).map((act, i) => (
-                  <div key={i} className="flex items-center justify-between gap-2.5">
-                    <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <div
-                        className={`w-10 h-10 rounded-[14px] flex items-center justify-center shrink-0 ${
-                          act.type === "INCOME"
-                            ? "bg-[#E9F7F5] text-[#0B6A6D] dark:bg-[#132E30] dark:text-[#55E3A8]"
-                            : "bg-rose-50 text-rose-500 dark:bg-rose-950/40 dark:text-rose-400"
-                        }`}
-                      >
-                        {act.type === "INCOME" ? (
-                          <TrendingUp className="w-4 h-4" />
-                        ) : (
-                          <TrendingDown className="w-4 h-4" />
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 mb-0.5 min-w-0">
-                          <p className="text-xs font-bold text-[#0F2324] dark:text-[#EAF3F3] leading-tight truncate flex-1">
-                            {act.description}
-                          </p>
-                          {act.memberName && (
-                            <span className={`${getMemberTagClass(act.memberName)} shrink-0`}>
-                              {act.memberName}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-[10px] text-[#7A9495] font-medium truncate">
-                          {format(new Date(act.date), "dd MMM", { locale: id })} •{" "}
-                          {act.categoryName || (act.type === "SAVING" ? "Tabungan" : "Umum")}
-                        </p>
-                      </div>
-                    </div>
-                    <span
-                      className={`text-xs font-black whitespace-nowrap shrink-0 ${
-                        act.type === "INCOME"
-                          ? "text-[#0B6A6D] dark:text-[#55E3A8]"
-                          : "text-[#0F2324] dark:text-[#EAF3F3]"
-                      }`}
-                    >
-                      {act.type === "INCOME" ? "+" : "-"}Rp{" "}
-                      {Number(act.amount).toLocaleString("id-ID")}
-                    </span>
-                  </div>
-                ))}
-                {filteredActivities.length === 0 && (
-                  <div className="text-center py-6 text-[#7A9495] text-xs font-bold">
-                    Belum ada transaksi
-                  </div>
-                )}
-              </div>
             )}
           </div>
+
+          {/* Progress Target Tabungan (Mobile) — Scroll Reveal */}
+          {mainGoal && (
+            <ScrollReveal>
+              <Link href="/dashboard/savings" className="block ft-press">
+                <div
+                  className={`p-5 rounded-[24px] relative overflow-hidden text-white shadow-[0_12px_30px_-12px_rgba(9,91,94,0.45)] ${
+                    Number(mainGoal.balance) >= Number(mainGoal.targetAmount)
+                      ? "bg-gradient-to-br from-amber-500 to-yellow-600"
+                      : "fintrack-teal-hero"
+                  }`}
+                >
+                  <div className="relative z-10">
+                    <div className="flex justify-between items-start mb-3.5">
+                      <div>
+                        <p className="text-[9.5px] font-extrabold uppercase tracking-widest mb-0.5 text-white/75">
+                          Target Prioritas
+                        </p>
+                        <h3 className="text-sm font-black text-white">{mainGoal.name}</h3>
+                      </div>
+                      <div className="w-8 h-8 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center">
+                        <Trophy className="w-4 h-4 text-[#CCF669]" />
+                      </div>
+                    </div>
+
+                    <div className="h-2 rounded-full overflow-hidden bg-white/20">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-[#CCF669] to-[#4FE3A4] transition-all duration-700"
+                        style={{
+                          width: `${Math.min(
+                            (Number(mainGoal.balance) / Number(mainGoal.targetAmount)) * 100,
+                            100
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                    <div className="mt-2 flex justify-between text-[10px] font-bold text-white/85">
+                      <span>{renderBalance(Number(mainGoal.balance))}</span>
+                      <span className="text-[#CCF669] font-extrabold">
+                        {Math.min(
+                          (Number(mainGoal.balance) / Number(mainGoal.targetAmount)) * 100,
+                          100
+                        ).toFixed(0)}
+                        %
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </Link>
+            </ScrollReveal>
+          )}
+
+          {/* Riwayat Terakhir — Scroll Reveal + Smooth Layout Collapse */}
+          <ScrollReveal>
+            <div className="bg-white dark:bg-[#101E20] rounded-[26px] p-4 border border-[#E6EFEF] dark:border-[#1B3134] shadow-[0_8px_28px_-12px_rgba(11,106,109,0.08)]">
+              <div className="flex justify-between items-center">
+                <button
+                  onClick={() => setIsHistoryExpanded(!isHistoryExpanded)}
+                  className="flex items-center gap-2 text-[#0F2324] dark:text-[#EAF3F3] select-none active:opacity-80 transition-opacity cursor-pointer"
+                >
+                  <h3 className="font-black text-sm tracking-tight">Riwayat Terakhir</h3>
+                  <ChevronDown
+                    className={`w-4 h-4 text-[#6B8586] transition-transform duration-[240ms] [transition-timing-function:var(--ft-ease-standard)] ${
+                      isHistoryExpanded ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+                <Link
+                  href="/dashboard/expenses"
+                  className="text-[10.5px] font-extrabold text-[#0B6A6D] dark:text-[#55E3A8] bg-[#EBF6F6] dark:bg-[#152D30] px-3 py-1 rounded-full ft-press-sm"
+                >
+                  Lihat Semua
+                </Link>
+              </div>
+
+              <div className="ft-collapse" data-open={isHistoryExpanded}>
+                <div className="ft-collapse-inner">
+                  <div className="space-y-3.5 pt-4">
+                    {filteredActivities.slice(0, 5).map((act, i) => (
+                      <div key={i} className="flex items-center justify-between gap-2.5">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <div
+                            className={`w-10 h-10 rounded-[14px] flex items-center justify-center shrink-0 ${
+                              act.type === "INCOME"
+                                ? "bg-[#E9F7F5] text-[#0B6A6D] dark:bg-[#132E30] dark:text-[#55E3A8]"
+                                : "bg-rose-50 text-rose-500 dark:bg-rose-950/40 dark:text-rose-400"
+                            }`}
+                          >
+                            {act.type === "INCOME" ? (
+                              <TrendingUp className="w-4 h-4" />
+                            ) : (
+                              <TrendingDown className="w-4 h-4" />
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2 mb-0.5 min-w-0">
+                              <p className="text-xs font-bold text-[#0F2324] dark:text-[#EAF3F3] leading-tight truncate flex-1">
+                                {act.description}
+                              </p>
+                              {act.memberName && (
+                                <span className={`${getMemberTagClass(act.memberName)} shrink-0`}>
+                                  {act.memberName}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[10px] text-[#7A9495] font-medium truncate">
+                              {format(new Date(act.date), "dd MMM", { locale: id })} •{" "}
+                              {act.categoryName || (act.type === "SAVING" ? "Tabungan" : "Umum")}
+                            </p>
+                          </div>
+                        </div>
+                        <span
+                          className={`text-xs font-black whitespace-nowrap shrink-0 ${
+                            act.type === "INCOME"
+                              ? "text-[#0B6A6D] dark:text-[#55E3A8]"
+                              : "text-[#0F2324] dark:text-[#EAF3F3]"
+                          }`}
+                        >
+                          {act.type === "INCOME" ? "+" : "-"}Rp{" "}
+                          {Number(act.amount).toLocaleString("id-ID")}
+                        </span>
+                      </div>
+                    ))}
+                    {filteredActivities.length === 0 && (
+                      <div className="text-center py-6 text-[#7A9495] text-xs font-bold">
+                        Belum ada transaksi
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </ScrollReveal>
         </div>
       </div>
 

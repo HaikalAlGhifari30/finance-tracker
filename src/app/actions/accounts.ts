@@ -1,14 +1,14 @@
 "use server";
 
 import { db } from "@/db";
-import { accounts, transactions, categories, expenses, income, members } from "@/db/schema";
+import { accounts, transactions, categories, goals, members } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { getCachedSession } from "@/lib/session";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { eq, and, sql, or, desc, aliasedTable } from "drizzle-orm";
+import { eq, and, sql, or, desc, asc, aliasedTable } from "drizzle-orm";
 
-export async function addAccount(name: string, type: string, memberId: string, accountNumber?: string) {
+export async function addAccount(name: string, type: string, memberId: string, accountNumber?: string, cardDesign?: string | null) {
   const session = await auth.api.getSession({
     headers: await headers()
   });
@@ -21,6 +21,7 @@ export async function addAccount(name: string, type: string, memberId: string, a
       name,
       type,
       accountNumber: accountNumber || null,
+      cardDesign: cardDesign || null,
       userId: session.user.id,
       memberId: memberId,
       createdAt: new Date(),
@@ -35,7 +36,7 @@ export async function addAccount(name: string, type: string, memberId: string, a
   }
 }
 
-export async function updateAccount(id: string, name: string, type: string, accountNumber?: string) {
+export async function updateAccount(id: string, name: string, type: string, accountNumber?: string, cardDesign?: string | null) {
   const session = await auth.api.getSession({
     headers: await headers()
   });
@@ -43,12 +44,22 @@ export async function updateAccount(id: string, name: string, type: string, acco
   if (!session?.user) return { error: "Unauthorized" };
 
   try {
+    const updateValues: {
+      name: string;
+      type: string;
+      accountNumber: string | null;
+      cardDesign?: string | null;
+    } = {
+      name,
+      type,
+      accountNumber: accountNumber || null,
+    };
+    if (cardDesign !== undefined) {
+      updateValues.cardDesign = cardDesign;
+    }
+
     await db.update(accounts)
-      .set({
-        name,
-        type,
-        accountNumber: accountNumber || null,
-      })
+      .set(updateValues)
       .where(
         and(
           eq(accounts.id, id),
@@ -62,6 +73,32 @@ export async function updateAccount(id: string, name: string, type: string, acco
   } catch (error) {
     console.error("Failed to update account:", error);
     return { error: "Failed to update account" };
+  }
+}
+
+export async function updateAccountCardDesign(id: string, cardDesign: string | null) {
+  const session = await auth.api.getSession({
+    headers: await headers()
+  });
+
+  if (!session?.user) return { error: "Unauthorized" };
+
+  try {
+    await db.update(accounts)
+      .set({ cardDesign: cardDesign || null })
+      .where(
+        and(
+          eq(accounts.id, id),
+          eq(accounts.userId, session.user.id)
+        )
+      );
+
+    revalidatePath("/dashboard/accounts");
+    revalidatePath("/dashboard");
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to update card design:", error);
+    return { error: "Gagal menyimpan desain kartu" };
   }
 }
 
@@ -98,6 +135,10 @@ export async function deleteAccount(id: string, destinationAccountId?: string, s
       if (t.type === 'INCOME' && t.accountId === id) {
         balance += amount;
       } else if (t.type === 'EXPENSE' && t.accountId === id) {
+        balance -= amount;
+      } else if (t.type === 'DEBT_IN' && t.accountId === id) {
+        balance += amount;
+      } else if (t.type === 'DEBT_OUT' && t.accountId === id) {
         balance -= amount;
       } else if (t.type === 'TRANSFER') {
         if (t.destinationAccountId === id) {
@@ -316,5 +357,302 @@ export async function getTransferHistory(params?: { month?: number, year?: numbe
   } catch (error) {
     console.error("Failed to fetch transfer history:", error);
     return { data: [], total: 0 };
+  }
+}
+
+export interface AccountMutationItem {
+  id: string;
+  date: string;
+  createdAt: string;
+  type: string;
+  direction: "IN" | "OUT";
+  amount: number;
+  delta: number;
+  balanceAfter: number;
+  description: string | null;
+  categoryName: string | null;
+  counterpartAccountName: string | null;
+  goalName: string | null;
+  memberName: string | null;
+}
+
+function getAccountTransactionDelta(
+  t: {
+    type: string;
+    amount: string | number;
+    accountId: string | null;
+    destinationAccountId: string | null;
+  },
+  targetAccountId: string
+): { affects: boolean; delta: number; direction: "IN" | "OUT" } {
+  const amount = Number(t.amount) || 0;
+  if (t.type === "INCOME" && t.accountId === targetAccountId) {
+    return { affects: true, delta: amount, direction: "IN" };
+  }
+  if (t.type === "EXPENSE" && t.accountId === targetAccountId) {
+    return { affects: true, delta: -amount, direction: "OUT" };
+  }
+  if (t.type === "DEBT_IN" && t.accountId === targetAccountId) {
+    return { affects: true, delta: amount, direction: "IN" };
+  }
+  if (t.type === "DEBT_OUT" && t.accountId === targetAccountId) {
+    return { affects: true, delta: -amount, direction: "OUT" };
+  }
+  if (t.type === "TRANSFER") {
+    const isIn = t.destinationAccountId === targetAccountId;
+    const isOut = t.accountId === targetAccountId;
+    if (isIn && !isOut) return { affects: true, delta: amount, direction: "IN" };
+    if (isOut && !isIn) return { affects: true, delta: -amount, direction: "OUT" };
+    if (isIn && isOut) return { affects: true, delta: 0, direction: "IN" };
+  }
+  if (t.type === "SAVING" && t.accountId === targetAccountId) {
+    return { affects: true, delta: -amount, direction: "OUT" };
+  }
+  if (t.type === "WITHDRAWAL" && t.destinationAccountId === targetAccountId) {
+    return { affects: true, delta: amount, direction: "IN" };
+  }
+  return { affects: false, delta: 0, direction: "OUT" };
+}
+
+export async function getAccountMutations(accountId: string): Promise<{
+  success: boolean;
+  error?: string;
+  currentBalance: number;
+  items: AccountMutationItem[];
+}> {
+  const session = await getCachedSession();
+  if (!session?.user) {
+    return { success: false, error: "Unauthorized", currentBalance: 0, items: [] };
+  }
+
+  try {
+    const [acc] = await db
+      .select()
+      .from(accounts)
+      .where(and(eq(accounts.id, accountId), eq(accounts.userId, session.user.id)))
+      .limit(1)
+      .execute();
+
+    if (!acc) {
+      return { success: false, error: "Rekening tidak ditemukan", currentBalance: 0, items: [] };
+    }
+
+    const fromAcc = aliasedTable(accounts, "mut_from_acc");
+    const toAcc = aliasedTable(accounts, "mut_to_acc");
+
+    const rows = await db
+      .select({
+        id: transactions.id,
+        date: transactions.date,
+        createdAt: transactions.createdAt,
+        type: transactions.type,
+        amount: transactions.amount,
+        description: transactions.description,
+        accountId: transactions.accountId,
+        destinationAccountId: transactions.destinationAccountId,
+        categoryName: categories.name,
+        fromAccountName: fromAcc.name,
+        toAccountName: toAcc.name,
+        goalName: goals.name,
+        memberName: members.name,
+      })
+      .from(transactions)
+      .leftJoin(categories, eq(transactions.categoryId, categories.id))
+      .leftJoin(fromAcc, eq(transactions.accountId, fromAcc.id))
+      .leftJoin(toAcc, eq(transactions.destinationAccountId, toAcc.id))
+      .leftJoin(goals, eq(transactions.goalId, goals.id))
+      .leftJoin(members, eq(transactions.memberId, members.id))
+      .where(
+        and(
+          eq(transactions.userId, session.user.id),
+          or(
+            eq(transactions.accountId, accountId),
+            eq(transactions.destinationAccountId, accountId)
+          )
+        )
+      )
+      .orderBy(asc(transactions.date), asc(transactions.createdAt))
+      .execute();
+
+    let runningBalance = 0;
+    const chronological: AccountMutationItem[] = [];
+
+    for (const row of rows) {
+      const { affects, delta, direction } = getAccountTransactionDelta(row, accountId);
+      if (!affects) continue;
+
+      runningBalance += delta;
+
+      let counterpartAccountName: string | null = null;
+      if (row.type === "TRANSFER") {
+        counterpartAccountName =
+          direction === "IN"
+            ? row.fromAccountName || "(Rekening dihapus)"
+            : row.toAccountName || "(Rekening dihapus)";
+      }
+
+      chronological.push({
+        id: row.id,
+        date: row.date instanceof Date ? row.date.toISOString() : String(row.date),
+        createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : String(row.createdAt),
+        type: row.type,
+        direction,
+        amount: Number(row.amount) || 0,
+        delta,
+        balanceAfter: runningBalance,
+        description: row.description,
+        categoryName: row.categoryName,
+        counterpartAccountName,
+        goalName: row.goalName,
+        memberName: row.memberName,
+      });
+    }
+
+    // Return newest first (date DESC, createdAt DESC)
+    chronological.reverse();
+
+    return {
+      success: true,
+      currentBalance: runningBalance,
+      items: chronological,
+    };
+  } catch (error) {
+    console.error("Failed to fetch account mutations:", error);
+    return {
+      success: false,
+      error: "Gagal memuat mutasi rekening",
+      currentBalance: 0,
+      items: [],
+    };
+  }
+}
+
+export async function adjustAccountBalance(input: {
+  accountId: string;
+  actualBalance: number;
+  date?: string;
+  note?: string;
+}) {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session?.user) return { error: "Unauthorized" };
+
+  const { accountId, actualBalance, date, note } = input;
+  if (!accountId || !Number.isFinite(actualBalance) || actualBalance < 0) {
+    return { error: "Nominal saldo sebenarnya tidak valid" };
+  }
+
+  try {
+    const [acc] = await db
+      .select()
+      .from(accounts)
+      .where(and(eq(accounts.id, accountId), eq(accounts.userId, session.user.id)))
+      .limit(1)
+      .execute();
+
+    if (!acc) return { error: "Rekening tidak ditemukan" };
+
+    const accountTransactions = await db
+      .select({
+        type: transactions.type,
+        amount: transactions.amount,
+        accountId: transactions.accountId,
+        destinationAccountId: transactions.destinationAccountId,
+      })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.userId, session.user.id),
+          or(
+            eq(transactions.accountId, accountId),
+            eq(transactions.destinationAccountId, accountId)
+          )
+        )
+      )
+      .execute();
+
+    let currentBalance = 0;
+    for (const t of accountTransactions) {
+      const { affects, delta } = getAccountTransactionDelta(t, accountId);
+      if (affects) currentBalance += delta;
+    }
+
+    const diff = Math.round((actualBalance - currentBalance) * 100) / 100;
+    if (diff === 0) {
+      return { error: "Saldo sudah sesuai dengan catatan saat ini" };
+    }
+
+    const txType: "INCOME" | "EXPENSE" = diff > 0 ? "INCOME" : "EXPENSE";
+    const absAmount = Math.abs(diff);
+
+    // Find or create "Penyesuaian" category for INCOME or EXPENSE
+    const existingCats = await db
+      .select()
+      .from(categories)
+      .where(
+        and(
+          eq(categories.userId, session.user.id),
+          eq(categories.type, txType),
+          sql`lower(${categories.name}) = lower('Penyesuaian')`
+        )
+      )
+      .limit(1)
+      .execute();
+
+    let categoryId: string;
+    if (existingCats.length === 0) {
+      categoryId = crypto.randomUUID();
+      await db.insert(categories).values({
+        id: categoryId,
+        name: "Penyesuaian",
+        userId: session.user.id,
+        type: txType,
+      });
+    } else {
+      categoryId = existingCats[0].id;
+    }
+
+    const cleanNote = note?.trim();
+    const description = cleanNote
+      ? `Penyesuaian saldo: ${cleanNote}`
+      : `Penyesuaian saldo (${acc.name})`;
+
+    const txDate = date
+      ? date.includes("T")
+        ? new Date(date)
+        : new Date(`${date}T12:00:00`)
+      : new Date();
+
+    await db.insert(transactions).values({
+      id: crypto.randomUUID(),
+      amount: absAmount.toString(),
+      description,
+      date: txDate,
+      userId: session.user.id,
+      memberId: acc.memberId || null,
+      type: txType,
+      categoryId,
+      accountId: acc.id,
+      createdAt: new Date(),
+    });
+
+    revalidatePath("/dashboard");
+    revalidatePath("/dashboard/accounts");
+    revalidatePath("/dashboard/income");
+    revalidatePath("/dashboard/expenses");
+    revalidatePath("/dashboard/reports");
+    revalidatePath("/dashboard/budget");
+
+    return {
+      success: true,
+      diff,
+      txType,
+      newBalance: actualBalance,
+    };
+  } catch (error) {
+    console.error("Failed to adjust account balance:", error);
+    return { error: "Gagal menyesuaikan saldo rekening" };
   }
 }

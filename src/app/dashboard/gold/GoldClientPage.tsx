@@ -9,19 +9,22 @@ import { GoldBarIcon } from "@/components/icons/GoldBarIcon";
 import GoldModal from "./GoldModal";
 import SellGoldModal from "./SellGoldModal";
 import GoldDetailModal from "./GoldDetailModal";
-import { deleteGoldAsset } from "@/app/actions/gold";
+import { deleteGoldAsset, type GoldFundingContext } from "@/app/actions/gold";
 import { getGoldAssetIcon } from "@/lib/goldIcons";
 import { GoldCoinIcon, GoldRingIcon } from "@/components/icons/GoldAssetIcons";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { formatPurityPercentage } from "@/lib/format";
 import { createPortal } from "react-dom";
+import RollingNumber from "@/components/motion/RollingNumber";
+import SlidingSegment from "@/components/motion/SlidingSegment";
 
 interface GoldClientPageProps {
   initialAssets: any[];
   members: any[];
+  fundingContext: GoldFundingContext;
 }
 
-export default function GoldClientPage({ initialAssets, members }: GoldClientPageProps) {
+export default function GoldClientPage({ initialAssets, members, fundingContext }: GoldClientPageProps) {
   const router = useRouter();
   const [assets, setAssets] = useState<any[]>(initialAssets);
 
@@ -191,30 +194,17 @@ export default function GoldClientPage({ initialAssets, members }: GoldClientPag
             </p>
           </div>
 
-          <div className="inline-flex items-center rounded-full bg-black/20 p-0.5 border border-white/12">
-            <button
-              type="button"
-              onClick={() => setIsSummaryFlipped(false)}
-              className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold transition-all cursor-pointer ${
-                !isSummaryFlipped
-                  ? "bg-white text-[#0B4649] shadow-xs"
-                  : "text-white/75 hover:text-white"
-              }`}
-            >
-              Total
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsSummaryFlipped(true)}
-              className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold transition-all cursor-pointer ${
-                isSummaryFlipped
-                  ? "bg-white text-[#0B4649] shadow-xs"
-                  : "text-white/75 hover:text-white"
-              }`}
-            >
-              Rincian
-            </button>
-          </div>
+          <SlidingSegment<"total" | "detail">
+            options={[
+              { key: "total", label: "Total" },
+              { key: "detail", label: "Rincian" },
+            ]}
+            value={isSummaryFlipped ? "detail" : "total"}
+            onChange={(next) => setIsSummaryFlipped(next === "detail")}
+            className="min-w-[136px] !bg-black/20 !border-white/15 !p-0.5"
+            pillClassName="!bg-white !top-0.5 !bottom-0.5 !left-0.5"
+            buttonClassName="!py-1 !px-2.5 !text-[10px] !text-white/80 data-[active=true]:!text-[#0B4649]"
+          />
         </div>
 
         {/* Dynamic In-Place Content (Exact height, zero white gap!) */}
@@ -223,7 +213,11 @@ export default function GoldClientPage({ initialAssets, members }: GoldClientPag
             <div className="flex items-baseline justify-between gap-3 flex-wrap">
               <div className="flex items-baseline gap-1.5">
                 <h2 className="text-3xl md:text-4xl font-black text-amber-300 tracking-tight tabular-nums leading-none">
-                  {summaryMetrics.totalWeight.toLocaleString("id-ID", { maximumFractionDigits: 3 })}
+                  <RollingNumber
+                    value={summaryMetrics.totalWeight}
+                    prefix=""
+                    maximumFractionDigits={3}
+                  />
                 </h2>
                 <span className="text-sm font-bold text-white/80">gram</span>
               </div>
@@ -235,7 +229,7 @@ export default function GoldClientPage({ initialAssets, members }: GoldClientPag
             <p className="text-[11px] font-semibold text-white/75 mt-2">
               Total Dana Pembelian:{" "}
               <span className="font-extrabold text-white tabular-nums">
-                Rp {summaryMetrics.totalPurchaseCost.toLocaleString("id-ID")}
+                <RollingNumber value={summaryMetrics.totalPurchaseCost} />
               </span>
             </p>
           </div>
@@ -423,7 +417,8 @@ export default function GoldClientPage({ initialAssets, members }: GoldClientPag
               <div
                 key={asset.id}
                 onClick={() => handleOpenDetail(asset)}
-                className="bg-white dark:bg-[#101E20] rounded-[20px] p-4 border border-[#E4EFEF] dark:border-[#1B3134] shadow-[0_4px_18px_-10px_rgba(11,106,109,0.08)] hover:border-[#0E787B]/45 dark:hover:border-[#2A5357] transition-all cursor-pointer space-y-2.5 group"
+                style={{ "--stagger-i": filteredAssets.indexOf(asset) } as React.CSSProperties}
+                className="ft-stagger-item ft-press bg-white dark:bg-[#101E20] rounded-[20px] p-4 border border-[#E4EFEF] dark:border-[#1B3134] shadow-[0_4px_18px_-10px_rgba(11,106,109,0.08)] hover:border-[#0E787B]/45 dark:hover:border-[#2A5357] cursor-pointer space-y-2.5 group"
               >
                 {/* Row 1: Icon + Title + Status Badge */}
                 <div className="flex justify-between items-start gap-2">
@@ -470,6 +465,16 @@ export default function GoldClientPage({ initialAssets, members }: GoldClientPag
                     <span>
                       {new Date(asset.purchaseDate).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}
                     </span>
+                    {asset.fundingSource === "ACCOUNT" && asset.accountName && (
+                      <span className="px-1.5 py-0.5 rounded-md bg-[#EBF6F6] dark:bg-[#143032] text-[#0B6A6D] dark:text-[#55E3A8] text-[9.5px] font-extrabold">
+                        {asset.accountName}
+                      </span>
+                    )}
+                    {asset.fundingSource === "SAVINGS" && (
+                      <span className="px-1.5 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-[9.5px] font-extrabold">
+                        {asset.goalName || "Tabungan"}
+                      </span>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-1.5">
@@ -506,7 +511,7 @@ export default function GoldClientPage({ initialAssets, members }: GoldClientPag
               </button>
             </div>
             <p className="text-xs text-[#5C7677] dark:text-[#98B4B5] leading-relaxed font-medium">
-              Modul Emas digunakan untuk mencatat aset emas fisik. Pembelian dan penjualan emas tidak otomatis mengubah saldo rekening, pemasukan, pengeluaran, tabungan, atau alokasi dana FinTrack.
+              Modul Emas digunakan untuk mencatat portofolio aset emas fisik. Saat membeli emas, Anda dapat memilih memotong saldo langsung dari <strong>Rekening</strong>, <strong>Tabungan / Target</strong>, atau <strong>Catat Saja</strong> (untuk aset lama/hadiah). Saat menjual emas, hasil jual juga bisa langsung dimasukkan ke Rekening atau Tabungan.
             </p>
             <button
               onClick={() => setIsInfoModalOpen(false)}
@@ -594,6 +599,7 @@ export default function GoldClientPage({ initialAssets, members }: GoldClientPag
         isOpen={isGoldModalOpen}
         onClose={() => setIsGoldModalOpen(false)}
         members={members}
+        fundingContext={fundingContext}
         initialData={modalInitialData}
         onSuccess={handleSuccess}
       />
@@ -602,6 +608,8 @@ export default function GoldClientPage({ initialAssets, members }: GoldClientPag
         isOpen={isSellModalOpen}
         onClose={() => setIsSellModalOpen(false)}
         asset={targetSellAsset}
+        members={members}
+        fundingContext={fundingContext}
         onSuccess={handleSuccess}
       />
 
@@ -619,7 +627,12 @@ export default function GoldClientPage({ initialAssets, members }: GoldClientPag
         onCancel={() => setDeleteTargetId(null)}
         onConfirm={handleDelete}
         title="Hapus Aset Emas"
-        message="Apakah Anda yakin ingin menghapus data emas ini? Data yang dihapus tidak dapat dikembalikan."
+        message={
+          assets.find((a) => a.id === deleteTargetId)?.purchaseTransactionId ||
+          assets.find((a) => a.id === deleteTargetId)?.saleTransactionId
+            ? "Apakah Anda yakin ingin menghapus data emas ini? Transaksi pemotongan/penambahan saldo rekening atau tabungan yang terkait juga akan ikut dihapus dan saldo akan dikembalikan."
+            : "Apakah Anda yakin ingin menghapus data emas ini? Data yang dihapus tidak dapat dikembalikan."
+        }
         confirmLabel="Ya, Hapus"
       />
     </div>

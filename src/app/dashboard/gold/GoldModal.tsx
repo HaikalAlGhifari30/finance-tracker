@@ -1,21 +1,24 @@
 "use client";
 
-import { useState, useEffect, useTransition } from "react";
+import { useState, useEffect, useTransition, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { X, Award, Banknote, Calendar, FileText, Loader2, Sparkles, User, Tag, ShieldCheck, AlertCircle } from "lucide-react";
-import { createGoldAsset, updateGoldAsset } from "@/app/actions/gold";
+import { X, Award, Banknote, Calendar, FileText, Loader2, Sparkles, User, Tag, ShieldCheck, AlertCircle, Wallet, PiggyBank } from "lucide-react";
+import { createGoldAsset, updateGoldAsset, type GoldFundingContext, type GoldFundingSource } from "@/app/actions/gold";
 import { GoldCoinIcon, GoldRingIcon } from "@/components/icons/GoldAssetIcons";
 import { formatRupiah, formatPurityPercentage } from "@/lib/format";
+import { toast } from "sonner";
+import SlidingSegment from "@/components/motion/SlidingSegment";
 
 interface GoldModalProps {
   isOpen: boolean;
   onClose: () => void;
   members: any[];
+  fundingContext: GoldFundingContext;
   initialData?: any;
   onSuccess?: () => void;
 }
 
-export default function GoldModal({ isOpen, onClose, members, initialData, onSuccess }: GoldModalProps) {
+export default function GoldModal({ isOpen, onClose, members, fundingContext, initialData, onSuccess }: GoldModalProps) {
   const [mounted, setMounted] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -37,6 +40,9 @@ export default function GoldModal({ isOpen, onClose, members, initialData, onSuc
   const [purchasePrice, setPurchasePrice] = useState("");
   const [purchaseDate, setPurchaseDate] = useState(new Date().toISOString().split("T")[0]);
   const [note, setNote] = useState("");
+  const [fundingSource, setFundingSource] = useState<GoldFundingSource>("ACCOUNT");
+  const [selectedAccountId, setSelectedAccountId] = useState("");
+  const [selectedGoalId, setSelectedGoalId] = useState("");
 
   useEffect(() => {
     setMounted(true);
@@ -106,8 +112,13 @@ export default function GoldModal({ isOpen, onClose, members, initialData, onSuc
       setPurchasePrice(initialData.purchasePrice ? formatRupiah(String(initialData.purchasePrice)) : "");
       setPurchaseDate(initialData.purchaseDate ? initialData.purchaseDate.split("T")[0] : new Date().toISOString().split("T")[0]);
       setNote(initialData.note || "");
+      const initSource = (initialData.fundingSource as GoldFundingSource | undefined) || "NONE";
+      setFundingSource(initSource);
+      setSelectedAccountId(initialData.accountId || fundingContext.accounts[0]?.id || "");
+      setSelectedGoalId(initialData.goalId || "");
     } else {
-      setMemberId(members && members.length > 0 ? members[0].id : "");
+      const defaultMemberId = members && members.length > 0 ? members[0].id : "";
+      setMemberId(defaultMemberId);
       setType("LOGAM_MULIA");
       setBrand("Antam");
       setProductName("");
@@ -118,8 +129,73 @@ export default function GoldModal({ isOpen, onClose, members, initialData, onSuc
       setPurchasePrice("");
       setPurchaseDate(new Date().toISOString().split("T")[0]);
       setNote("");
+      const memberAccounts = fundingContext.accounts.filter((a) => a.memberId === defaultMemberId);
+      const preferredAccount = memberAccounts[0] || fundingContext.accounts[0];
+      setFundingSource(preferredAccount ? "ACCOUNT" : "NONE");
+      setSelectedAccountId(preferredAccount?.id || "");
+      setSelectedGoalId("");
     }
-  }, [initialData, isOpen, members]);
+  }, [initialData, isOpen, members, fundingContext.accounts]);
+
+  const sortedAccounts = useMemo(() => {
+    return [...fundingContext.accounts].sort((a, b) => {
+      const aMatch = a.memberId === memberId ? 0 : 1;
+      const bMatch = b.memberId === memberId ? 0 : 1;
+      if (aMatch !== bMatch) return aMatch - bMatch;
+      return b.balance - a.balance;
+    });
+  }, [fundingContext.accounts, memberId]);
+
+  const sortedGoals = useMemo(() => {
+    return [...fundingContext.goals].sort((a, b) => b.balance - a.balance);
+  }, [fundingContext.goals]);
+
+  const defaultSavingsGoalId = useMemo(() => {
+    if (fundingContext.unallocatedSavings > 0) return "";
+    const fundedGoal = sortedGoals.find((g) => g.balance > 0);
+    return fundedGoal ? fundedGoal.id : "";
+  }, [fundingContext.unallocatedSavings, sortedGoals]);
+
+  const rawPricePreview = Number(purchasePrice.replace(/[^0-9]/g, "")) || 0;
+
+  const availableSelectedBalance = useMemo(() => {
+    const oldAmount =
+      isEdit && initialData?.purchaseTransactionId ? Number(initialData.purchasePrice || 0) : 0;
+
+    if (fundingSource === "ACCOUNT") {
+      const acc = fundingContext.accounts.find((a) => a.id === selectedAccountId);
+      if (!acc) return 0;
+      const refund =
+        isEdit && initialData?.fundingSource === "ACCOUNT" && initialData?.accountId === acc.id
+          ? oldAmount
+          : 0;
+      return acc.balance + refund;
+    }
+
+    if (fundingSource === "SAVINGS") {
+      if (selectedGoalId) {
+        const g = fundingContext.goals.find((item) => item.id === selectedGoalId);
+        if (!g) return 0;
+        const refund =
+          isEdit && initialData?.fundingSource === "SAVINGS" && initialData?.goalId === g.id
+            ? oldAmount
+            : 0;
+        return g.balance + refund;
+      }
+      const refund =
+        isEdit && initialData?.fundingSource === "SAVINGS" && !initialData?.goalId
+          ? oldAmount
+          : 0;
+      return fundingContext.unallocatedSavings + refund;
+    }
+
+    return Infinity;
+  }, [fundingSource, selectedAccountId, selectedGoalId, fundingContext, isEdit, initialData]);
+
+  const isInsufficientBalance =
+    (fundingSource === "ACCOUNT" || fundingSource === "SAVINGS") &&
+    rawPricePreview > 0 &&
+    rawPricePreview > availableSelectedBalance;
 
   if (!isOpen || !mounted) return null;
 
@@ -150,8 +226,16 @@ export default function GoldModal({ isOpen, onClose, members, initialData, onSuc
       newErrors.customPurity = "Kadar emas custom wajib diisi";
     }
 
+    if (fundingSource === "ACCOUNT" && !selectedAccountId) {
+      newErrors.funding = "Silakan pilih rekening sumber dana";
+    } else if (isInsufficientBalance) {
+      newErrors.funding = `Saldo tidak mencukupi (Tersedia: Rp ${Math.max(0, availableSelectedBalance).toLocaleString("id-ID")})`;
+    }
+
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
+      const firstErr = Object.values(newErrors)[0];
+      if (firstErr) toast.error(firstErr);
       return;
     }
     setErrors({});
@@ -171,6 +255,9 @@ export default function GoldModal({ isOpen, onClose, members, initialData, onSuc
         purchasePrice: rawPrice,
         purchaseDate,
         note,
+        fundingSource,
+        accountId: fundingSource === "ACCOUNT" ? selectedAccountId : undefined,
+        goalId: fundingSource === "SAVINGS" ? selectedGoalId || undefined : undefined,
       };
 
       let res;
@@ -181,10 +268,11 @@ export default function GoldModal({ isOpen, onClose, members, initialData, onSuc
       }
 
       if (res.success) {
+        toast.success(isEdit ? "Aset emas diperbarui" : "Aset emas berhasil dicatat");
         if (onSuccess) onSuccess();
         onClose();
       } else {
-        alert(res.error || "Gagal menyimpan aset emas");
+        toast.error(res.error || "Gagal menyimpan aset emas");
       }
     });
   };
@@ -286,6 +374,7 @@ export default function GoldModal({ isOpen, onClose, members, initialData, onSuc
                         <option value="UBS">UBS</option>
                         <option value="Lotus Archi">Lotus Archi</option>
                         <option value="King Halim">King Halim</option>
+                        <option value="Raja Emas">Raja Emas</option>
                         <option value="Lainnya">Lainnya</option>
                       </select>
                       <Award className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
@@ -414,6 +503,108 @@ export default function GoldModal({ isOpen, onClose, members, initialData, onSuc
                   />
                 </div>
               </div>
+            </div>
+
+            {/* Sumber Dana Pembelian (Rekening / Tabungan / Tanpa Potong Saldo) */}
+            <div className="space-y-2.5 p-3.5 md:p-4 rounded-[20px] bg-[#F4F9F9] dark:bg-[#0D1A1C] border border-[#DCEAEA] dark:border-[#1B3134]">
+              <div className="flex items-center justify-between gap-2 px-0.5">
+                <label className="text-[10px] md:text-[11px] font-black text-[#5C7677] dark:text-[#86A4A5] uppercase tracking-[0.16em]">
+                  Sumber Dana Pembelian
+                </label>
+                {fundingSource !== "NONE" && (
+                  <span className="text-[10px] font-extrabold text-[#0B6A6D] dark:text-[#55E3A8]">
+                    Saldo otomatis terpotong
+                  </span>
+                )}
+              </div>
+
+              <SlidingSegment<GoldFundingSource>
+                variant="card"
+                options={[
+                  { key: "ACCOUNT", label: "Rekening", icon: <Wallet className="w-3.5 h-3.5 shrink-0" /> },
+                  { key: "SAVINGS", label: "Tabungan", icon: <PiggyBank className="w-3.5 h-3.5 shrink-0" /> },
+                  { key: "NONE", label: "Catat Saja", icon: <FileText className="w-3.5 h-3.5 shrink-0" /> },
+                ]}
+                value={fundingSource}
+                onChange={(next) => {
+                  setFundingSource(next);
+                  if (next === "ACCOUNT" && !selectedAccountId && sortedAccounts[0]) {
+                    setSelectedAccountId(sortedAccounts[0].id);
+                  }
+                  if (next === "SAVINGS" && !selectedGoalId && defaultSavingsGoalId) {
+                    setSelectedGoalId(defaultSavingsGoalId);
+                  }
+                }}
+              />
+
+              {fundingSource === "ACCOUNT" && (
+                <div className="space-y-1.5">
+                  <select
+                    value={selectedAccountId}
+                    onChange={(e) => setSelectedAccountId(e.target.value)}
+                    className="w-full px-3.5 py-2.5 md:py-3 rounded-2xl border-2 border-[#DCEAEA] dark:border-[#1E3639] bg-white dark:bg-[#101E20] text-[#0F2324] dark:text-[#EAF3F3] focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] font-bold text-xs md:text-sm cursor-pointer"
+                  >
+                    <option value="">Pilih Rekening Sumber Dana</option>
+                    {sortedAccounts.map((acc) => {
+                      const ownerName = members.find((m) => m.id === acc.memberId)?.name;
+                      return (
+                        <option key={acc.id} value={acc.id}>
+                          {acc.name} {ownerName ? `(${ownerName})` : ""} — Rp {acc.balance.toLocaleString("id-ID")}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
+              )}
+
+              {fundingSource === "SAVINGS" && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between px-1 text-[10.5px]">
+                    <span className="font-bold text-[#6B8586] dark:text-[#86A4A5]">
+                      Total Seluruh Tabungan
+                    </span>
+                    <span className="font-black text-[#0B6A6D] dark:text-[#55E3A8] tabular-nums">
+                      Rp {Math.max(0, fundingContext.totalSavingsPool).toLocaleString("id-ID")}
+                    </span>
+                  </div>
+                  <select
+                    value={selectedGoalId}
+                    onChange={(e) => setSelectedGoalId(e.target.value)}
+                    className="w-full px-3.5 py-2.5 md:py-3 rounded-2xl border-2 border-[#DCEAEA] dark:border-[#1E3639] bg-white dark:bg-[#101E20] text-[#0F2324] dark:text-[#EAF3F3] focus:outline-none focus:border-[#0B6A6D] dark:focus:border-[#55E3A8] font-bold text-xs md:text-sm cursor-pointer"
+                  >
+                    {fundingContext.unallocatedSavings > 0 && (
+                      <option value="">
+                        Dana Belum Dialokasikan — Rp {fundingContext.unallocatedSavings.toLocaleString("id-ID")}
+                      </option>
+                    )}
+                    {sortedGoals.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.name} — Rp {Math.max(0, g.balance).toLocaleString("id-ID")}
+                      </option>
+                    ))}
+                    {fundingContext.unallocatedSavings <= 0 && (
+                      <option value="">
+                        Dana Belum Dialokasikan — Rp 0
+                      </option>
+                    )}
+                  </select>
+                </div>
+              )}
+
+              {fundingSource === "NONE" && (
+                <p className="text-[11px] font-medium text-[#6B8586] dark:text-[#86A4A5] px-0.5 leading-snug">
+                  Cocok untuk mencatat emas lama, hadiah, atau warisan — saldo rekening &amp; tabungan tidak terpotong.
+                </p>
+              )}
+
+              {isInsufficientBalance && (
+                <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-rose-600 dark:text-rose-400 text-[11px] font-bold">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>
+                    Saldo tersedia hanya Rp {Math.max(0, availableSelectedBalance).toLocaleString("id-ID")}. Pilih sumber dana lain atau gunakan &quot;Catat Saja&quot;.
+                  </span>
+                </div>
+              )}
             </div>
 
             {/* Tanggal & Catatan */}

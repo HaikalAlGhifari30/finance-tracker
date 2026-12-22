@@ -1,5 +1,4 @@
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
+import { getCachedSession } from "@/lib/session";
 import { redirect } from "next/navigation";
 import { getAccounts, getTransferHistory } from "@/app/actions/accounts";
 import { getMembers } from "@/app/actions/members";
@@ -9,9 +8,7 @@ import { categories } from "@/db/schema";
 import { eq } from "drizzle-orm";
 
 export default async function AccountsPage() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getCachedSession();
 
   if (!session?.user) redirect("/");
 

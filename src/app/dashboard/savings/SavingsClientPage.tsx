@@ -18,6 +18,7 @@ import { setMainGoal } from "@/app/actions/goals";
 import { toast } from "sonner";
 import GoalActionMenu from "./GoalActionMenu";
 import { isSameMonth, isSameYear, parseISO } from "date-fns";
+import RollingNumber from "@/components/motion/RollingNumber";
 
 export default function SavingsClientPage({ totalSavingsPool, unallocatedSavings, goals, history, accounts, members }: { totalSavingsPool: number, unallocatedSavings: number, goals: any[], history: any[], accounts: any[], members: any[] }) {
   const [isGoalModalOpen, setIsGoalModalOpen] = useState(false);
@@ -108,7 +109,11 @@ export default function SavingsClientPage({ totalSavingsPool, unallocatedSavings
               </button>
             </div>
             <h3 className="text-2xl md:text-3xl font-black tracking-tight mt-1 tabular-nums leading-none">
-              {renderBalance(totalSavingsPool)}
+              <RollingNumber
+                value={totalSavingsPool}
+                masked={!showBalances}
+                maskText="•••••••"
+              />
             </h3>
           </div>
           <span className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full border shrink-0 ${periodStats.totalActivity >= 0 ? 'bg-white/14 border-white/20 text-[#CCF669]' : 'bg-rose-400/25 border-rose-300/35 text-rose-100'}`}>
@@ -238,7 +243,7 @@ export default function SavingsClientPage({ totalSavingsPool, unallocatedSavings
                     </div>
                 </GlassCard>
 
-                {goals.map((goal) => {
+                {goals.map((goal, goalIdx) => {
                     const goalBalance = Number(goal.balance || 0);
                     const targetAmount = Number(goal.targetAmount);
                     const progress = Math.min((goalBalance / targetAmount) * 100, 100);
@@ -246,7 +251,11 @@ export default function SavingsClientPage({ totalSavingsPool, unallocatedSavings
                     const isMain = goal.isMain;
                     
                     return (
-                        <GlassCard key={goal.id} className={`p-5 md:p-6 hover:border-[#0E787B]/50 transition-all group relative overflow-hidden ${isMain ? 'border-[#0B6A6D] dark:border-[#55E3A8] ring-2 ring-[#0B6A6D]/15 dark:ring-[#55E3A8]/15' : ''}`}>
+                        <GlassCard
+                          key={goal.id}
+                          style={{ "--stagger-i": goalIdx + 1 } as React.CSSProperties}
+                          className={`ft-stagger-item p-5 md:p-6 hover:border-[#0E787B]/50 transition-all group relative overflow-hidden ${isMain ? 'border-[#0B6A6D] dark:border-[#55E3A8] ring-2 ring-[#0B6A6D]/15 dark:ring-[#55E3A8]/15' : ''}`}
+                        >
                             {isMain && (
                                 <div className="absolute top-0 right-0">
                                     <div className="bg-[#0B6A6D] text-[#CCF669] text-[8px] font-black uppercase tracking-widest px-2.5 py-1 rounded-bl-xl flex items-center gap-1">

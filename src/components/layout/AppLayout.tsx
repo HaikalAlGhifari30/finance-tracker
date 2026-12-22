@@ -12,6 +12,8 @@ import ExpenseModal from "@/app/dashboard/expenses/ExpenseModal";
 import { getQuickExpenseContext } from "@/app/actions/transactions";
 import { BOTTOM_NAV_OPTIONS, normalizeBottomNavSlots } from "@/lib/bottom-nav";
 import { getBottomNavIcon } from "@/lib/bottom-nav-icons";
+import BackToTopButton from "@/components/motion/BackToTopButton";
+import { useAnimatedMount } from "@/components/motion/useMotion";
 
 export function AppLayout({
   children,
@@ -39,6 +41,7 @@ export function AppLayout({
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [showMobileNav, setShowMobileNav] = useState(true);
+  const [isScrolled, setIsScrolled] = useState(false);
   const lastScrollY = useRef(0);
 
   // Quick Add Expense Modal State (Pre-hydrated from layout for 0ms instant open!)
@@ -84,6 +87,8 @@ export function AppLayout({
 
   const [isQuickDialOpen, setIsQuickDialOpen] = useState(false);
   const [quickExpenseStage, setQuickExpenseStage] = useState<"form" | "voice">("form");
+  const quickDialMount = useAnimatedMount(isQuickDialOpen, 200);
+  const userMenuMount = useAnimatedMount(showUserMenu, 200);
 
   const handleOpenQuickExpense = (stage: "form" | "voice" = "form") => {
     setIsQuickDialOpen(false);
@@ -108,6 +113,16 @@ export function AppLayout({
       localStorage.setItem("pwa_session_active", "true");
     }
   }, [user]);
+
+  // Sticky header elevation scroll tracker (active on all pages)
+  useEffect(() => {
+    const onScrollHeader = () => {
+      setIsScrolled(window.scrollY > 12);
+    };
+    onScrollHeader();
+    window.addEventListener("scroll", onScrollHeader, { passive: true });
+    return () => window.removeEventListener("scroll", onScrollHeader);
+  }, [pathname]);
 
   useEffect(() => {
     // Disable auto-hide on important form/profile pages so it doesn't get in the way
@@ -217,7 +232,7 @@ export function AppLayout({
               href={item.href}
               prefetch={true}
               title={!mobile && !isSidebarOpen ? item.label : undefined}
-              className={`flex items-center gap-3 rounded-2xl transition-colors font-semibold whitespace-nowrap ${ (mobile || isSidebarOpen) ? 'px-3.5 py-2.5' : 'px-0 py-2.5 justify-center w-10 h-10 mx-auto'} ${
+              className={`flex items-center gap-3 rounded-2xl transition-colors font-semibold whitespace-nowrap ft-press ${ (mobile || isSidebarOpen) ? 'px-3.5 py-2.5' : 'px-0 py-2.5 justify-center w-10 h-10 mx-auto'} ${
                 isActive 
                   ? "bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] text-white shadow-md shadow-teal-900/15" 
                   : "text-[#587071] dark:text-[#8AA6A7] hover:bg-[#ECF5F5] dark:hover:bg-[#172B2D] hover:text-[#0B6A6D] dark:hover:text-[#55E3A8]"
@@ -246,7 +261,7 @@ export function AppLayout({
                   href={item.href}
                   prefetch={true}
                   title={!mobile && !isSidebarOpen ? item.label : undefined}
-                  className={`flex items-center gap-3 rounded-2xl transition-colors font-semibold whitespace-nowrap ${ (mobile || isSidebarOpen) ? 'px-3.5 py-2.5' : 'px-0 py-2.5 justify-center w-10 h-10 mx-auto'} ${
+                  className={`flex items-center gap-3 rounded-2xl transition-colors font-semibold whitespace-nowrap ft-press ${ (mobile || isSidebarOpen) ? 'px-3.5 py-2.5' : 'px-0 py-2.5 justify-center w-10 h-10 mx-auto'} ${
                     isActive 
                       ? "bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] text-white shadow-md shadow-teal-900/15" 
                       : "text-[#587071] dark:text-[#8AA6A7] hover:bg-[#ECF5F5] dark:hover:bg-[#172B2D] hover:text-[#0B6A6D] dark:hover:text-[#55E3A8]"
@@ -329,10 +344,14 @@ export function AppLayout({
           )}
         </button>
 
-        {showUserMenu && (
+        {userMenuMount.mounted && (
           <>
             <div className="fixed inset-0 z-[999]" onClick={() => setShowUserMenu(false)} />
-            <div className="absolute top-full right-0 mt-3 w-56 bg-white dark:bg-[#101E20] rounded-3xl shadow-2xl border border-[#E6EFEF] dark:border-[#1B3134] py-3 z-[1000] animate-in fade-in zoom-in-95 duration-200">
+            <div
+              className={`absolute top-full right-0 mt-3 w-56 bg-white dark:bg-[#101E20] rounded-3xl shadow-2xl border border-[#E6EFEF] dark:border-[#1B3134] py-3 z-[1000] origin-top-right ${
+                userMenuMount.isExiting ? "ft-pop-exit pointer-events-none" : "ft-pop-enter"
+              }`}
+            >
               <div className="px-5 py-3 border-b border-[#EDF4F4] dark:border-[#1B3134] mb-2">
                 <p className="text-[10px] font-black text-[#7C9798] uppercase tracking-widest mb-0.5">Akun Saya</p>
                 <p className="text-sm font-bold text-[#0F2324] dark:text-[#EAF3F3] truncate">{user?.name}</p>
@@ -362,17 +381,23 @@ export function AppLayout({
   );
 
   return (
-    <div className="min-h-[100dvh] bg-[#F3F6F6] dark:bg-[#091314] flex flex-col md:flex-row transition-colors duration-300">
+    <div className="min-h-[100dvh] bg-[#F8FCFC] dark:bg-[#091314] fintrack-geo-pattern-light flex flex-col md:flex-row transition-colors duration-300">
       
-      {/* Mobile Sub-Page Header — Minimal, clean, pattern-free & without duplicate profile */}
+      {/* Mobile Sub-Page Sticky Header — Elevates smoothly with frosted glass on scroll */}
       {!isHomeMobile && (
-        <div className="md:hidden sticky top-0 z-30 bg-[#F3F6F6]/95 dark:bg-[#091314]/95 border-b border-[#E4EFEF]/80 dark:border-[#182B2D]/80">
+        <div
+          className={`md:hidden sticky top-0 z-30 backdrop-blur-md border-b transition-[background-color,box-shadow,border-color] duration-[240ms] [transition-timing-function:var(--ft-ease-standard)] ${
+            isScrolled
+              ? "bg-white/92 dark:bg-[#0D1A1C]/92 border-[#D6E8E8] dark:border-[#1F3A3D] shadow-[0_10px_28px_-14px_rgba(9,91,94,0.22)] dark:shadow-[0_10px_28px_-14px_rgba(0,0,0,0.65)]"
+              : "bg-[#F8FCFC]/85 dark:bg-[#091314]/85 border-[#E4EFEF]/70 dark:border-[#182B2D]/70 shadow-none"
+          }`}
+        >
           <div className="flex items-center justify-between gap-3 px-4 pt-[max(env(safe-area-inset-top),12px)] pb-3">
             <div className="flex items-center gap-3 min-w-0">
               <Link
                 href="/dashboard"
                 aria-label="Kembali ke Utama"
-                className="w-9 h-9 rounded-full bg-white dark:bg-[#101E20] border border-[#E2EEEE] dark:border-[#1E3538] shadow-2xs flex items-center justify-center text-[#0F2324] dark:text-[#EAF3F3] active:scale-95 transition-transform shrink-0"
+                className="w-9 h-9 rounded-full bg-white dark:bg-[#101E20] border border-[#E2EEEE] dark:border-[#1E3538] shadow-2xs flex items-center justify-center text-[#0F2324] dark:text-[#EAF3F3] ft-press-sm shrink-0"
               >
                 <ArrowLeft className="w-4 h-4" />
               </Link>
@@ -427,31 +452,33 @@ export function AppLayout({
         </div>
       </main>
 
-      {/* Full-Screen Speed-Dial Backdrop (outside transformed bottom dock so it covers entire viewport) */}
-      {isQuickDialOpen && (
+      {/* Full-Screen Speed-Dial Backdrop with smooth enter/exit animation */}
+      {quickDialMount.mounted && (
         <div
           onClick={() => setIsQuickDialOpen(false)}
-          className="md:hidden fixed inset-0 z-[90] bg-black/45 backdrop-blur-xs animate-in fade-in duration-150"
+          className={`md:hidden fixed inset-0 z-[90] bg-black/45 backdrop-blur-xs ${
+            quickDialMount.isExiting ? "ft-backdrop-exit pointer-events-none" : "ft-backdrop-enter"
+          }`}
         />
       )}
 
       {/* Mobile Floating Frosted Pill Dock + Detached Circular Teal Action Button */}
       <div
-        className={`md:hidden fixed bottom-0 inset-x-0 z-[100] px-4 pb-[max(env(safe-area-inset-bottom),14px)] pointer-events-none transition-all duration-300 ease-out ${
+        className={`md:hidden fixed bottom-0 inset-x-0 z-[100] px-4 pb-[max(env(safe-area-inset-bottom),14px)] pointer-events-none transition-[transform,opacity] duration-[260ms] [transition-timing-function:var(--ft-ease-standard)] ${
           showMobileNav ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'
         }`}
       >
         <div className="max-w-md mx-auto flex items-center gap-2.5">
           {/* Frosted Glass Pill Bar */}
           <nav
-            className={`flex-1 bg-white/95 dark:bg-[#101E20]/95 border border-white/80 dark:border-[#1F3A3D] shadow-[0_12px_34px_-8px_rgba(9,91,94,0.2)] dark:shadow-[0_14px_36px_-8px_rgba(0,0,0,0.65)] rounded-full px-2 py-1.5 flex items-center justify-around transition-opacity duration-150 ${
+            className={`flex-1 bg-white/95 dark:bg-[#101E20]/95 border border-white/80 dark:border-[#1F3A3D] shadow-[0_12px_34px_-8px_rgba(9,91,94,0.2)] dark:shadow-[0_14px_36px_-8px_rgba(0,0,0,0.65)] rounded-full px-2 py-1.5 flex items-center justify-around transition-opacity duration-200 ${
               isQuickDialOpen ? 'pointer-events-none opacity-35' : 'pointer-events-auto'
             }`}
           >
             <Link
               href="/dashboard"
               prefetch={true}
-              className={`flex flex-col items-center justify-center flex-1 py-1.5 rounded-full transition-all active:scale-95 ${
+              className={`flex flex-col items-center justify-center flex-1 py-1.5 rounded-full ft-press-sm ${
                 pathname === '/dashboard'
                   ? 'text-[#0B6A6D] dark:text-[#55E3A8] bg-[#EBF6F6] dark:bg-[#163032]'
                   : 'text-[#6A8182] dark:text-[#7E9B9C]'
@@ -473,7 +500,7 @@ export function AppLayout({
                   key={opt.key}
                   href={opt.href}
                   prefetch={true}
-                  className={`flex flex-col items-center justify-center flex-1 py-1.5 rounded-full transition-all active:scale-95 ${
+                  className={`flex flex-col items-center justify-center flex-1 py-1.5 rounded-full ft-press-sm ${
                     isActive
                       ? 'text-[#0B6A6D] dark:text-[#55E3A8] bg-[#EBF6F6] dark:bg-[#163032]'
                       : 'text-[#6A8182] dark:text-[#7E9B9C]'
@@ -490,16 +517,18 @@ export function AppLayout({
 
           {/* Detached Floating Circular Quick-Expense Button + 2 Radial Speed-Dial Circles */}
           <div className="relative shrink-0 pointer-events-auto z-40">
-            {isQuickDialOpen && (
+            {quickDialMount.mounted && (
               <>
                 {/* Top-Right Circle: Suara (Voice) */}
                 <button
                   type="button"
                   onClick={() => handleOpenQuickExpense("voice")}
                   aria-label="Catat Pengeluaran via Suara"
-                  className="absolute -top-[84px] right-0.5 flex flex-col items-center gap-1 animate-in zoom-in-75 fade-in duration-150 cursor-pointer group"
+                  className={`absolute -top-[84px] right-0.5 flex flex-col items-center gap-1 origin-bottom-right cursor-pointer group ${
+                    quickDialMount.isExiting ? "ft-pop-exit pointer-events-none" : "ft-pop-enter"
+                  }`}
                 >
-                  <span className="w-12 h-12 rounded-full bg-white dark:bg-[#132628] text-rose-600 dark:text-rose-400 border-2 border-rose-200 dark:border-rose-800/70 shadow-xl flex items-center justify-center group-active:scale-90 transition-transform">
+                  <span className="w-12 h-12 rounded-full bg-white dark:bg-[#132628] text-rose-600 dark:text-rose-400 border-2 border-rose-200 dark:border-rose-800/70 shadow-xl flex items-center justify-center ft-press-sm">
                     <Mic className="w-5 h-5 stroke-[2.3px]" />
                   </span>
                   <span className="px-2 py-0.5 rounded-full bg-gray-900/90 text-white text-[9.5px] font-black shadow-sm whitespace-nowrap">
@@ -512,9 +541,12 @@ export function AppLayout({
                   type="button"
                   onClick={() => handleOpenQuickExpense("form")}
                   aria-label="Catat Pengeluaran Manual"
-                  className="absolute -top-[42px] right-[72px] flex flex-col items-center gap-1 animate-in zoom-in-75 fade-in duration-150 cursor-pointer group"
+                  style={quickDialMount.isExiting ? undefined : { animationDelay: "32ms" }}
+                  className={`absolute -top-[42px] right-[72px] flex flex-col items-center gap-1 origin-bottom-right cursor-pointer group ${
+                    quickDialMount.isExiting ? "ft-pop-exit pointer-events-none" : "ft-pop-enter"
+                  }`}
                 >
-                  <span className="w-12 h-12 rounded-full bg-white dark:bg-[#132628] text-[#0B6A6D] dark:text-[#55E3A8] border-2 border-[#CFE6E6] dark:border-[#245155] shadow-xl flex items-center justify-center group-active:scale-90 transition-transform">
+                  <span className="w-12 h-12 rounded-full bg-white dark:bg-[#132628] text-[#0B6A6D] dark:text-[#55E3A8] border-2 border-[#CFE6E6] dark:border-[#245155] shadow-xl flex items-center justify-center ft-press-sm">
                     <PenLine className="w-5 h-5 stroke-[2.3px]" />
                   </span>
                   <span className="px-2 py-0.5 rounded-full bg-gray-900/85 text-white text-[9.5px] font-black shadow-sm whitespace-nowrap">
@@ -527,15 +559,22 @@ export function AppLayout({
             <button
               type="button"
               onClick={() => setIsQuickDialOpen((v) => !v)}
-              aria-label="Catat Pengeluaran"
+              aria-label={isQuickDialOpen ? "Tutup menu cepat" : "Catat Pengeluaran"}
               title="Catat Pengeluaran"
-              className="w-[54px] h-[54px] rounded-full flex items-center justify-center active:scale-90 transition-all cursor-pointer bg-gradient-to-tr from-[#E11D48] via-[#F43F5E] to-[#FB7185] text-white shadow-[0_12px_28px_-6px_rgba(225,29,72,0.55)] ring-2 ring-white/90 dark:ring-[#1F3A3D]"
+              className={`w-[54px] h-[54px] rounded-full flex items-center justify-center ft-press-sm cursor-pointer text-white ring-2 ring-white/90 dark:ring-[#1F3A3D] transition-[background-image,box-shadow,transform] duration-[240ms] [transition-timing-function:var(--ft-ease-spring)] ${
+                isQuickDialOpen
+                  ? "bg-gradient-to-tr from-[#0F2324] via-[#173638] to-[#1F4A4D] shadow-[0_12px_28px_-6px_rgba(11,106,109,0.5)]"
+                  : "bg-gradient-to-tr from-[#E11D48] via-[#F43F5E] to-[#FB7185] shadow-[0_12px_28px_-6px_rgba(225,29,72,0.55)]"
+              }`}
             >
-              <Plus className={`w-6 h-6 stroke-[2.8px] transition-transform duration-200 ${isQuickDialOpen ? "rotate-45" : ""}`} />
+              <Plus className={`w-6 h-6 stroke-[2.8px] transition-transform duration-[240ms] [transition-timing-function:var(--ft-ease-spring)] ${isQuickDialOpen ? "rotate-45" : ""}`} />
             </button>
           </div>
         </div>
       </div>
+
+      {/* Floating Back to Top Button (Global) */}
+      <BackToTopButton hidden={isQuickDialOpen} />
 
       {/* Global Quick Add Expense Modal (0ms Instant Open, Direct Input) */}
       <ExpenseModal

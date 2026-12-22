@@ -1,30 +1,59 @@
 "use client";
 
-import { useState, useEffect, useTransition } from "react";
+import { useState, useEffect, useTransition, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { X, Banknote, Calendar, FileText, Loader2, DollarSign, TrendingUp, TrendingDown, Info } from "lucide-react";
-import { sellGoldAsset } from "@/app/actions/gold";
+import { X, Banknote, Calendar, FileText, Loader2, DollarSign, TrendingUp, TrendingDown, Info, Wallet, PiggyBank } from "lucide-react";
+import { sellGoldAsset, type GoldFundingContext, type GoldFundingSource } from "@/app/actions/gold";
 import { formatRupiah } from "@/lib/format";
 import { toast } from "sonner";
+import SlidingSegment from "@/components/motion/SlidingSegment";
 
 interface SellGoldModalProps {
   isOpen: boolean;
   onClose: () => void;
   asset: any;
+  members: any[];
+  fundingContext: GoldFundingContext;
   onSuccess?: () => void;
 }
 
-export default function SellGoldModal({ isOpen, onClose, asset, onSuccess }: SellGoldModalProps) {
+export default function SellGoldModal({ isOpen, onClose, asset, members, fundingContext, onSuccess }: SellGoldModalProps) {
   const [mounted, setMounted] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const [salePrice, setSalePrice] = useState("");
   const [saleDate, setSaleDate] = useState(new Date().toISOString().split("T")[0]);
   const [note, setNote] = useState("");
+  const [destinationType, setDestinationType] = useState<GoldFundingSource>("ACCOUNT");
+  const [destinationAccountId, setDestinationAccountId] = useState("");
+  const [destinationGoalId, setDestinationGoalId] = useState("");
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  const sortedAccounts = useMemo(() => {
+    const ownerId = asset?.memberId;
+    return [...fundingContext.accounts].sort((a, b) => {
+      const aMatch = ownerId && a.memberId === ownerId ? 0 : 1;
+      const bMatch = ownerId && b.memberId === ownerId ? 0 : 1;
+      if (aMatch !== bMatch) return aMatch - bMatch;
+      return b.balance - a.balance;
+    });
+  }, [fundingContext.accounts, asset?.memberId]);
+
+  useEffect(() => {
+    if (!isOpen || !asset) return;
+    setSalePrice("");
+    setSaleDate(new Date().toISOString().split("T")[0]);
+    setNote("");
+    const preferredAcc =
+      fundingContext.accounts.find((a) => a.id === asset.accountId) ||
+      sortedAccounts[0];
+    setDestinationType(preferredAcc ? "ACCOUNT" : "NONE");
+    setDestinationAccountId(preferredAcc?.id || "");
+    setDestinationGoalId(asset.goalId || "");
+  }, [isOpen, asset, fundingContext.accounts, sortedAccounts]);
 
   if (!isOpen || !mounted || !asset) return null;
 
@@ -44,11 +73,19 @@ export default function SellGoldModal({ isOpen, onClose, asset, onSuccess }: Sel
       return;
     }
 
+    if (destinationType === "ACCOUNT" && !destinationAccountId) {
+      toast.error("Silakan pilih rekening tujuan hasil penjualan.");
+      return;
+    }
+
     startTransition(async () => {
       const res = await sellGoldAsset(asset.id, {
         salePrice: rawSalePrice,
         saleDate,
         note,
+        destinationType,
+        destinationAccountId: destinationType === "ACCOUNT" ? destinationAccountId : undefined,
+        destinationGoalId: destinationType === "SAVINGS" ? destinationGoalId || undefined : undefined,
       });
 
       if (res.success) {
@@ -179,12 +216,86 @@ export default function SellGoldModal({ isOpen, onClose, asset, onSuccess }: Sel
               </div>
             </div>
 
-            {/* Standalone module disclaimer note */}
-            <div className="p-3 bg-amber-50/60 dark:bg-amber-900/10 border border-amber-200/50 dark:border-amber-800/30 rounded-xl flex items-start gap-2.5">
-              <Info className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-              <p className="text-[10px] text-amber-800 dark:text-amber-300 font-medium leading-relaxed">
-                Penjualan emas ini hanya menjadi catatan histori modul Emas dan <strong>tidak akan otomatis menambah saldo rekening</strong> FinTrack.
-              </p>
+            {/* Tujuan Hasil Penjualan */}
+            <div className="space-y-2.5 p-3.5 md:p-4 rounded-[20px] bg-[#F4F9F9] dark:bg-[#0D1A1C] border border-[#DCEAEA] dark:border-[#1B3134]">
+              <div className="flex items-center justify-between gap-2 px-0.5">
+                <label className="text-[10px] md:text-[11px] font-black text-[#5C7677] dark:text-[#86A4A5] uppercase tracking-[0.16em]">
+                  Masukkan Hasil Jual Ke
+                </label>
+                {destinationType !== "NONE" && (
+                  <span className="text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400">
+                    Saldo otomatis bertambah
+                  </span>
+                )}
+              </div>
+
+              <SlidingSegment<GoldFundingSource>
+                variant="card"
+                options={[
+                  { key: "ACCOUNT", label: "Rekening", icon: <Wallet className="w-3.5 h-3.5 shrink-0" /> },
+                  { key: "SAVINGS", label: "Tabungan", icon: <PiggyBank className="w-3.5 h-3.5 shrink-0" /> },
+                  { key: "NONE", label: "Catat Saja", icon: <FileText className="w-3.5 h-3.5 shrink-0" /> },
+                ]}
+                value={destinationType}
+                onChange={(next) => {
+                  setDestinationType(next);
+                  if (next === "ACCOUNT" && !destinationAccountId && sortedAccounts[0]) {
+                    setDestinationAccountId(sortedAccounts[0].id);
+                  }
+                }}
+              />
+
+              {destinationType === "ACCOUNT" && (
+                <select
+                  value={destinationAccountId}
+                  onChange={(e) => setDestinationAccountId(e.target.value)}
+                  className="w-full px-3.5 py-2.5 md:py-3 rounded-2xl border-2 border-[#DCEAEA] dark:border-[#1E3639] bg-white dark:bg-[#101E20] text-[#0F2324] dark:text-[#EAF3F3] focus:outline-none focus:border-emerald-500 font-bold text-xs md:text-sm cursor-pointer"
+                >
+                  <option value="">Pilih Rekening Tujuan</option>
+                  {sortedAccounts.map((acc) => {
+                    const ownerName = members.find((m) => m.id === acc.memberId)?.name;
+                    return (
+                      <option key={acc.id} value={acc.id}>
+                        {acc.name} {ownerName ? `(${ownerName})` : ""} — Rp {acc.balance.toLocaleString("id-ID")}
+                      </option>
+                    );
+                  })}
+                </select>
+              )}
+
+              {destinationType === "SAVINGS" && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between px-1 text-[10.5px]">
+                    <span className="font-bold text-[#6B8586] dark:text-[#86A4A5]">
+                      Total Seluruh Tabungan
+                    </span>
+                    <span className="font-black text-[#0B6A6D] dark:text-[#55E3A8] tabular-nums">
+                      Rp {Math.max(0, fundingContext.totalSavingsPool).toLocaleString("id-ID")}
+                    </span>
+                  </div>
+                  <select
+                    value={destinationGoalId}
+                    onChange={(e) => setDestinationGoalId(e.target.value)}
+                    className="w-full px-3.5 py-2.5 md:py-3 rounded-2xl border-2 border-[#DCEAEA] dark:border-[#1E3639] bg-white dark:bg-[#101E20] text-[#0F2324] dark:text-[#EAF3F3] focus:outline-none focus:border-emerald-500 font-bold text-xs md:text-sm cursor-pointer"
+                  >
+                    <option value="">
+                      Dana Belum Dialokasikan — Rp {Math.max(0, fundingContext.unallocatedSavings).toLocaleString("id-ID")}
+                    </option>
+                    {fundingContext.goals.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.name} — Rp {Math.max(0, g.balance).toLocaleString("id-ID")}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {destinationType === "NONE" && (
+                <div className="flex items-start gap-2 text-[10.5px] text-amber-800 dark:text-amber-300 font-medium leading-relaxed px-0.5">
+                  <Info className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                  <span>Hanya dicatat sebagai histori penjualan emas tanpa menambah saldo rekening atau tabungan.</span>
+                </div>
+              )}
             </div>
 
           </div>

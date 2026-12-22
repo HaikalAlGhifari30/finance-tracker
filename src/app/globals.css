@@ -56,6 +56,16 @@ body {
   background-size: 72px 72px;
 }
 
+.fintrack-geo-pattern-light {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%230B6A6D' stroke-opacity='0.095' stroke-width='1'%3E%3Cpath d='M36 0L72 36L36 72L0 36Z'/%3E%3Cpath d='M36 12L60 36L36 60L12 36Z'/%3E%3Cpath d='M0 0L24 0L0 24ZM72 0L48 0L72 24ZM0 72L24 72L0 48ZM72 72L48 72L72 48Z'/%3E%3Ccircle cx='36' cy='36' r='3' fill='%230B6A6D' fill-opacity='0.075'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 72px 72px;
+}
+
+.dark .fintrack-geo-pattern-light {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.08' stroke-width='1'%3E%3Cpath d='M36 0L72 36L36 72L0 36Z'/%3E%3Cpath d='M36 12L60 36L36 60L12 36Z'/%3E%3Cpath d='M0 0L24 0L0 24ZM72 0L48 0L72 24ZM0 72L24 72L0 48ZM72 72L48 72L72 48Z'/%3E%3Ccircle cx='36' cy='36' r='3' fill='%23ffffff' fill-opacity='0.06'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 72px 72px;
+}
+
 .fintrack-glow-btn {
   background: linear-gradient(135deg, #CCF669 0%, #3FE0A3 55%, #129E96 100%);
   box-shadow:
@@ -153,6 +163,230 @@ body {
       opacity: 1;
       transform: translateY(0);
     }
+  }
+}
+
+/* ============================================================================
+   FinTrack Motion & Micro-Interaction System
+   - Standard durations: 120ms press, 200ms exit, 240ms base, 280ms enter, 300ms max
+   - Spring, Standard, Ease-out, Ease-in-exit tokens
+   - Respects prefers-reduced-motion: reduce
+   ============================================================================ */
+:root {
+  --ft-dur-press: 120ms;
+  --ft-dur-exit: 200ms;
+  --ft-dur-base: 240ms;
+  --ft-dur-enter: 280ms;
+  --ft-dur-slow: 300ms;
+
+  --ft-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --ft-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ft-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ft-ease-spring: cubic-bezier(0.34, 1.42, 0.64, 1);
+}
+
+/* 1. Tactile Press Feedback (120ms spring release) */
+.ft-press {
+  transition: transform var(--ft-dur-press) var(--ft-ease-out),
+              box-shadow var(--ft-dur-base) var(--ft-ease-standard),
+              background-color var(--ft-dur-base) var(--ft-ease-standard),
+              border-color var(--ft-dur-base) var(--ft-ease-standard),
+              opacity var(--ft-dur-exit) var(--ft-ease-standard);
+  will-change: transform;
+}
+.ft-press:active:not(:disabled) {
+  transform: scale(0.965);
+}
+
+.ft-press-sm {
+  transition: transform var(--ft-dur-press) var(--ft-ease-out),
+              background-color var(--ft-dur-base) var(--ft-ease-standard),
+              color var(--ft-dur-base) var(--ft-ease-standard);
+}
+.ft-press-sm:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+/* 2. Stagger Entrance (28ms step, capped at 8 items = 224ms max delay) */
+@keyframes ftStaggerIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ft-stagger-item {
+  animation: ftStaggerIn var(--ft-dur-enter) var(--ft-ease-standard) both;
+  animation-delay: calc(min(var(--stagger-i, 0), 8) * 28ms);
+}
+
+/* 3. Modal / Sheet / Popover Enter & Exit Animations (200-280ms) */
+@keyframes ftBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes ftBackdropOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes ftModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes ftModalOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+}
+
+@keyframes ftSheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes ftSheetOut {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+}
+
+@keyframes ftPopIn {
+  from {
+    opacity: 0;
+    transform: scale(0.76) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+@keyframes ftPopOut {
+  from {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.78) translateY(6px);
+  }
+}
+
+.ft-backdrop-enter {
+  animation: ftBackdropIn var(--ft-dur-base) var(--ft-ease-out) both;
+}
+.ft-backdrop-exit {
+  animation: ftBackdropOut var(--ft-dur-exit) var(--ft-ease-exit) both;
+}
+
+.ft-modal-enter {
+  animation: ftModalIn var(--ft-dur-enter) var(--ft-ease-spring) both;
+}
+.ft-modal-exit {
+  animation: ftModalOut var(--ft-dur-exit) var(--ft-ease-exit) both;
+}
+
+.ft-sheet-enter {
+  animation: ftSheetIn var(--ft-dur-enter) var(--ft-ease-standard) both;
+}
+.ft-sheet-exit {
+  animation: ftSheetOut var(--ft-dur-exit) var(--ft-ease-exit) both;
+}
+
+.ft-pop-enter {
+  animation: ftPopIn var(--ft-dur-base) var(--ft-ease-spring) both;
+}
+.ft-pop-exit {
+  animation: ftPopOut var(--ft-dur-exit) var(--ft-ease-exit) both;
+}
+
+/* 4. Smooth Layout Collapse / Expand (CSS Grid Row 0fr -> 1fr) */
+.ft-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows var(--ft-dur-enter) var(--ft-ease-standard),
+              opacity var(--ft-dur-base) var(--ft-ease-standard);
+}
+.ft-collapse[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.ft-collapse-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* 5. Scroll Reveal (Below-the-fold sections) */
+.ft-reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity var(--ft-dur-enter) var(--ft-ease-standard),
+              transform var(--ft-dur-enter) var(--ft-ease-standard);
+  will-change: opacity, transform;
+}
+.ft-reveal[data-visible="true"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* 6. Reduced Motion Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .ft-stagger-item,
+  .ft-backdrop-enter,
+  .ft-backdrop-exit,
+  .ft-modal-enter,
+  .ft-modal-exit,
+  .ft-sheet-enter,
+  .ft-sheet-exit,
+  .ft-pop-enter,
+  .ft-pop-exit,
+  .animate-fade-in,
+  .welcome-fade-in {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+  }
+
+  .ft-press,
+  .ft-press-sm,
+  .ft-collapse,
+  .ft-reveal {
+    transition-duration: 0.01ms !important;
+  }
+
+  .ft-press:active:not(:disabled),
+  .ft-press-sm:active:not(:disabled) {
+    transform: none !important;
+  }
+
+  .ft-reveal {
+    opacity: 1 !important;
+    transform: none !important;
   }
 }
 

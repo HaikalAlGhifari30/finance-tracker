@@ -108,6 +108,7 @@ export const accounts = pgTable("accounts", {
 	name: text("name").notNull(),
 	type: text("type").notNull(), // BANK / EWALLET / CASH
 	accountNumber: text("accountNumber"),
+	cardDesign: text("cardDesign"),
 	userId: text("userId").notNull().references(() => user.id, { onDelete: "cascade" }),
 	memberId: text("memberId").references(() => members.id, { onDelete: "cascade" }),
 	createdAt: timestamp("createdAt").notNull(),
@@ -151,13 +152,18 @@ export const goldAssets = pgTable("gold_assets", {
 	userId: text("userId").notNull().references(() => user.id, { onDelete: "cascade" }),
 	memberId: text("memberId").notNull().references(() => members.id, { onDelete: "cascade" }),
 	type: text("type").notNull(), // LOGAM_MULIA | PERHIASAN
-	brand: text("brand"), // Antam, UBS, Lotus Archi, etc.
+	brand: text("brand"), // Antam, UBS, Lotus Archi, Raja Emas, etc.
 	productName: text("productName"), // e.g. Antam 5 Gram
 	jewelryType: text("jewelryType"), // Cincin, Kalung, Gelang, Anting, etc.
 	purity: text("purity"), // e.g. 70%, 75%, 99.9%
 	weight: decimal("weight", { precision: 10, scale: 3 }).notNull(), // in grams
 	purchasePrice: decimal("purchasePrice", { precision: 15, scale: 2 }).notNull(), // in IDR
 	purchaseDate: timestamp("purchaseDate").notNull(),
+	fundingSource: text("fundingSource"), // ACCOUNT | SAVINGS | NONE
+	accountId: text("accountId").references(() => accounts.id, { onDelete: "set null" }),
+	goalId: text("goalId").references(() => goals.id, { onDelete: "set null" }),
+	purchaseTransactionId: text("purchaseTransactionId").references(() => transactions.id, { onDelete: "set null" }),
+	saleTransactionId: text("saleTransactionId").references(() => transactions.id, { onDelete: "set null" }),
 	status: text("status").notNull().default("OWNED"), // OWNED | SOLD
 	salePrice: decimal("salePrice", { precision: 15, scale: 2 }), // in IDR
 	saleDate: timestamp("saleDate"),
