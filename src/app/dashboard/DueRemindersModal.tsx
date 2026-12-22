@@ -1,15 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { X, Bell, AlertTriangle, Clock, ArrowRight, HandCoins, Receipt, CreditCard, CheckCircle2, ChevronDown } from "lucide-react";
 import type { DueReminderItem } from "@/lib/due-reminders";
+import { useAnimatedMount, usePrefersReducedMotion } from "@/components/motion/useMotion";
+
+export interface ReminderOriginRect {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+}
 
 interface DueRemindersModalProps {
   isOpen: boolean;
   onClose: () => void;
   reminders: DueReminderItem[];
+  originRect?: ReminderOriginRect | null;
 }
 
 export function getReminderStatusMeta(daysUntilDue: number) {
@@ -87,20 +96,135 @@ export default function DueRemindersModal({
   isOpen,
   onClose,
   reminders,
+  originRect = null,
 }: DueRemindersModalProps) {
+  const { mounted, isExiting } = useAnimatedMount(isOpen, 250);
+  const reducedMotion = usePrefersReducedMotion();
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [cachedOriginRect, setCachedOriginRect] = useState<ReminderOriginRect | null>(originRect);
+  const [notchLeft, setNotchLeft] = useState<number | null>(null);
+
+  if (isOpen && originRect !== cachedOriginRect) {
+    setCachedOriginRect(originRect);
+  }
+
+  const activeOriginRect = isOpen ? originRect : cachedOriginRect;
+
+  // True Shared-Element Origin Morph:
+  // Sets transform-origin to the EXACT (x, y) pixel center of the Bell button relative to the card,
+  // so scale(0.05 <-> 1) blooms directly out of the bell circle and visibly shrinks straight back inside it!
+  useLayoutEffect(() => {
+    const el = panelRef.current;
+    if (!el || !activeOriginRect) return;
+
+    // Cancel any previous WAAPI animation before measuring un-transformed box
+    if (typeof el.getAnimations === "function") {
+      el.getAnimations().forEach((a) => a.cancel());
+    }
+
+    const target = el.getBoundingClientRect();
+    if (target.width <= 0 || target.height <= 0) return;
+
+    const originCx = activeOriginRect.left + activeOriginRect.width / 2;
+    const originCy = activeOriginRect.top + activeOriginRect.height / 2;
+
+    // Exact pixel coordinates of the Bell center in the card's local coordinate system
+    const originX = originCx - target.left;
+    const originY = originCy - target.top;
+    el.style.transformOrigin = `${originX}px ${originY}px`;
+
+    // Show the top pointer arrow only when the Bell button sits above the card (e.g. mobile top bar)
+    const showTopNotch = originCy < target.top + 8;
+    const clampedNotch = showTopNotch ? Math.max(24, Math.min(target.width - 24, originX)) : null;
+    const rafNotch = requestAnimationFrame(() => setNotchLeft(clampedNotch));
+
+    if (reducedMotion || typeof el.animate !== "function") {
+      return () => cancelAnimationFrame(rafNotch);
+    }
+
+    if (isOpen && !isExiting) {
+      const anim = el.animate(
+        [
+          {
+            offset: 0,
+            transform: "scale(0.05)",
+            opacity: 0.15,
+          },
+          {
+            offset: 0.4,
+            transform: "scale(0.68)",
+            opacity: 0.96,
+          },
+          {
+            offset: 1,
+            transform: "scale(1)",
+            opacity: 1,
+          },
+        ],
+        {
+          duration: 300,
+          easing: "cubic-bezier(0.22, 1.16, 0.36, 1)",
+          fill: "none",
+        }
+      );
+      return () => {
+        cancelAnimationFrame(rafNotch);
+        anim.cancel();
+      };
+    }
+
+    if (isExiting) {
+      const anim = el.animate(
+        [
+          {
+            offset: 0,
+            transform: "scale(1)",
+            opacity: 1,
+          },
+          {
+            offset: 0.68,
+            transform: "scale(0.26)",
+            opacity: 0.88,
+          },
+          {
+            offset: 1,
+            transform: "scale(0.04)",
+            opacity: 0,
+          },
+        ],
+        {
+          duration: 240,
+          easing: "cubic-bezier(0.4, 0, 0.78, 1)",
+          fill: "forwards",
+        }
+      );
+      return () => {
+        cancelAnimationFrame(rafNotch);
+        anim.cancel();
+      };
+    }
+
+    return () => cancelAnimationFrame(rafNotch);
+  }, [isOpen, isExiting, activeOriginRect, reducedMotion]);
+
   useEffect(() => {
     if (!isOpen) return;
     const prevBody = document.body.style.overflow;
     const prevHtml = document.documentElement.style.overflow;
     document.body.style.overflow = "hidden";
     document.documentElement.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
     return () => {
       document.body.style.overflow = prevBody;
       document.documentElement.style.overflow = prevHtml;
+      window.removeEventListener("keydown", onKeyDown);
     };
-  }, [isOpen]);
+  }, [isOpen, onClose]);
 
-  if (!isOpen || typeof document === "undefined") return null;
+  if (!mounted || typeof document === "undefined") return null;
 
   const payItems = reminders.filter((r) => r.direction === "PAY");
   const collectItems = reminders.filter((r) => r.direction === "COLLECT");
@@ -124,7 +248,7 @@ export default function DueRemindersModal({
         </div>
 
         <div className="space-y-2">
-          {items.map((item) => {
+          {items.map((item, idx) => {
             const statusMeta = getReminderStatusMeta(item.daysUntilDue);
             const kindMeta = getReminderKindMeta(item.kind);
             const Icon = kindMeta.Icon;
@@ -134,7 +258,8 @@ export default function DueRemindersModal({
                 key={item.id}
                 href={item.href}
                 onClick={onClose}
-                className={`flex items-center justify-between gap-3 p-3 rounded-2xl border transition-all active:scale-[0.99] ${statusMeta.cardClass}`}
+                style={{ "--stagger-i": idx } as React.CSSProperties}
+                className={`ft-stagger-item ft-press flex items-center justify-between gap-3 p-3 rounded-2xl border ${statusMeta.cardClass}`}
               >
                 <div className="flex items-start gap-2.5 min-w-0">
                   <div className="w-9 h-9 rounded-xl bg-white dark:bg-[#101E20] border border-[#E4EFEF] dark:border-[#1E3639] flex items-center justify-center shrink-0 mt-0.5">
@@ -190,67 +315,95 @@ export default function DueRemindersModal({
   };
 
   return createPortal(
-    <div
-      className="fixed inset-0 z-[100] overscroll-none flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4 animate-fade-in"
-      onClick={onClose}
-    >
+    <div className="fixed inset-0 z-[100] overscroll-none flex items-start justify-center pt-[calc(env(safe-area-inset-top,0px)+62px)] sm:pt-16 px-3.5 sm:px-4">
+      {/* Light translucent scrim so the Bell icon above remains clearly visible */}
       <div
-        className="w-full sm:max-w-md bg-white dark:bg-[#101E20] rounded-t-[28px] sm:rounded-[28px] border border-[#E4EFEF] dark:border-[#1B3134] shadow-2xl overflow-hidden max-h-[88dvh] flex flex-col overscroll-contain"
+        className={`fixed inset-0 bg-[#051819]/35 backdrop-blur-[2px] ${
+          isExiting ? "ft-backdrop-exit pointer-events-none" : "ft-backdrop-enter"
+        }`}
+        onClick={onClose}
+      />
+
+      {/* Top-Anchored Floating Notification Card (Exact Bell-Origin Morph) */}
+      <div
+        ref={panelRef}
+        className={`relative z-10 w-full max-w-md will-change-transform ${
+          isExiting ? "pointer-events-none" : ""
+        } ${
+          !activeOriginRect
+            ? isExiting
+              ? "origin-top ft-dropdown-exit"
+              : "origin-top ft-dropdown-enter"
+            : ""
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="bg-gradient-to-r from-[#0B6A6D] to-[#128684] px-5 py-4 flex items-center justify-between text-white shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center">
-              <Bell className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 className="text-base font-black tracking-tight">Pengingat Jatuh Tempo</h3>
-              <p className="text-[11px] text-white/80 font-medium">
-                Jatuh tempo H-3 hingga lewat tempo
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition-colors cursor-pointer"
-            aria-label="Tutup"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        {/* Subtle Pointer Caret pointing straight up to the Bell icon */}
+        {activeOriginRect && notchLeft !== null && (
+          <div
+            aria-hidden="true"
+            style={{ left: `${notchLeft - 8}px` }}
+            className="pointer-events-none absolute -top-2 z-20 w-4 h-4 rotate-45 rounded-[3px] bg-[#108180] border-l border-t border-white/25"
+          />
+        )}
 
-        {/* Body */}
-        <div className="p-4 sm:p-5 space-y-5 overflow-y-auto overscroll-contain pb-[max(20px,env(safe-area-inset-bottom))]">
-          {reminders.length === 0 ? (
-            <div className="py-8 text-center space-y-2">
-              <div className="w-12 h-12 rounded-2xl bg-[#EBF6F6] dark:bg-[#152D30] text-[#0B6A6D] dark:text-[#55E3A8] flex items-center justify-center mx-auto">
-                <CheckCircle2 className="w-6 h-6" />
+        <div className="w-full bg-white dark:bg-[#101E20] rounded-[26px] border border-[#DCEAEA] dark:border-[#1B3134] shadow-[0_24px_60px_-14px_rgba(5,24,25,0.45)] overflow-hidden max-h-[calc(100dvh-env(safe-area-inset-top,0px)-100px)] flex flex-col overscroll-contain">
+          {/* Header */}
+          <div className="bg-gradient-to-r from-[#0B6A6D] to-[#128684] px-5 py-3.5 flex items-center justify-between text-white shrink-0">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-full bg-white/15 border border-white/20 flex items-center justify-center">
+                <Bell className="w-4 h-4" />
               </div>
-              <p className="text-sm font-black text-[#0F2324] dark:text-[#EAF3F3]">
-                Semua aman!
-              </p>
-              <p className="text-xs text-[#5C7677] dark:text-[#86A4A5] max-w-xs mx-auto">
-                Tidak ada tagihan, cicilan, atau hutang/piutang yang jatuh tempo dalam 3 hari ke depan.
-              </p>
+              <div>
+                <h3 className="text-[15px] font-black tracking-tight leading-tight">
+                  Pengingat Jatuh Tempo
+                </h3>
+                <p className="text-[11px] text-white/80 font-medium mt-0.5">
+                  Jatuh tempo H-3 hingga lewat tempo
+                </p>
+              </div>
             </div>
-          ) : (
-            <>
-              {renderSection(
-                "Harus Dibayar",
-                "Tagihan, PayLater & Hutang",
-                payItems,
-                "text-rose-600 dark:text-rose-400"
-              )}
-              {renderSection(
-                "Perlu Ditagih",
-                "Piutang dari orang lain",
-                collectItems,
-                "text-[#0B6A6D] dark:text-[#55E3A8]"
-              )}
-            </>
-          )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center ft-press-sm cursor-pointer"
+              aria-label="Tutup"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Body */}
+          <div className="p-4 sm:p-5 space-y-5 overflow-y-auto overscroll-contain custom-scrollbar">
+            {reminders.length === 0 ? (
+              <div className="py-8 text-center space-y-2">
+                <div className="w-12 h-12 rounded-2xl bg-[#EBF6F6] dark:bg-[#152D30] text-[#0B6A6D] dark:text-[#55E3A8] flex items-center justify-center mx-auto">
+                  <CheckCircle2 className="w-6 h-6" />
+                </div>
+                <p className="text-sm font-black text-[#0F2324] dark:text-[#EAF3F3]">
+                  Semua aman!
+                </p>
+                <p className="text-xs text-[#5C7677] dark:text-[#86A4A5] max-w-xs mx-auto">
+                  Tidak ada tagihan, cicilan, atau hutang/piutang yang jatuh tempo dalam 3 hari ke depan.
+                </p>
+              </div>
+            ) : (
+              <>
+                {renderSection(
+                  "Harus Dibayar",
+                  "Tagihan, PayLater & Hutang",
+                  payItems,
+                  "text-rose-600 dark:text-rose-400"
+                )}
+                {renderSection(
+                  "Perlu Ditagih",
+                  "Piutang dari orang lain",
+                  collectItems,
+                  "text-[#0B6A6D] dark:text-[#55E3A8]"
+                )}
+              </>
+            )}
+          </div>
         </div>
       </div>
     </div>,

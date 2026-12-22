@@ -297,6 +297,27 @@ body {
   }
 }
 
+@keyframes ftDropdownIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.93);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes ftDropdownOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.95);
+  }
+}
+
 .ft-backdrop-enter {
   animation: ftBackdropIn var(--ft-dur-base) var(--ft-ease-out) both;
 }
@@ -323,6 +344,13 @@ body {
 }
 .ft-pop-exit {
   animation: ftPopOut var(--ft-dur-exit) var(--ft-ease-exit) both;
+}
+
+.ft-dropdown-enter {
+  animation: ftDropdownIn var(--ft-dur-enter) var(--ft-ease-spring) both;
+}
+.ft-dropdown-exit {
+  animation: ftDropdownOut var(--ft-dur-exit) var(--ft-ease-exit) both;
 }
 
 /* 4. Smooth Layout Collapse / Expand (CSS Grid Row 0fr -> 1fr) */
@@ -366,6 +394,8 @@ body {
   .ft-sheet-exit,
   .ft-pop-enter,
   .ft-pop-exit,
+  .ft-dropdown-enter,
+  .ft-dropdown-exit,
   .animate-fade-in,
   .welcome-fade-in {
     animation-duration: 0.01ms !important;

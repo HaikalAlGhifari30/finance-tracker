@@ -14,7 +14,7 @@ import ActivityLogClient from "./ActivityLogClient";
 import { getAccountBrand } from "@/lib/constants";
 import { GoldBarIcon } from "@/components/icons/GoldBarIcon";
 import MenuOrderModal from "./MenuOrderModal";
-import DueRemindersModal, { UrgentRemindersBanner } from "./DueRemindersModal";
+import DueRemindersModal, { UrgentRemindersBanner, type ReminderOriginRect } from "./DueRemindersModal";
 import type { DueReminderItem } from "@/lib/due-reminders";
 import RollingNumber from "@/components/motion/RollingNumber";
 import ScrollReveal from "@/components/motion/ScrollReveal";
@@ -87,6 +87,22 @@ export default function DashboardClientPage({
   const [menuOrder, setMenuOrder] = useState<string[]>(() => normalizeMenuOrder(initialMenuOrder));
   const [isMenuModalOpen, setIsMenuModalOpen] = useState(false);
   const [isRemindersOpen, setIsRemindersOpen] = useState(false);
+  const [remindersOriginRect, setRemindersOriginRect] = useState<ReminderOriginRect | null>(null);
+
+  const openRemindersFromElement = (el?: HTMLElement | null) => {
+    if (el) {
+      const r = el.getBoundingClientRect();
+      setRemindersOriginRect({
+        top: r.top,
+        left: r.left,
+        width: r.width,
+        height: r.height,
+      });
+    } else {
+      setRemindersOriginRect(null);
+    }
+    setIsRemindersOpen(true);
+  };
 
   const urgentReminders = useMemo(
     () => dueReminders.filter((r) => r.daysUntilDue <= 1),
@@ -385,10 +401,12 @@ export default function DashboardClientPage({
 
                 <button
                   type="button"
-                  onClick={() => setIsRemindersOpen(true)}
+                  onClick={(e) => openRemindersFromElement(e.currentTarget)}
                   aria-label="Pengingat Jatuh Tempo"
                   title="Pengingat Jatuh Tempo"
-                  className="relative w-10 h-10 shrink-0 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 backdrop-blur-md flex items-center justify-center text-white active:scale-95 transition-all cursor-pointer"
+                  className={`relative w-10 h-10 shrink-0 rounded-full border border-white/25 backdrop-blur-md flex items-center justify-center text-white ft-press-sm cursor-pointer transition-all duration-200 ${
+                    isRemindersOpen ? "bg-white/30 scale-90" : "bg-white/15 hover:bg-white/25"
+                  }`}
                 >
                   <Bell className="w-4 h-4" />
                   {dueReminders.length > 0 && (
@@ -769,9 +787,11 @@ export default function DashboardClientPage({
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
-                  onClick={() => setIsRemindersOpen(true)}
+                  onClick={(e) => openRemindersFromElement(e.currentTarget)}
                   aria-label="Pengingat Jatuh Tempo"
-                  className="relative w-9 h-9 rounded-full bg-white/15 border border-white/25 backdrop-blur-md flex items-center justify-center text-white active:scale-95 transition-transform cursor-pointer"
+                  className={`relative w-9 h-9 rounded-full border border-white/25 backdrop-blur-md flex items-center justify-center text-white ft-press-sm cursor-pointer transition-all duration-200 ${
+                    isRemindersOpen ? "bg-white/30 scale-90" : "bg-white/15"
+                  }`}
                 >
                   <Bell className="w-4 h-4" />
                   {dueReminders.length > 0 && (
@@ -915,7 +935,7 @@ export default function DashboardClientPage({
           {/* Urgent H-1 / Today / Overdue Reminders Banner (Mobile) */}
           <UrgentRemindersBanner
             items={urgentReminders}
-            onOpenAll={() => setIsRemindersOpen(true)}
+            onOpenAll={() => openRemindersFromElement(null)}
           />
 
           {/* Highlight Cashflow Card with Integrated Period Selector */}
@@ -1324,6 +1344,7 @@ export default function DashboardClientPage({
         isOpen={isRemindersOpen}
         onClose={() => setIsRemindersOpen(false)}
         reminders={dueReminders}
+        originRect={remindersOriginRect}
       />
     </>
   );
