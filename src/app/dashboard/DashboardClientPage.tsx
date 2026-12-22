@@ -763,10 +763,10 @@ export default function DashboardClientPage({
       {/* ==================== MOBILE LAYOUT (Deep Teal Geometric FinTech Concept) ==================== */}
       <div className="md:hidden animate-fade-in text-left">
         {/* 1. Full-Bleed Deep Teal Geometric Hero */}
-        <section className="fintrack-teal-hero text-white overflow-hidden pt-[calc(env(safe-area-inset-top,0px)+14px)] pb-9 px-4">
+        <section className="fintrack-teal-hero text-white overflow-hidden pt-[calc(env(safe-area-inset-top,0px)+16px)] pb-10 px-4">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 fintrack-geo-pattern" />
 
-          <div className="relative z-10 space-y-3.5">
+          <div className="relative z-10 space-y-4">
             {/* Hero Top Bar: Avatar + Greeting on left; Frosted Circular Buttons on right */}
             <div className="flex items-center justify-between gap-3">
               <Link
@@ -821,7 +821,7 @@ export default function DashboardClientPage({
             </div>
 
             {/* Centered Hero Total Balance */}
-            <div className="text-center pt-0.5 px-0.5">
+            <div className="text-center pt-3.5 pb-1 px-0.5">
               <button
                 type="button"
                 onClick={() => setShowBalances(!showBalances)}
@@ -836,7 +836,7 @@ export default function DashboardClientPage({
               </button>
 
               <h2
-                className={`mt-0.5 text-[28px] font-black tracking-tight leading-none tabular-nums ${
+                className={`mt-1 text-[28px] font-black tracking-tight leading-none tabular-nums ${
                   overallTotalAssets < 0 && showBalances ? "text-rose-200" : "text-white"
                 }`}
               >
