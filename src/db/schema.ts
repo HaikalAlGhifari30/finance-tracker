@@ -254,3 +254,17 @@ export const debtPayments = pgTable("debt_payments", {
 	index("idx_debt_payments_debt").on(t.debtId),
 ]);
 
+export const auditLogs = pgTable("audit_logs", {
+	id: text("id").primaryKey(),
+	userId: text("userId").notNull().references(() => user.id, { onDelete: "cascade" }),
+	actorName: text("actorName"),
+	action: text("action").notNull(), // CREATE | UPDATE | DELETE | ADJUST
+	entityType: text("entityType").notNull(), // TRANSACTION | ACCOUNT | BILL | DEBT | GOLD | BUDGET | GOAL
+	entityId: text("entityId"),
+	summary: text("summary").notNull(),
+	metadata: text("metadata"), // JSON string for amount/before-after details
+	createdAt: timestamp("createdAt").notNull(),
+}, (t) => [
+	index("idx_audit_logs_user_created").on(t.userId, t.createdAt),
+]);
+

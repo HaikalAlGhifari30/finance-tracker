@@ -7,6 +7,7 @@ import { getCachedSession } from "@/lib/session";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { eq, and, desc, sql } from "drizzle-orm";
+import { recordAuditLog } from "@/lib/audit-log";
 
 export type GoldFundingSource = "ACCOUNT" | "SAVINGS" | "NONE";
 
@@ -357,8 +358,9 @@ export async function createGoldAsset(data: {
       });
     }
 
+    const goldId = crypto.randomUUID();
     await db.insert(goldAssets).values({
-      id: crypto.randomUUID(),
+      id: goldId,
       userId: session.user.id,
       memberId: data.memberId,
       type: data.type,
@@ -380,6 +382,21 @@ export async function createGoldAsset(data: {
       note: data.note || null,
       createdAt: now,
       updatedAt: now,
+    });
+
+    await recordAuditLog({
+      userId: session.user.id,
+      actorName: session.user.name,
+      action: "CREATE",
+      entityType: "GOLD",
+      entityId: goldId,
+      summary: `Tambah aset emas ${data.productName || data.brand || data.jewelryType || data.type} (${data.weight}g) - Rp ${data.purchasePrice.toLocaleString("id-ID")}`,
+      metadata: {
+        type: data.type,
+        weight: data.weight,
+        purchasePrice: data.purchasePrice,
+        fundingSource,
+      },
     });
 
     revalidateGoldRelatedPaths();
@@ -561,6 +578,20 @@ export async function updateGoldAsset(
       })
       .where(and(eq(goldAssets.id, id), eq(goldAssets.userId, session.user.id)));
 
+    await recordAuditLog({
+      userId: session.user.id,
+      actorName: session.user.name,
+      action: "UPDATE",
+      entityType: "GOLD",
+      entityId: id,
+      summary: `Ubah aset emas ${data.productName || data.brand || data.jewelryType || data.type} (${data.weight}g)`,
+      metadata: {
+        type: data.type,
+        weight: data.weight,
+        purchasePrice: data.purchasePrice,
+      },
+    });
+
     revalidateGoldRelatedPaths();
     return { success: true };
   } catch (error) {
@@ -689,6 +720,19 @@ export async function sellGoldAsset(
       })
       .where(and(eq(goldAssets.id, id), eq(goldAssets.userId, session.user.id)));
 
+    await recordAuditLog({
+      userId: session.user.id,
+      actorName: session.user.name,
+      action: "UPDATE",
+      entityType: "GOLD",
+      entityId: id,
+      summary: `Jual aset emas ${existing.productName || existing.brand || existing.jewelryType || existing.type} (${existing.weight}g) - Rp ${data.salePrice.toLocaleString("id-ID")}`,
+      metadata: {
+        salePrice: data.salePrice,
+        weight: Number(existing.weight),
+      },
+    });
+
     revalidateGoldRelatedPaths();
     return { success: true };
   } catch (error) {
@@ -740,6 +784,19 @@ export async function deleteGoldAsset(id: string) {
           )
         );
     }
+
+    await recordAuditLog({
+      userId: session.user.id,
+      actorName: session.user.name,
+      action: "DELETE",
+      entityType: "GOLD",
+      entityId: id,
+      summary: `Hapus aset emas ${existing.productName || existing.brand || existing.jewelryType || existing.type} (${existing.weight}g)`,
+      metadata: {
+        weight: Number(existing.weight),
+        purchasePrice: Number(existing.purchasePrice),
+      },
+    });
 
     revalidateGoldRelatedPaths();
     return { success: true };

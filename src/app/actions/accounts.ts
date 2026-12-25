@@ -7,6 +7,8 @@ import { getCachedSession } from "@/lib/session";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { eq, and, sql, or, desc, asc, aliasedTable } from "drizzle-orm";
+import { recordAuditLog } from "@/lib/audit-log";
+import { getAccountTransactionDelta } from "@/lib/account-balance";
 
 export async function addAccount(name: string, type: string, memberId: string, accountNumber?: string, cardDesign?: string | null) {
   const session = await auth.api.getSession({
@@ -16,8 +18,9 @@ export async function addAccount(name: string, type: string, memberId: string, a
   if (!session?.user) return { error: "Unauthorized" };
 
   try {
+    const accId = crypto.randomUUID();
     await db.insert(accounts).values({
-      id: crypto.randomUUID(),
+      id: accId,
       name,
       type,
       accountNumber: accountNumber || null,
@@ -25,6 +28,16 @@ export async function addAccount(name: string, type: string, memberId: string, a
       userId: session.user.id,
       memberId: memberId,
       createdAt: new Date(),
+    });
+
+    await recordAuditLog({
+      userId: session.user.id,
+      actorName: session.user.name,
+      action: "CREATE",
+      entityType: "ACCOUNT",
+      entityId: accId,
+      summary: `Tambah rekening ${name} (${type})`,
+      metadata: { name, type, accountNumber: accountNumber || null },
     });
     
     revalidatePath("/dashboard/accounts");
@@ -66,6 +79,16 @@ export async function updateAccount(id: string, name: string, type: string, acco
           eq(accounts.userId, session.user.id)
         )
       );
+
+    await recordAuditLog({
+      userId: session.user.id,
+      actorName: session.user.name,
+      action: "UPDATE",
+      entityType: "ACCOUNT",
+      entityId: id,
+      summary: `Ubah rekening ${name} (${type})`,
+      metadata: { name, type },
+    });
     
     revalidatePath("/dashboard/accounts");
     revalidatePath("/dashboard");
@@ -219,6 +242,16 @@ export async function deleteAccount(id: string, destinationAccountId?: string, s
         eq(accounts.userId, session.user.id)
       )
     );
+
+    await recordAuditLog({
+      userId: session.user.id,
+      actorName: session.user.name,
+      action: "DELETE",
+      entityType: "ACCOUNT",
+      entityId: id,
+      summary: `Hapus rekening ${accountData.name}`,
+      metadata: { name: accountData.name, type: accountData.type },
+    });
     
     revalidatePath("/dashboard/accounts");
     revalidatePath("/dashboard");
@@ -372,44 +405,6 @@ export interface AccountMutationItem {
   counterpartAccountName: string | null;
   goalName: string | null;
   memberName: string | null;
-}
-
-function getAccountTransactionDelta(
-  t: {
-    type: string;
-    amount: string | number;
-    accountId: string | null;
-    destinationAccountId: string | null;
-  },
-  targetAccountId: string
-): { affects: boolean; delta: number; direction: "IN" | "OUT" } {
-  const amount = Number(t.amount) || 0;
-  if (t.type === "INCOME" && t.accountId === targetAccountId) {
-    return { affects: true, delta: amount, direction: "IN" };
-  }
-  if (t.type === "EXPENSE" && t.accountId === targetAccountId) {
-    return { affects: true, delta: -amount, direction: "OUT" };
-  }
-  if (t.type === "DEBT_IN" && t.accountId === targetAccountId) {
-    return { affects: true, delta: amount, direction: "IN" };
-  }
-  if (t.type === "DEBT_OUT" && t.accountId === targetAccountId) {
-    return { affects: true, delta: -amount, direction: "OUT" };
-  }
-  if (t.type === "TRANSFER") {
-    const isIn = t.destinationAccountId === targetAccountId;
-    const isOut = t.accountId === targetAccountId;
-    if (isIn && !isOut) return { affects: true, delta: amount, direction: "IN" };
-    if (isOut && !isIn) return { affects: true, delta: -amount, direction: "OUT" };
-    if (isIn && isOut) return { affects: true, delta: 0, direction: "IN" };
-  }
-  if (t.type === "SAVING" && t.accountId === targetAccountId) {
-    return { affects: true, delta: -amount, direction: "OUT" };
-  }
-  if (t.type === "WITHDRAWAL" && t.destinationAccountId === targetAccountId) {
-    return { affects: true, delta: amount, direction: "IN" };
-  }
-  return { affects: false, delta: 0, direction: "OUT" };
 }
 
 export async function getAccountMutations(accountId: string): Promise<{
@@ -634,6 +629,22 @@ export async function adjustAccountBalance(input: {
       categoryId,
       accountId: acc.id,
       createdAt: new Date(),
+    });
+
+    await recordAuditLog({
+      userId: session.user.id,
+      actorName: session.user.name,
+      action: "ADJUST",
+      entityType: "ACCOUNT",
+      entityId: acc.id,
+      summary: `Penyesuaian saldo ${acc.name}: Rp ${currentBalance.toLocaleString("id-ID")} → Rp ${actualBalance.toLocaleString("id-ID")}`,
+      metadata: {
+        accountName: acc.name,
+        previousBalance: currentBalance,
+        actualBalance,
+        diff,
+        note: cleanNote || null,
+      },
     });
 
     revalidatePath("/dashboard");

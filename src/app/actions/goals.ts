@@ -7,6 +7,7 @@ import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { eq, and, sql } from "drizzle-orm";
 import crypto from "crypto";
+import { recordAuditLog } from "@/lib/audit-log";
 
 export async function addGoal(name: string, targetAmount: number) {
   const session = await auth.api.getSession({
@@ -28,12 +29,23 @@ export async function addGoal(name: string, targetAmount: number) {
       return { error: "Tujuan (goal) sudah ada" };
     }
 
+    const goalId = crypto.randomUUID();
     await db.insert(goals).values({
-      id: crypto.randomUUID(),
+      id: goalId,
       name,
       targetAmount: targetAmount.toString(),
       userId: session.user.id,
       createdAt: new Date()
+    });
+
+    await recordAuditLog({
+      userId: session.user.id,
+      actorName: session.user.name,
+      action: "CREATE",
+      entityType: "GOAL",
+      entityId: goalId,
+      summary: `Tambah target tabungan ${name} (Target Rp ${targetAmount.toLocaleString("id-ID")})`,
+      metadata: { name, targetAmount },
     });
     
     revalidatePath("/dashboard/savings");
@@ -64,6 +76,16 @@ export async function updateGoal(id: string, name: string, targetAmount: number)
           eq(goals.userId, session.user.id)
         )
       );
+
+    await recordAuditLog({
+      userId: session.user.id,
+      actorName: session.user.name,
+      action: "UPDATE",
+      entityType: "GOAL",
+      entityId: id,
+      summary: `Ubah target tabungan ${name} (Target Rp ${targetAmount.toLocaleString("id-ID")})`,
+      metadata: { name, targetAmount },
+    });
     
     revalidatePath("/dashboard/savings");
     revalidatePath("/dashboard");
@@ -120,6 +142,15 @@ export async function deleteGoal(id: string) {
         eq(goals.userId, session.user.id)
       )
     );
+
+    await recordAuditLog({
+      userId: session.user.id,
+      actorName: session.user.name,
+      action: "DELETE",
+      entityType: "GOAL",
+      entityId: id,
+      summary: "Hapus target tabungan",
+    });
     
     revalidatePath("/dashboard/savings");
     revalidatePath("/dashboard/expenses");
@@ -167,8 +198,9 @@ export async function allocateSavings(amount: number, toGoalId: string, fromGoal
     }
 
     // 3. Create the transaction
+    const txId = crypto.randomUUID();
     await db.insert(transactions).values({
-      id: crypto.randomUUID(),
+      id: txId,
       amount: amount.toString(),
       description: description || `Alokasi dana dari ${sourceGoalName} ke ${targetGoalName}`,
       date: date,
@@ -177,6 +209,16 @@ export async function allocateSavings(amount: number, toGoalId: string, fromGoal
       goalId: fromGoalId || null, // Source
       destinationGoalId: toGoalId || null, // Destination
       createdAt: new Date(),
+    });
+
+    await recordAuditLog({
+      userId,
+      actorName: session.user.name,
+      action: "CREATE",
+      entityType: "GOAL",
+      entityId: toGoalId || fromGoalId || txId,
+      summary: `Alokasi tabungan Rp ${amount.toLocaleString("id-ID")} (${sourceGoalName} → ${targetGoalName})`,
+      metadata: { amount, sourceGoalName, targetGoalName },
     });
 
     revalidatePath("/dashboard/savings");

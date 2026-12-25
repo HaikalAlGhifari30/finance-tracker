@@ -13,6 +13,7 @@ import { getCachedSession } from "@/lib/session";
 import { and, asc, desc, eq, inArray, or } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { v4 as uuidv4 } from "uuid";
+import { recordAuditLog } from "@/lib/audit-log";
 
 export type BillStatus = "PAID" | "OVERDUE" | "DUE_SOON" | "UPCOMING" | "INACTIVE";
 
@@ -365,8 +366,9 @@ export async function createRecurringBill(input: {
     1
   );
 
+  const billId = uuidv4();
   await db.insert(recurringBills).values({
-    id: uuidv4(),
+    id: billId,
     userId: session.user.id,
     memberId: input.memberId || null,
     name: trimmedName,
@@ -386,6 +388,16 @@ export async function createRecurringBill(input: {
     isActive: true,
     createdAt: now,
     updatedAt: now,
+  });
+
+  await recordAuditLog({
+    userId: session.user.id,
+    actorName: session.user.name,
+    action: "CREATE",
+    entityType: "BILL",
+    entityId: billId,
+    summary: `Tambah ${billType === "INSTALLMENT" ? "cicilan" : "tagihan"} ${trimmedName} - Rp ${input.amount.toLocaleString("id-ID")}`,
+    metadata: { name: trimmedName, billType, amount: input.amount },
   });
 
   revalidateBillRelatedPaths();
@@ -445,6 +457,16 @@ export async function updateRecurringBill(
     })
     .where(and(eq(recurringBills.id, id), eq(recurringBills.userId, session.user.id)));
 
+  await recordAuditLog({
+    userId: session.user.id,
+    actorName: session.user.name,
+    action: "UPDATE",
+    entityType: "BILL",
+    entityId: id,
+    summary: `Ubah tagihan ${trimmedName} - Rp ${input.amount.toLocaleString("id-ID")}`,
+    metadata: { name: trimmedName, billType, amount: input.amount },
+  });
+
   revalidateBillRelatedPaths();
   return { success: true };
 }
@@ -457,6 +479,16 @@ export async function toggleRecurringBillActive(id: string, isActive: boolean) {
     .update(recurringBills)
     .set({ isActive, updatedAt: new Date() })
     .where(and(eq(recurringBills.id, id), eq(recurringBills.userId, session.user.id)));
+
+  await recordAuditLog({
+    userId: session.user.id,
+    actorName: session.user.name,
+    action: "UPDATE",
+    entityType: "BILL",
+    entityId: id,
+    summary: `${isActive ? "Aktifkan" : "Nonaktifkan"} tagihan`,
+    metadata: { isActive },
+  });
 
   revalidateBillRelatedPaths();
   return { success: true };
@@ -486,6 +518,16 @@ export async function deleteRecurringBill(id: string) {
   await db
     .delete(recurringBills)
     .where(and(eq(recurringBills.id, id), eq(recurringBills.userId, userId)));
+
+  await recordAuditLog({
+    userId,
+    actorName: session.user.name,
+    action: "DELETE",
+    entityType: "BILL",
+    entityId: id,
+    summary: "Hapus tagihan rutin/cicilan",
+    metadata: { deletedLinkedTransactions: txIds.length },
+  });
 
   revalidateBillRelatedPaths();
   return { success: true };
@@ -610,6 +652,16 @@ export async function payRecurringBill(input: {
     createdAt: now,
   });
 
+  await recordAuditLog({
+    userId,
+    actorName: session.user.name,
+    action: "CREATE",
+    entityType: "BILL",
+    entityId: bill.id,
+    summary: `Bayar tagihan ${bill.name} (${periodKey}) - Rp ${input.amount.toLocaleString("id-ID")}`,
+    metadata: { billName: bill.name, periodKey, amount: input.amount },
+  });
+
   revalidateBillRelatedPaths();
   return { success: true };
 }
@@ -637,6 +689,16 @@ export async function cancelBillPayment(paymentId: string) {
   await db
     .delete(billPayments)
     .where(and(eq(billPayments.id, paymentId), eq(billPayments.userId, userId)));
+
+  await recordAuditLog({
+    userId,
+    actorName: session.user.name,
+    action: "DELETE",
+    entityType: "BILL",
+    entityId: payment.billId,
+    summary: `Batalkan pembayaran tagihan (${payment.periodKey}) - Rp ${Number(payment.amount).toLocaleString("id-ID")}`,
+    metadata: { periodKey: payment.periodKey, amount: Number(payment.amount) },
+  });
 
   revalidateBillRelatedPaths();
   return { success: true };

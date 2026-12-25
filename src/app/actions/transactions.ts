@@ -7,6 +7,7 @@ import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { eq, and } from "drizzle-orm";
 import { fetchQuickExpenseContextForUser } from "@/lib/quick-expense";
+import { recordAuditLog } from "@/lib/audit-log";
 
 export async function addTransaction(data: {
   amount: number;
@@ -72,8 +73,9 @@ export async function addTransaction(data: {
       ? `[DARI_BUDGET] ${data.description || ''}`.trim()
       : (data.description || null);
 
+    const txId = crypto.randomUUID();
     await db.insert(transactions).values({
-      id: crypto.randomUUID(),
+      id: txId,
       amount: data.amount.toString(),
       description: finalDescription,
       date: typeof data.date === 'string'
@@ -88,6 +90,21 @@ export async function addTransaction(data: {
       destinationGoalId: data.destinationGoalId || null,
       memberId: data.memberId || null,
       createdAt: new Date(),
+    });
+
+    await recordAuditLog({
+      userId: session.user.id,
+      actorName: session.user.name,
+      action: "CREATE",
+      entityType: "TRANSACTION",
+      entityId: txId,
+      summary: `Tambah ${data.type} Rp ${data.amount.toLocaleString("id-ID")}${finalDescription ? ` (${finalDescription})` : ""}`,
+      metadata: {
+        type: data.type,
+        amount: data.amount,
+        description: finalDescription,
+        date: data.date,
+      },
     });
     
     revalidatePath("/dashboard");
@@ -111,12 +128,38 @@ export async function deleteTransaction(id: string) {
   if (!session?.user) return { error: "Unauthorized" };
 
   try {
+    const [existingTx] = await db
+      .select({
+        type: transactions.type,
+        amount: transactions.amount,
+        description: transactions.description,
+      })
+      .from(transactions)
+      .where(and(eq(transactions.id, id), eq(transactions.userId, session.user.id)))
+      .limit(1);
+
     await db.delete(transactions).where(
       and(
         eq(transactions.id, id),
         eq(transactions.userId, session.user.id)
       )
     );
+
+    if (existingTx) {
+      await recordAuditLog({
+        userId: session.user.id,
+        actorName: session.user.name,
+        action: "DELETE",
+        entityType: "TRANSACTION",
+        entityId: id,
+        summary: `Hapus ${existingTx.type} Rp ${Number(existingTx.amount).toLocaleString("id-ID")}${existingTx.description ? ` (${existingTx.description})` : ""}`,
+        metadata: {
+          type: existingTx.type,
+          amount: Number(existingTx.amount),
+          description: existingTx.description,
+        },
+      });
+    }
     
     revalidatePath("/dashboard");
     revalidatePath("/dashboard/income");
@@ -170,6 +213,21 @@ export async function updateTransaction(id: string, data: {
           eq(transactions.userId, session.user.id)
         )
       );
+
+    await recordAuditLog({
+      userId: session.user.id,
+      actorName: session.user.name,
+      action: "UPDATE",
+      entityType: "TRANSACTION",
+      entityId: id,
+      summary: `Ubah ${data.type} Rp ${data.amount.toLocaleString("id-ID")}${data.description ? ` (${data.description})` : ""}`,
+      metadata: {
+        type: data.type,
+        amount: data.amount,
+        description: data.description || null,
+        date: data.date,
+      },
+    });
     
     revalidatePath("/dashboard");
     revalidatePath("/dashboard/income");

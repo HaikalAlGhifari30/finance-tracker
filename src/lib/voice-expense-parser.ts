@@ -168,7 +168,9 @@ function parseIndonesianWordAmount(text: string): { amount: number | null; match
       } else if (tok === "belas") {
         current += 10;
       } else if (tok === "puluh") {
-        current = (current === 0 ? 1 : current) * 10;
+        const hundreds = Math.floor(current / 100) * 100;
+        const remainder = current % 100;
+        current = hundreds + (remainder === 0 ? 1 : remainder) * 10;
       } else if (tok === "ratus") {
         current = (current === 0 ? 1 : current) * 100;
       } else if (tok === "ribu") {

@@ -9,6 +9,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { v4 as uuidv4 } from "uuid";
+import { recordAuditLog } from "@/lib/audit-log";
 
 export interface BudgetOverviewData {
   period: {
@@ -325,6 +326,16 @@ export async function createBudgetPeriod(month: string, year: string, copyFromPr
     ).execute();
   }
 
+  await recordAuditLog({
+    userId,
+    actorName: session.user.name,
+    action: "CREATE",
+    entityType: "BUDGET",
+    entityId: periodId,
+    summary: `Buat periode budget ${month}/${year}`,
+    metadata: { month, year, copyFromPrevious, totalBudget: Number(prevTotalBudget) },
+  });
+
   revalidatePath("/dashboard/budget");
   return periodId;
 }
@@ -341,6 +352,16 @@ export async function updateBudgetPeriodTotal(periodId: string, totalBudget: num
     .where(eq(budgetPeriods.id, periodId))
     .execute();
 
+  await recordAuditLog({
+    userId: session.user.id,
+    actorName: session.user.name,
+    action: "UPDATE",
+    entityType: "BUDGET",
+    entityId: periodId,
+    summary: `Ubah total budget menjadi Rp ${totalBudget.toLocaleString("id-ID")}`,
+    metadata: { totalBudget },
+  });
+
   revalidatePath("/dashboard/budget");
 }
 
@@ -353,6 +374,15 @@ export async function deleteBudgetPeriod(periodId: string) {
 
   await db.delete(budgetItems).where(eq(budgetItems.periodId, periodId)).execute();
   await db.delete(budgetPeriods).where(eq(budgetPeriods.id, periodId)).execute();
+
+  await recordAuditLog({
+    userId: session.user.id,
+    actorName: session.user.name,
+    action: "DELETE",
+    entityType: "BUDGET",
+    entityId: periodId,
+    summary: "Hapus periode budget",
+  });
 
   revalidatePath("/dashboard/budget");
 }
@@ -377,6 +407,16 @@ export async function upsertBudgetItems(periodId: string, items: { categoryId: s
       }))
     ).execute();
   }
+
+  await recordAuditLog({
+    userId: session.user.id,
+    actorName: session.user.name,
+    action: "UPDATE",
+    entityType: "BUDGET",
+    entityId: periodId,
+    summary: `Simpan alokasi ${items.length} kategori budget`,
+    metadata: { itemCount: items.length },
+  });
 
   revalidatePath("/dashboard/budget");
 }

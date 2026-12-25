@@ -193,6 +193,7 @@ export function AppLayout({
     if (pathname.startsWith("/dashboard/gold")) return "Aset Emas";
     if (pathname.startsWith("/dashboard/members")) return "Anggota Keluarga";
     if (pathname.startsWith("/dashboard/profile")) return "Profil Pengguna";
+    if (pathname.startsWith("/dashboard/audit")) return "Riwayat Audit";
     if (pathname.startsWith("/dashboard/users")) return "Manajemen Pengguna";
     if (pathname.startsWith("/dashboard/categories")) return "Kategori";
     if (pathname.startsWith("/dashboard/debts")) return "Hutang & Piutang";

@@ -12,6 +12,7 @@ import { getCachedSession } from "@/lib/session";
 import { and, desc, eq, inArray, or } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { v4 as uuidv4 } from "uuid";
+import { recordAuditLog } from "@/lib/audit-log";
 
 export type DebtType = "RECEIVABLE" | "PAYABLE";
 export type DebtStatus = "PAID" | "OVERDUE" | "PARTIAL" | "ACTIVE";
@@ -289,9 +290,10 @@ export async function createDebt(input: {
     });
   }
 
+  const debtId = uuidv4();
   const dueDateObj = input.dueDate ? new Date(input.dueDate) : null;
   await db.insert(debts).values({
-    id: uuidv4(),
+    id: debtId,
     userId,
     memberId: input.memberId || null,
     type: debtType,
@@ -302,6 +304,16 @@ export async function createDebt(input: {
     initialTransactionId,
     createdAt: now,
     updatedAt: now,
+  });
+
+  await recordAuditLog({
+    userId,
+    actorName: session.user.name,
+    action: "CREATE",
+    entityType: "DEBT",
+    entityId: debtId,
+    summary: `Catat ${debtType === "RECEIVABLE" ? "piutang" : "hutang"} ${trimmedName} - Rp ${input.amount.toLocaleString("id-ID")}`,
+    metadata: { type: debtType, personName: trimmedName, amount: input.amount },
   });
 
   revalidateDebtPaths();
@@ -389,6 +401,16 @@ export async function addDebtPayment(input: {
     createdAt: now,
   });
 
+  await recordAuditLog({
+    userId,
+    actorName: session.user.name,
+    action: "CREATE",
+    entityType: "DEBT",
+    entityId: debt.id,
+    summary: `${debtType === "RECEIVABLE" ? "Terima pelunasan piutang" : "Bayar hutang"} ${debt.personName} - Rp ${input.amount.toLocaleString("id-ID")}`,
+    metadata: { type: debtType, personName: debt.personName, amount: input.amount },
+  });
+
   revalidateDebtPaths();
   return { success: true };
 }
@@ -416,6 +438,16 @@ export async function cancelDebtPayment(paymentId: string) {
   await db
     .delete(debtPayments)
     .where(and(eq(debtPayments.id, paymentId), eq(debtPayments.userId, userId)));
+
+  await recordAuditLog({
+    userId,
+    actorName: session.user.name,
+    action: "DELETE",
+    entityType: "DEBT",
+    entityId: payment.debtId,
+    summary: `Batalkan pembayaran hutang/piutang - Rp ${Number(payment.amount).toLocaleString("id-ID")}`,
+    metadata: { amount: Number(payment.amount) },
+  });
 
   revalidateDebtPaths();
   return { success: true };
@@ -453,6 +485,16 @@ export async function deleteDebt(id: string) {
   await db
     .delete(debts)
     .where(and(eq(debts.id, id), eq(debts.userId, userId)));
+
+  await recordAuditLog({
+    userId,
+    actorName: session.user.name,
+    action: "DELETE",
+    entityType: "DEBT",
+    entityId: id,
+    summary: "Hapus data hutang/piutang",
+    metadata: { deletedLinkedTransactions: txIds.length },
+  });
 
   revalidateDebtPaths();
   return { success: true };

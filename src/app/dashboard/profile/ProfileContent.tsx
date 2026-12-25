@@ -4,7 +4,7 @@ import { useState, useEffect, useTransition, useRef } from "react";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
-import { Loader2, Camera, LogOut, User, Check, X, Image as ImageIcon, Smartphone, Moon, Sun, ArrowLeft, ChevronRight, Pencil, SlidersHorizontal } from "lucide-react";
+import { Loader2, Camera, LogOut, User, Check, X, Image as ImageIcon, Smartphone, Moon, Sun, ArrowLeft, ChevronRight, Pencil, SlidersHorizontal, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { createPortal } from "react-dom";
@@ -463,6 +463,26 @@ export default function ProfileContent({
                       {bottomNavSlots
                         .map((k) => BOTTOM_NAV_OPTIONS.find((o) => o.key === k)?.shortLabel || k)
                         .join(" • ")}
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight className="w-3.5 h-3.5 text-[#8AA3A4] shrink-0" />
+              </Link>
+
+              <Link
+                href="/dashboard/audit"
+                className="w-full px-3.5 py-2.5 flex items-center justify-between gap-3 hover:bg-[#F6FAFA] dark:hover:bg-[#152628] transition-colors text-left"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-8 h-8 rounded-[10px] bg-[#E9F7F5] dark:bg-[#132E30] text-[#0B6A6D] dark:text-[#55E3A8] flex items-center justify-center shrink-0">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-extrabold text-[#0F2324] dark:text-[#EAF3F3] leading-tight">
+                      Riwayat Audit
+                    </p>
+                    <p className="text-[10.5px] font-medium text-[#6B8586] dark:text-[#86A4A5] truncate mt-0.5">
+                      Log aktivitas transaksi &amp; penyesuaian saldo
                     </p>
                   </div>
                 </div>
