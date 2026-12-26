@@ -16,7 +16,8 @@ interface RollingNumberProps {
 
 /**
  * Smoothly rolls numeric values (e.g. Rupiah balances, gold weight) within 200–300ms
- * using ease-out-cubic. Instantly settles when `prefers-reduced-motion` is enabled.
+ * using ease-out-cubic on both reveal (72% -> 100%) and hide (100% -> 72%).
+ * Instantly settles when `prefers-reduced-motion` is enabled.
  */
 export default function RollingNumber({
   value,
@@ -31,32 +32,76 @@ export default function RollingNumber({
   const reducedMotion = usePrefersReducedMotion();
   const safeValue = Number.isFinite(value) ? value : 0;
   const [displayValue, setDisplayValue] = useState(safeValue);
+  const [isClosingMask, setIsClosingMask] = useState(false);
   const fromRef = useRef(safeValue);
   const prevMaskedRef = useRef(masked);
 
   useEffect(() => {
     const justUnmasked = prevMaskedRef.current && !masked;
+    const justMasked = !prevMaskedRef.current && masked;
     prevMaskedRef.current = masked;
 
     if (masked) {
-      fromRef.current = safeValue;
-      return;
+      if (!justMasked || reducedMotion || durationMs <= 0) {
+        fromRef.current = safeValue;
+        const raf = requestAnimationFrame(() => setIsClosingMask(false));
+        return () => cancelAnimationFrame(raf);
+      }
+
+      // Exact mirror of reveal: roll smoothly from 100% -> 72% over durationMs, then settle on maskText
+      const startValue = fromRef.current || safeValue;
+      const endValue = safeValue * 0.72;
+
+      if (Math.abs(endValue - startValue) < 0.0001) {
+        const raf = requestAnimationFrame(() => setIsClosingMask(false));
+        return () => cancelAnimationFrame(raf);
+      }
+
+      let rafId = 0;
+      const startTime = performance.now();
+
+      const stepClose = (now: number) => {
+        const elapsed = now - startTime;
+        const t = Math.min(1, elapsed / durationMs);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const current = startValue + (endValue - startValue) * eased;
+
+        setIsClosingMask(true);
+        setDisplayValue(current);
+
+        if (t < 1) {
+          rafId = requestAnimationFrame(stepClose);
+        } else {
+          fromRef.current = safeValue;
+          setIsClosingMask(false);
+        }
+      };
+
+      rafId = requestAnimationFrame(stepClose);
+      return () => {
+        cancelAnimationFrame(rafId);
+        fromRef.current = safeValue;
+      };
     }
 
     if (reducedMotion || durationMs <= 0) {
       const raf = requestAnimationFrame(() => {
+        setIsClosingMask(false);
         fromRef.current = safeValue;
         setDisplayValue(safeValue);
       });
       return () => cancelAnimationFrame(raf);
     }
 
-    // When revealing from masked, roll smoothly from 70% -> 100% for a crisp tactile reveal
+    // When revealing from masked, roll smoothly from 72% -> 100% for a crisp tactile reveal
     const startValue = justUnmasked ? safeValue * 0.72 : fromRef.current;
     const endValue = safeValue;
 
     if (Math.abs(endValue - startValue) < 0.0001) {
-      const raf = requestAnimationFrame(() => setDisplayValue(endValue));
+      const raf = requestAnimationFrame(() => {
+        setIsClosingMask(false);
+        setDisplayValue(endValue);
+      });
       return () => cancelAnimationFrame(raf);
     }
 
@@ -66,9 +111,9 @@ export default function RollingNumber({
     const step = (now: number) => {
       const elapsed = now - startTime;
       const t = Math.min(1, elapsed / durationMs);
-      // Ease-out cubic
       const eased = 1 - Math.pow(1 - t, 3);
       const current = startValue + (endValue - startValue) * eased;
+      setIsClosingMask(false);
       setDisplayValue(current);
 
       if (t < 1) {
@@ -86,7 +131,7 @@ export default function RollingNumber({
     };
   }, [safeValue, masked, reducedMotion, durationMs]);
 
-  if (masked) {
+  if (masked && !isClosingMask) {
     return (
       <span className={`tabular-nums inline-block ${className}`}>
         {prefix}
