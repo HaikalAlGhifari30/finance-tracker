@@ -1,5 +1,8 @@
 import { db } from "@/db";
 import { auditLogs } from "@/db/schema";
+import { serializeAuditMetadata, parseAuditMetadata } from "./audit-log-utils";
+
+export { serializeAuditMetadata, parseAuditMetadata };
 
 export type AuditAction = "CREATE" | "UPDATE" | "DELETE" | "ADJUST";
 export type AuditEntityType =
@@ -19,37 +22,6 @@ export interface RecordAuditLogInput {
   entityId?: string | null;
   summary: string;
   metadata?: Record<string, unknown> | null;
-}
-
-/**
- * Serializes audit metadata safely, returning null when empty or non-serializable.
- */
-export function serializeAuditMetadata(
-  metadata?: Record<string, unknown> | null
-): string | null {
-  if (!metadata || Object.keys(metadata).length === 0) return null;
-  try {
-    return JSON.stringify(metadata);
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Parses stored audit metadata JSON safely.
- */
-export function parseAuditMetadata(
-  raw?: string | null
-): Record<string, unknown> | null {
-  if (!raw) return null;
-  try {
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : null;
-  } catch {
-    return null;
-  }
 }
 
 /**

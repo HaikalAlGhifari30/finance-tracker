@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { ArrowLeft, ShieldCheck, Filter, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { getAuditLogs, type AuditLogItem } from "@/app/actions/audit";
-import { parseAuditMetadata } from "@/lib/audit-log";
+import { parseAuditMetadata } from "@/lib/audit-log-utils";
 
 interface AuditClientPageProps {
   initialData: {

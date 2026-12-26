@@ -29,23 +29,26 @@ export default function ProfileContent({
   const bottomNavSlots = normalizeBottomNavSlots(initialBottomNavSlots);
   const [showLogout, setShowLogout] = useState(false);
   const [showPhotoOptions, setShowPhotoOptions] = useState(false);
+  const [showPhotoPreview, setShowPhotoPreview] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
 
   const editModalMount = useAnimatedMount(showEditModal, 200);
   const photoSheetMount = useAnimatedMount(showPhotoOptions, 200);
+  const photoPreviewMount = useAnimatedMount(showPhotoPreview, 200);
 
   useEffect(() => {
-    if (!showEditModal) return;
+    if (!showEditModal && !showPhotoPreview) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (showPhotoOptions) setShowPhotoOptions(false);
+        if (showPhotoPreview) setShowPhotoPreview(false);
+        else if (showPhotoOptions) setShowPhotoOptions(false);
         else setShowEditModal(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [showEditModal, showPhotoOptions]);
+  }, [showEditModal, showPhotoOptions, showPhotoPreview]);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -130,7 +133,7 @@ export default function ProfileContent({
       }
 
       try {
-        const compressed = await compressImage(file, 160, 160, 0.6);
+        const compressed = await compressImage(file, 480, 480, 0.82);
         setPreviewImage(compressed);
         setShowPhotoOptions(false);
       } catch (err) {
@@ -352,20 +355,18 @@ export default function ProfileContent({
             {/* Compact Centered Avatar + Identity */}
             <div className="flex flex-col items-center text-center">
               <div className="relative">
-                <div className="w-[72px] h-[72px] rounded-full bg-white/20 ring-[3px] ring-white/30 flex items-center justify-center text-white text-2xl font-black shadow-lg overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => image && setShowPhotoPreview(true)}
+                  disabled={!image}
+                  aria-label={image ? "Lihat foto profil" : undefined}
+                  className={`w-[72px] h-[72px] rounded-full bg-white/20 ring-[3px] ring-white/30 flex items-center justify-center text-white text-2xl font-black shadow-lg overflow-hidden ${image ? "cursor-pointer active:scale-95 transition-transform" : "cursor-default"}`}
+                >
                   {image ? (
                     <img src={image} alt={user.name} className="w-full h-full object-cover rounded-full" />
                   ) : (
                     <span>{user.name?.charAt(0).toUpperCase()}</span>
                   )}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowEditModal(true)}
-                  aria-label="Edit foto dan profil"
-                  className="absolute -bottom-0.5 -right-0.5 w-7 h-7 rounded-full fintrack-glow-btn text-[#07484A] flex items-center justify-center ft-press-sm cursor-pointer"
-                >
-                  <Camera className="w-3.5 h-3.5 stroke-[2.4px]" />
                 </button>
               </div>
 
@@ -540,20 +541,18 @@ export default function ProfileContent({
 
           <div className="px-7 pb-6 -mt-11 flex flex-col items-center gap-3 relative z-10">
             <div className="relative">
-              <div className="w-[84px] h-[84px] rounded-full bg-gradient-to-tr from-[#0B6A6D] to-[#158F8C] flex items-center justify-center text-white text-3xl font-black shadow-xl overflow-hidden border-[3px] border-white dark:border-[#101E20]">
+              <button
+                type="button"
+                onClick={() => image && setShowPhotoPreview(true)}
+                disabled={!image}
+                aria-label={image ? "Lihat foto profil" : undefined}
+                className={`w-[84px] h-[84px] rounded-full bg-gradient-to-tr from-[#0B6A6D] to-[#158F8C] flex items-center justify-center text-white text-3xl font-black shadow-xl overflow-hidden border-[3px] border-white dark:border-[#101E20] ${image ? "cursor-pointer hover:scale-[1.03] active:scale-95 transition-transform" : "cursor-default"}`}
+              >
                 {image ? (
                   <img src={image} alt={user.name} className="w-full h-full object-cover" />
                 ) : (
                   <span>{user.name?.charAt(0).toUpperCase()}</span>
                 )}
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowEditModal(true)}
-                aria-label="Edit foto dan profil"
-                className="absolute -bottom-0.5 -right-0.5 w-7 h-7 rounded-full fintrack-glow-btn text-[#07484A] flex items-center justify-center ft-press-sm cursor-pointer"
-              >
-                <Camera className="w-3.5 h-3.5 stroke-[2.4px]" />
               </button>
             </div>
 
@@ -625,6 +624,33 @@ export default function ProfileContent({
 
       {/* Portals */}
       {editModalMount.mounted && typeof document !== "undefined" && createPortal(editModalContent, document.body)}
+      {photoPreviewMount.mounted && image && typeof document !== "undefined" && createPortal(
+        <div
+          className={`fixed inset-0 z-[100001] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md transition-opacity duration-200 ${!photoPreviewMount.isExiting ? "opacity-100" : "opacity-0"}`}
+          onClick={() => setShowPhotoPreview(false)}
+        >
+          <button
+            type="button"
+            onClick={() => setShowPhotoPreview(false)}
+            aria-label="Tutup pratinjau foto"
+            className="absolute top-5 right-5 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center backdrop-blur-md transition-colors cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+          <div
+            className={`relative max-w-[260px] w-full transition-all duration-200 ${!photoPreviewMount.isExiting ? "scale-100 opacity-100" : "scale-95 opacity-0"}`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <img
+              src={image}
+              alt={user.name}
+              className="w-full aspect-square object-cover rounded-full shadow-2xl border-[3px] border-white/25"
+            />
+            <p className="mt-3 text-center text-sm font-bold text-white/90">{user.name}</p>
+          </div>
+        </div>,
+        document.body
+      )}
 
       {/* Logout Confirmation Dialog */}
       <ConfirmDialog
