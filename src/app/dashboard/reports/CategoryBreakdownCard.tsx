@@ -5,6 +5,7 @@ import { ChevronDown, List, PieChart, TrendingDown, TrendingUp } from "lucide-re
 import { GlassCard } from "@/components/ui/GlassCard";
 import type { CategoryBreakdownItem } from "@/app/actions/reports";
 import { formatRupiah } from "@/lib/format";
+import RollingNumber from "@/components/motion/RollingNumber";
 
 interface CategoryBreakdownCardProps {
   variant: "INCOME" | "EXPENSE";
@@ -130,7 +131,7 @@ export default function CategoryBreakdownCard({
                 : "text-rose-600 dark:text-rose-400"
             }`}
           >
-            {showBalances ? `Rp ${formatRupiah(totalAmount)}` : "Rp •••••••"}
+            <RollingNumber value={totalAmount} masked={!showBalances} />
           </span>
           {categories.length > 0 && (
             <button
@@ -224,9 +225,7 @@ export default function CategoryBreakdownCard({
                     {slice.percentage}%
                   </span>
                   <span className="text-[11px] font-bold text-[#6B8586] dark:text-[#7E9B9C]">
-                    {showBalances
-                      ? `(Rp ${formatRupiah(slice.amount)})`
-                      : "(Rp •••••)"}
+                    (<RollingNumber value={slice.amount} masked={!showBalances} maskText="•••••" />)
                   </span>
                 </div>
               </div>
@@ -243,9 +242,7 @@ export default function CategoryBreakdownCard({
                 </span>
                 <div className="flex items-center gap-2 shrink-0 tabular-nums">
                   <span className="font-black text-[#0F2324] dark:text-[#EAF3F3]">
-                    {showBalances
-                      ? `Rp ${formatRupiah(cat.amount)}`
-                      : "Rp •••••••"}
+                    <RollingNumber value={cat.amount} masked={!showBalances} />
                   </span>
                   <span
                     className={`text-[10.5px] font-extrabold px-2 py-0.5 rounded-full ${

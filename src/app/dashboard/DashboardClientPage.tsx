@@ -121,7 +121,16 @@ export default function DashboardClientPage({
   const bellBadgeCount = dueReminders.length + budgetAlerts.length;
 
   const renderBalance = (amount: number, prefix: string = "Rp ") => {
-    return showBalances ? `${prefix}${amount.toLocaleString("id-ID")}` : `${prefix}•••••••`;
+    const safeAmount = Number.isFinite(amount) ? amount : 0;
+    const effectivePrefix = safeAmount < 0 && showBalances ? `-${prefix}` : prefix;
+    return (
+      <RollingNumber
+        value={Math.abs(safeAmount)}
+        prefix={effectivePrefix}
+        masked={!showBalances}
+        maskText="•••••••"
+      />
+    );
   };
 
   const changePeriod = (amount: number) => {
@@ -725,8 +734,8 @@ export default function DashboardClientPage({
                           <div className="mt-3 pt-2.5 border-t border-white/15 flex items-center justify-between gap-2 text-[10.5px] font-bold text-white/85">
                             <span className="truncate">
                               {mainGoalPlan.isNotStartedYet
-                                ? `Target: ${renderBalance(mainGoalPlan.monthlyTarget)} / bln`
-                                : `Bulan ini: ${renderBalance(mainGoalPlan.savedThisMonth)} / ${renderBalance(mainGoalPlan.monthlyTarget)}`}
+                                ? <>Target: {renderBalance(mainGoalPlan.monthlyTarget)} / bln</>
+                                : <>Bulan ini: {renderBalance(mainGoalPlan.savedThisMonth)} / {renderBalance(mainGoalPlan.monthlyTarget)}</>}
                             </span>
                             <span className="shrink-0 px-2 py-0.5 rounded-full bg-white/15 text-[#CCF669] font-extrabold text-[9.5px]">
                               {mainGoalPlan.isCompleted
@@ -737,7 +746,7 @@ export default function DashboardClientPage({
                                     ? "Terpenuhi ✓"
                                     : mainGoalPlan.isOverdue
                                       ? "Lewat Target"
-                                      : `Kurang ${renderBalance(mainGoalPlan.shortfallThisMonth)}`}
+                                      : <>Kurang {renderBalance(mainGoalPlan.shortfallThisMonth)}</>}
                             </span>
                           </div>
                         )}
@@ -1294,8 +1303,8 @@ export default function DashboardClientPage({
                         <div className="mt-2.5 pt-2 border-t border-white/15 flex items-center justify-between gap-2 text-[10px] font-bold text-white/85">
                           <span className="truncate">
                             {mobilePlan.isNotStartedYet
-                              ? `Target: ${renderBalance(mobilePlan.monthlyTarget)} / bln`
-                              : `Bulan ini: ${renderBalance(mobilePlan.savedThisMonth)} / ${renderBalance(mobilePlan.monthlyTarget)}`}
+                              ? <>Target: {renderBalance(mobilePlan.monthlyTarget)} / bln</>
+                              : <>Bulan ini: {renderBalance(mobilePlan.savedThisMonth)} / {renderBalance(mobilePlan.monthlyTarget)}</>}
                           </span>
                           <span className="shrink-0 px-2 py-0.5 rounded-full bg-white/15 text-[#CCF669] font-extrabold text-[9px]">
                             {mobilePlan.isCompleted
@@ -1306,7 +1315,7 @@ export default function DashboardClientPage({
                                   ? "Terpenuhi ✓"
                                   : mobilePlan.isOverdue
                                     ? "Lewat Target"
-                                    : `Kurang ${renderBalance(mobilePlan.shortfallThisMonth)}`}
+                                    : <>Kurang {renderBalance(mobilePlan.shortfallThisMonth)}</>}
                           </span>
                         </div>
                       );

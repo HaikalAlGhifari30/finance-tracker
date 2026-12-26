@@ -407,7 +407,11 @@ export default function NetWorthTrendCard({
               Rekening
             </p>
             <p className="text-xs font-black text-[#0F2324] dark:text-[#EAF3F3] tabular-nums truncate mt-0.5">
-              {showBalances ? `Rp ${activePoint.liquidAssets.toLocaleString("id-ID")}` : "Rp •••••••"}
+              <RollingNumber
+                value={Math.abs(activePoint.liquidAssets)}
+                prefix={activePoint.liquidAssets < 0 && showBalances ? "-Rp " : "Rp "}
+                masked={!showBalances}
+              />
             </p>
           </div>
 
@@ -417,7 +421,11 @@ export default function NetWorthTrendCard({
               Tabungan
             </p>
             <p className="text-xs font-black text-[#0F2324] dark:text-[#EAF3F3] tabular-nums truncate mt-0.5">
-              {showBalances ? `Rp ${activePoint.savingsPool.toLocaleString("id-ID")}` : "Rp •••••••"}
+              <RollingNumber
+                value={Math.abs(activePoint.savingsPool)}
+                prefix={activePoint.savingsPool < 0 && showBalances ? "-Rp " : "Rp "}
+                masked={!showBalances}
+              />
             </p>
           </div>
 
@@ -427,7 +435,7 @@ export default function NetWorthTrendCard({
               Emas
             </p>
             <p className="text-xs font-black text-[#0F2324] dark:text-[#EAF3F3] tabular-nums truncate mt-0.5">
-              {showBalances ? `Rp ${activePoint.goldValue.toLocaleString("id-ID")}` : "Rp •••••••"}
+              <RollingNumber value={activePoint.goldValue} masked={!showBalances} />
             </p>
           </div>
 
@@ -437,11 +445,11 @@ export default function NetWorthTrendCard({
               Hutang
             </p>
             <p className="text-xs font-black text-orange-600 dark:text-orange-400 tabular-nums truncate mt-0.5">
-              {showBalances
-                ? activePoint.payableDebt > 0
-                  ? `-Rp ${activePoint.payableDebt.toLocaleString("id-ID")}`
-                  : "Rp 0"
-                : "Rp •••••••"}
+              <RollingNumber
+                value={activePoint.payableDebt}
+                prefix={activePoint.payableDebt > 0 && showBalances ? "-Rp " : "Rp "}
+                masked={!showBalances}
+              />
             </p>
           </div>
         </div>

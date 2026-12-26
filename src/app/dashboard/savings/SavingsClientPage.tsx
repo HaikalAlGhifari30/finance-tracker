@@ -32,7 +32,16 @@ export default function SavingsClientPage({ totalSavingsPool, unallocatedSavings
   const [showBalances, setShowBalances] = useState(false);
 
   const renderBalance = (amount: number, prefix: string = "Rp ") => {
-    return showBalances ? `${prefix}${amount.toLocaleString("id-ID")}` : `${prefix}•••••••`;
+    const safeAmount = Number.isFinite(amount) ? amount : 0;
+    const effectivePrefix = safeAmount < 0 && showBalances ? `-${prefix}` : prefix;
+    return (
+      <RollingNumber
+        value={Math.abs(safeAmount)}
+        prefix={effectivePrefix}
+        masked={!showBalances}
+        maskText="•••••••"
+      />
+    );
   };
 
   const changePeriod = (amount: number) => {
@@ -357,7 +366,7 @@ export default function SavingsClientPage({ totalSavingsPool, unallocatedSavings
                                                         ? "Terpenuhi ✓"
                                                         : monthlyPlan.isOverdue
                                                           ? "Lewat Target"
-                                                          : `Kurang ${renderBalance(monthlyPlan.shortfallThisMonth)}`}
+                                                          : <>Kurang {renderBalance(monthlyPlan.shortfallThisMonth)}</>}
                                             </span>
                                         </div>
                                         <div className="flex items-baseline justify-between gap-2 text-xs font-black text-[#0F2324] dark:text-[#EAF3F3] tabular-nums">

@@ -491,7 +491,12 @@ export default function AccountsClient({ initialAccounts, initialTransferHistory
                 {/* Balance & Slim Inline Actions */}
                 <div className="flex flex-col items-end shrink-0 gap-1">
                   <p className="text-[13.5px] md:text-[14.5px] font-black text-[#0B6A6D] dark:text-[#55E3A8] tracking-tight tabular-nums leading-none">
-                    {showBalances ? `Rp ${acc.balance.toLocaleString('id-ID')}` : "Rp •••••••"}
+                    <RollingNumber
+                      value={Math.abs(acc.balance)}
+                      prefix={acc.balance < 0 && showBalances ? "-Rp " : "Rp "}
+                      masked={!showBalances}
+                      maskText="•••••••"
+                    />
                   </p>
                   <div className="flex items-center gap-1 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                     <button
