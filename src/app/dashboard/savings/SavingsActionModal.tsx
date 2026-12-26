@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect, useTransition } from "react";
+import { useState, useEffect, useTransition, useMemo } from "react";
 
-import { X, Loader2, Calendar, FileText, Banknote, Wallet, Target, ArrowRightLeft, ChevronDown, ArrowUpCircle, ArrowDownCircle } from "lucide-react";
+import { X, Loader2, Calendar, FileText, Banknote, Wallet, Target, ArrowRightLeft, ChevronDown, ArrowUpCircle, ArrowDownCircle, AlertCircle } from "lucide-react";
 import { addTransaction } from "@/app/actions/transactions";
 import { allocateSavings } from "@/app/actions/goals";
 import { createPortal } from "react-dom";
@@ -17,9 +17,12 @@ interface Props {
   goals: { id: string; name: string; balance: string | number }[];
   unallocatedSavings: number;
   members: { id: string; name: string }[];
+  initialGoalId?: string;
+  initialAmount?: number;
+  initialDescription?: string;
 }
 
-export default function SavingsActionModal({ isOpen, onClose, mode, accounts, goals, unallocatedSavings, members }: Props) {
+export default function SavingsActionModal({ isOpen, onClose, mode, accounts, goals, unallocatedSavings, members, initialGoalId, initialAmount, initialDescription }: Props) {
   const [isPending, startTransition] = useTransition();
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
@@ -39,20 +42,59 @@ export default function SavingsActionModal({ isOpen, onClose, mode, accounts, go
     setMounted(true);
     if (!isOpen) return;
 
-    setAmount("");
-    setDescription("");
+    setAmount(initialAmount && initialAmount > 0 ? formatRupiah(initialAmount) : "");
+    setDescription(initialDescription || "");
     const targetMember = members[0]?.id || "";
     setMemberId(targetMember);
     const targetAccounts = accounts.filter(acc => acc.memberId === targetMember);
     const bcaAcc = targetAccounts.find(a => a.name.toLowerCase().includes("bca"));
     setAccountId(bcaAcc ? bcaAcc.id : (targetAccounts[0]?.id || ""));
-    setGoalId(""); // Default to "Tabungan Umum" (Empty)
+    setGoalId(initialGoalId || ""); // Default to "Tabungan Umum" (Empty) or prefilled goal
     setSourceGoalId(""); // Default to "Tabungan Umum" (Empty)
     setFromBudget(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen]);
+  }, [isOpen, initialGoalId, initialAmount, initialDescription]);
 
   const filteredAccounts = accounts.filter(acc => acc.memberId === memberId);
+
+  const insufficientBalanceWarning = useMemo(() => {
+    const cleanAmount = Number(unformatRupiah(amount));
+    if (!cleanAmount || isNaN(cleanAmount)) return null;
+
+    if (mode === "SAVING") {
+      if (!accountId) return null;
+      const selectedAcc = accounts.find((a) => a.id === accountId);
+      if (selectedAcc && cleanAmount > (selectedAcc.balance || 0)) {
+        return `Saldo ${selectedAcc.name} tidak mencukupi (Tersedia: Rp ${(selectedAcc.balance || 0).toLocaleString("id-ID")}).`;
+      }
+      return null;
+    }
+
+    if (mode === "WITHDRAWAL") {
+      const available =
+        goalId === ""
+          ? unallocatedSavings
+          : Number(goals.find((g) => g.id === goalId)?.balance || 0);
+      if (cleanAmount > available) {
+        const label = goalId === "" ? "Tabungan Umum" : goals.find((g) => g.id === goalId)?.name || "Goal";
+        return `Saldo ${label} tidak mencukupi (Tersedia: Rp ${available.toLocaleString("id-ID")}).`;
+      }
+      return null;
+    }
+
+    if (mode === "ALLOCATE") {
+      const available =
+        sourceGoalId === ""
+          ? unallocatedSavings
+          : Number(goals.find((g) => g.id === sourceGoalId)?.balance || 0);
+      if (cleanAmount > available) {
+        const label = sourceGoalId === "" ? "Tabungan Umum" : goals.find((g) => g.id === sourceGoalId)?.name || "Goal asal";
+        return `Saldo ${label} tidak mencukupi (Tersedia: Rp ${available.toLocaleString("id-ID")}).`;
+      }
+    }
+
+    return null;
+  }, [amount, mode, accountId, accounts, goalId, sourceGoalId, goals, unallocatedSavings]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -205,6 +247,15 @@ export default function SavingsActionModal({ isOpen, onClose, mode, accounts, go
         </div>
 
         <form noValidate onSubmit={handleSubmit} className="p-5 md:p-10 space-y-4 md:space-y-6 overflow-y-auto custom-scrollbar pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+          {insufficientBalanceWarning && (
+            <div className="flex items-start gap-2.5 px-4 py-3 rounded-2xl bg-rose-50 dark:bg-rose-950/35 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-500" />
+              <div className="text-xs leading-snug">
+                <p className="font-black">Saldo tidak mencukupi</p>
+                <p className="font-semibold opacity-90 mt-0.5">{insufficientBalanceWarning}</p>
+              </div>
+            </div>
+          )}
           <div className="space-y-3.5 md:space-y-6">
             <div className="space-y-1.5 md:space-y-3">
               <label className="text-[10px] md:text-[11px] font-black text-gray-400 uppercase tracking-[0.2em] px-1">Jumlah Nominal (Rp)</label>
@@ -388,8 +439,8 @@ export default function SavingsActionModal({ isOpen, onClose, mode, accounts, go
             </button>
             <button
               type="submit"
-              disabled={isPending}
-              className={`flex-[1.5] text-white font-black py-3 md:py-5 rounded-[16px] md:rounded-[28px] shadow-lg disabled:opacity-70 transition-all active:scale-95 flex items-center justify-center text-[10px] md:text-[11px] uppercase tracking-[0.2em] cursor-pointer ${
+              disabled={isPending || Boolean(insufficientBalanceWarning)}
+              className={`flex-[1.5] text-white font-black py-3 md:py-5 rounded-[16px] md:rounded-[28px] shadow-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 transition-all active:scale-95 flex items-center justify-center text-[10px] md:text-[11px] uppercase tracking-[0.2em] cursor-pointer ${
                 mode === 'WITHDRAWAL' 
                   ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-500/25' 
                   : 'bg-gradient-to-r from-[#0B6A6D] to-[#158F8C] hover:opacity-95 shadow-teal-900/25'

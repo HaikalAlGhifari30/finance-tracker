@@ -20,12 +20,14 @@ import GoalActionMenu from "./GoalActionMenu";
 import { isSameMonth, isSameYear, parseISO } from "date-fns";
 import RollingNumber from "@/components/motion/RollingNumber";
 import { computeGoalMonthlyPlan } from "@/lib/goal-plan";
+import SavingsAnalyticsCard from "./SavingsAnalyticsCard";
 
 export default function SavingsClientPage({ totalSavingsPool, unallocatedSavings, goals, history, accounts, members }: { totalSavingsPool: number, unallocatedSavings: number, goals: any[], history: any[], accounts: any[], members: any[] }) {
   const [isGoalModalOpen, setIsGoalModalOpen] = useState(false);
   const [isActionModalOpen, setIsActionModalOpen] = useState(false);
   const [actionModalMode, setActionModalMode] = useState<"SAVING" | "WITHDRAWAL" | "ALLOCATE">("SAVING");
   const [selectedGoal, setSelectedGoal] = useState<any>(null);
+  const [prefillSaving, setPrefillSaving] = useState<{ goalId: string; amount: number; description: string } | null>(null);
   const [isPending, startTransition] = useTransition();
   const [viewMode, setViewMode] = useState<"monthly" | "yearly">("monthly");
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -134,14 +136,14 @@ export default function SavingsClientPage({ totalSavingsPool, unallocatedSavings
         {/* Integrated 3-Action Bar Inside Card */}
         <div className="mt-4 pt-3.5 border-t border-white/15 grid grid-cols-3 sm:flex sm:items-center gap-2">
           <button 
-            onClick={() => { setActionModalMode("SAVING"); setIsActionModalOpen(true); }}
+            onClick={() => { setPrefillSaving(null); setActionModalMode("SAVING"); setIsActionModalOpen(true); }}
             className="bg-white hover:bg-[#F2FAFA] text-[#0B6A6D] px-3 sm:px-5 py-2.5 rounded-2xl text-[11px] sm:text-xs font-black shadow-sm transition-all flex items-center justify-center gap-1.5 active:scale-95 whitespace-nowrap cursor-pointer"
           >
             <ArrowUpCircle className="w-3.5 h-3.5 shrink-0" />
             <span>Nabung</span>
           </button>
           <button 
-            onClick={() => { setActionModalMode("WITHDRAWAL"); setIsActionModalOpen(true); }}
+            onClick={() => { setPrefillSaving(null); setActionModalMode("WITHDRAWAL"); setIsActionModalOpen(true); }}
             className="bg-white/14 hover:bg-white/22 text-white border border-white/20 px-3 sm:px-5 py-2.5 rounded-2xl text-[11px] sm:text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 active:scale-95 whitespace-nowrap cursor-pointer"
           >
             <ArrowDownCircle className="w-3.5 h-3.5 text-[#CCF669] shrink-0" />
@@ -341,58 +343,84 @@ export default function SavingsClientPage({ totalSavingsPool, unallocatedSavings
                                     </div>
                                 </div>
 
-                                {monthlyPlan && (
-                                    <div className="p-3 rounded-2xl bg-[#F4F9F9] dark:bg-[#0D1A1C] border border-[#DCEAEA] dark:border-[#1B3134] space-y-1.5">
-                                        <div className="flex items-center justify-between gap-2">
-                                            <span className="text-[10px] font-extrabold text-[#5C7677] dark:text-[#86A4A5] uppercase tracking-wider">
-                                                {monthlyPlan.isNotStartedYet ? "Patokan Nabung" : "Patokan Bulan Ini"} ({monthlyPlan.mode === "DYNAMIC" ? "Dinamis" : "Tetap"})
-                                            </span>
-                                            <span
-                                                className={`text-[9.5px] font-black px-2 py-0.5 rounded-full ${
-                                                    monthlyPlan.isCompleted
-                                                        ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
-                                                        : monthlyPlan.isMonthFulfilled
-                                                          ? "bg-[#E9F7F5] text-[#0B6A6D] dark:bg-[#143032] dark:text-[#55E3A8]"
-                                                          : monthlyPlan.isOverdue
-                                                            ? "bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300"
-                                                            : "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
-                                                }`}
-                                            >
-                                                {monthlyPlan.isCompleted
-                                                    ? "Target Tercapai ✓"
-                                                    : monthlyPlan.isNotStartedYet
-                                                      ? `Mulai ${monthlyPlan.startLabel}`
-                                                      : monthlyPlan.isMonthFulfilled
-                                                        ? "Terpenuhi ✓"
-                                                        : monthlyPlan.isOverdue
-                                                          ? "Lewat Target"
-                                                          : <>Kurang {renderBalance(monthlyPlan.shortfallThisMonth)}</>}
-                                            </span>
-                                        </div>
-                                        <div className="flex items-baseline justify-between gap-2 text-xs font-black text-[#0F2324] dark:text-[#EAF3F3] tabular-nums">
-                                            {monthlyPlan.isNotStartedYet ? (
-                                                <span>
-                                                    {renderBalance(monthlyPlan.monthlyTarget)}{" "}
-                                                    <span className="text-[10px] font-bold text-[#7A9596]">/ bln</span>
+                                {monthlyPlan && (() => {
+                                    const suggestedAmount = monthlyPlan.isNotStartedYet
+                                        ? monthlyPlan.monthlyTarget
+                                        : monthlyPlan.shortfallThisMonth;
+
+                                    return (
+                                        <div className="p-3 rounded-2xl bg-[#F4F9F9] dark:bg-[#0D1A1C] border border-[#DCEAEA] dark:border-[#1B3134] space-y-2">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="text-[10px] font-extrabold text-[#5C7677] dark:text-[#86A4A5] uppercase tracking-wider">
+                                                    {monthlyPlan.isNotStartedYet ? "Patokan Nabung" : "Patokan Bulan Ini"} ({monthlyPlan.mode === "DYNAMIC" ? "Dinamis" : "Tetap"})
                                                 </span>
-                                            ) : (
-                                                <span>
-                                                    {renderBalance(monthlyPlan.savedThisMonth)}{" "}
-                                                    <span className="text-[10px] font-bold text-[#7A9596]">
-                                                        / {renderBalance(monthlyPlan.monthlyTarget)}
+                                                <span
+                                                    className={`text-[9.5px] font-black px-2 py-0.5 rounded-full ${
+                                                        monthlyPlan.isCompleted
+                                                            ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+                                                            : monthlyPlan.isNotStartedYet
+                                                              ? "bg-[#E9F7F5] text-[#0B6A6D] dark:bg-[#143032] dark:text-[#55E3A8]"
+                                                              : monthlyPlan.isMonthFulfilled
+                                                                ? "bg-[#E9F7F5] text-[#0B6A6D] dark:bg-[#143032] dark:text-[#55E3A8]"
+                                                                : monthlyPlan.isOverdue
+                                                                  ? "bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300"
+                                                                  : "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
+                                                    }`}
+                                                >
+                                                    {monthlyPlan.isCompleted
+                                                        ? "Target Tercapai ✓"
+                                                        : monthlyPlan.isNotStartedYet
+                                                          ? `Mulai ${monthlyPlan.startLabel}`
+                                                          : monthlyPlan.isMonthFulfilled
+                                                            ? "Terpenuhi ✓"
+                                                            : monthlyPlan.isOverdue
+                                                              ? "Lewat Target"
+                                                              : <>Kurang {renderBalance(monthlyPlan.shortfallThisMonth)}</>}
+                                                </span>
+                                            </div>
+                                            <div className="flex items-baseline justify-between gap-2 text-xs font-black text-[#0F2324] dark:text-[#EAF3F3] tabular-nums">
+                                                {monthlyPlan.isNotStartedYet ? (
+                                                    <span>
+                                                        {renderBalance(monthlyPlan.monthlyTarget)}{" "}
+                                                        <span className="text-[10px] font-bold text-[#7A9596]">/ bln</span>
                                                     </span>
-                                                </span>
-                                            )}
-                                            {monthlyPlan.estimatedMonths !== null && !monthlyPlan.isCompleted && (
-                                                <span className="text-[10px] font-bold text-[#6B8586] dark:text-[#86A4A5]">
-                                                    {monthlyPlan.mode === "DYNAMIC"
-                                                        ? `Sisa ${monthlyPlan.estimatedMonths} bln`
-                                                        : `±${monthlyPlan.estimatedMonths} bln`}
-                                                </span>
+                                                ) : (
+                                                    <span>
+                                                        {renderBalance(monthlyPlan.savedThisMonth)}{" "}
+                                                        <span className="text-[10px] font-bold text-[#7A9596]">
+                                                            / {renderBalance(monthlyPlan.monthlyTarget)}
+                                                        </span>
+                                                    </span>
+                                                )}
+                                                {monthlyPlan.estimatedMonths !== null && !monthlyPlan.isCompleted && (
+                                                    <span className="text-[10px] font-bold text-[#6B8586] dark:text-[#86A4A5]">
+                                                        {monthlyPlan.mode === "DYNAMIC"
+                                                            ? `Sisa ${monthlyPlan.estimatedMonths} bln`
+                                                            : `±${monthlyPlan.estimatedMonths} bln`}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            {!monthlyPlan.isCompleted && suggestedAmount > 0 && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setPrefillSaving({
+                                                            goalId: goal.id,
+                                                            amount: suggestedAmount,
+                                                            description: `Setoran patokan ${goal.name}`,
+                                                        });
+                                                        setActionModalMode("SAVING");
+                                                        setIsActionModalOpen(true);
+                                                    }}
+                                                    className="w-full py-2 px-3 rounded-xl bg-[#0B6A6D] hover:bg-[#095557] dark:bg-[#169C98] dark:hover:bg-[#138784] text-white text-[10.5px] font-black tracking-wide transition-all flex items-center justify-center gap-1.5 active:scale-[0.98] cursor-pointer"
+                                                >
+                                                    <ArrowUpCircle className="w-3.5 h-3.5 shrink-0" />
+                                                    <span>Nabung Rp {suggestedAmount.toLocaleString("id-ID")}</span>
+                                                </button>
                                             )}
                                         </div>
-                                    </div>
-                                )}
+                                    );
+                                })()}
                             </div>
                         </GlassCard>
                     );
@@ -406,6 +434,9 @@ export default function SavingsClientPage({ totalSavingsPool, unallocatedSavings
                 )}
             </div>
       </div>
+
+      {/* Savings Rotation & Movement Analytics */}
+      <SavingsAnalyticsCard history={history} showBalances={showBalances} />
 
       {/* Transaction History */}
       <div className="space-y-4">
@@ -531,12 +562,18 @@ export default function SavingsClientPage({ totalSavingsPool, unallocatedSavings
       />
       <SavingsActionModal 
         isOpen={isActionModalOpen}
-        onClose={() => setIsActionModalOpen(false)}
+        onClose={() => {
+          setIsActionModalOpen(false);
+          setPrefillSaving(null);
+        }}
         mode={actionModalMode}
         accounts={accounts}
         goals={goals}
         unallocatedSavings={unallocatedSavings}
         members={members}
+        initialGoalId={prefillSaving?.goalId}
+        initialAmount={prefillSaving?.amount}
+        initialDescription={prefillSaving?.description}
       />
     </div>
   );
