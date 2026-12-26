@@ -48,7 +48,7 @@ export default async function DashboardPage() {
       date: transactions.date,
       type: transactions.type,
       categoryName: categories.name,
-      accountName: sql<string>`COALESCE(${accountsTable.name}, '(Dihapus)')`,
+      accountName: sql<string>`CASE WHEN ${transactions.accountId} IS NULL AND ${transactions.type} IN ('EXPENSE', 'SAVING', 'WITHDRAWAL', 'ALLOCATION') THEN 'Tabungan' ELSE COALESCE(${accountsTable.name}, '(Dihapus)') END`,
       memberName: membersTable.name,
       memberId: sql<string>`COALESCE(${transactions.memberId}, ${accountsTable.memberId})`,
       createdAt: transactions.createdAt,

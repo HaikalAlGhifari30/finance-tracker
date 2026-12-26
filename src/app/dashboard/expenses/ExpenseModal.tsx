@@ -138,10 +138,11 @@ export default function ExpenseModal({ isOpen, onClose, mode, initialData, categ
     }
 
     if (mode === "edit" && initialData) {
+      skipAutoAccountRef.current = true;
       setAmount(formatRupiah(Number(initialData.amount)));
       setDescription(initialData.description || "");
       setCategoryId(initialData.categoryId || "");
-      setAccountId(initialData.accountId || accounts[0]?.id || "");
+      setAccountId(initialData.accountId ? initialData.accountId : "SAVINGS");
       setMemberId(initialData.memberId || "");
       const dStr = new Date(initialData.date).toISOString().split('T')[0];
       setDate(dStr);
@@ -172,21 +173,36 @@ export default function ExpenseModal({ isOpen, onClose, mode, initialData, categ
 
   const filteredAccounts = accounts.filter(acc => acc.memberId === memberId);
 
+  const effectiveAvailableBalance = useMemo(() => {
+    if (!accountId) return 0;
+    const prevAmount =
+      mode === "edit" && initialData ? Number(initialData.amount) || 0 : 0;
+    if (accountId === "SAVINGS") {
+      const sameSource = mode === "edit" && initialData && !initialData.accountId;
+      return totalSavings + (sameSource ? prevAmount : 0);
+    }
+    const selectedAcc = accounts.find((a) => a.id === accountId);
+    if (!selectedAcc) return 0;
+    const sameSource =
+      mode === "edit" && initialData && initialData.accountId === accountId;
+    return (selectedAcc.balance || 0) + (sameSource ? prevAmount : 0);
+  }, [accountId, accounts, totalSavings, mode, initialData]);
+
   const insufficientBalanceWarning = useMemo(() => {
     const cleanAmount = Number(unformatRupiah(amount));
     if (!cleanAmount || isNaN(cleanAmount) || !accountId) return null;
     if (accountId === "SAVINGS") {
-      if (cleanAmount > totalSavings) {
-        return `Saldo Tabungan tidak mencukupi (Tersedia: Rp ${totalSavings.toLocaleString("id-ID")}).`;
+      if (cleanAmount > effectiveAvailableBalance) {
+        return `Saldo Tabungan tidak mencukupi (Tersedia: Rp ${effectiveAvailableBalance.toLocaleString("id-ID")}).`;
       }
       return null;
     }
     const selectedAcc = accounts.find((a) => a.id === accountId);
-    if (selectedAcc && cleanAmount > (selectedAcc.balance || 0)) {
-      return `Saldo ${selectedAcc.name} tidak mencukupi (Tersedia: Rp ${(selectedAcc.balance || 0).toLocaleString("id-ID")}).`;
+    if (selectedAcc && cleanAmount > effectiveAvailableBalance) {
+      return `Saldo ${selectedAcc.name} tidak mencukupi (Tersedia: Rp ${effectiveAvailableBalance.toLocaleString("id-ID")}).`;
     }
     return null;
-  }, [amount, accountId, accounts, totalSavings]);
+  }, [amount, accountId, accounts, effectiveAvailableBalance]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -372,14 +388,14 @@ export default function ExpenseModal({ isOpen, onClose, mode, initialData, categ
 
     // Balance Validation
     if (accountId === "SAVINGS") {
-      if (cleanAmount > totalSavings) {
-        toast.error(`Saldo tabungan tidak mencukupi (Tersedia: Rp ${totalSavings.toLocaleString('id-ID')})`);
+      if (cleanAmount > effectiveAvailableBalance) {
+        toast.error(`Saldo tabungan tidak mencukupi (Tersedia: Rp ${effectiveAvailableBalance.toLocaleString('id-ID')})`);
         return;
       }
     } else {
       const selectedAcc = accounts.find(a => a.id === accountId);
-      if (selectedAcc && cleanAmount > (selectedAcc.balance || 0)) {
-        toast.error(`Saldo ${selectedAcc.name} tidak mencukupi (Tersedia: Rp ${selectedAcc.balance.toLocaleString('id-ID')})`);
+      if (selectedAcc && cleanAmount > effectiveAvailableBalance) {
+        toast.error(`Saldo ${selectedAcc.name} tidak mencukupi (Tersedia: Rp ${effectiveAvailableBalance.toLocaleString('id-ID')})`);
         return;
       }
     }
@@ -392,6 +408,7 @@ export default function ExpenseModal({ isOpen, onClose, mode, initialData, categ
         date,
         type: 'EXPENSE' as const,
         accountId: accountId === "SAVINGS" ? "" : accountId,
+        goalId: accountId === "SAVINGS" ? (initialData?.goalId || undefined) : undefined,
         memberId
       };
 

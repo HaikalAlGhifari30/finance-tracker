@@ -23,7 +23,8 @@ export default async function ExpensesListPage() {
       categoryId: transactions.categoryId,
       categoryName: categories.name,
       accountId: transactions.accountId,
-      accountName: sql<string>`COALESCE(${accounts.name}, '(Dihapus)')`,
+      goalId: transactions.goalId,
+      accountName: sql<string>`CASE WHEN ${transactions.accountId} IS NULL THEN COALESCE('Tabungan (' || ${goals.name} || ')', 'Tabungan') ELSE COALESCE(${accounts.name}, '(Dihapus)') END`,
       memberId: transactions.memberId,
       memberName: membersTable.name,
       createdAt: transactions.createdAt,
@@ -31,6 +32,7 @@ export default async function ExpensesListPage() {
     .from(transactions)
     .leftJoin(categories, eq(transactions.categoryId, categories.id))
     .leftJoin(accounts, eq(transactions.accountId, accounts.id))
+    .leftJoin(goals, eq(transactions.goalId, goals.id))
     .leftJoin(membersTable, eq(transactions.memberId, membersTable.id))
     .where(and(eq(transactions.userId, userId), eq(transactions.type, "EXPENSE")))
     .orderBy(desc(transactions.date), desc(transactions.createdAt))
