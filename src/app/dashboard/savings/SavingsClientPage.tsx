@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import GoalActionMenu from "./GoalActionMenu";
 import { isSameMonth, isSameYear, parseISO } from "date-fns";
 import RollingNumber from "@/components/motion/RollingNumber";
+import { computeGoalMonthlyPlan } from "@/lib/goal-plan";
 
 export default function SavingsClientPage({ totalSavingsPool, unallocatedSavings, goals, history, accounts, members }: { totalSavingsPool: number, unallocatedSavings: number, goals: any[], history: any[], accounts: any[], members: any[] }) {
   const [isGoalModalOpen, setIsGoalModalOpen] = useState(false);
@@ -249,6 +250,16 @@ export default function SavingsClientPage({ totalSavingsPool, unallocatedSavings
                     const progress = Math.min((goalBalance / targetAmount) * 100, 100);
                     const actualProgress = (goalBalance / targetAmount) * 100;
                     const isMain = goal.isMain;
+                    const monthlyPlan = computeGoalMonthlyPlan({
+                        targetAmount,
+                        currentBalance: goalBalance,
+                        savedThisMonth: Number(goal.savedThisMonth || 0),
+                        isMonthlyPlanActive: Boolean(goal.isMonthlyPlanActive),
+                        planMode: goal.planMode || "DYNAMIC",
+                        planStartDate: goal.planStartDate,
+                        targetDate: goal.targetDate,
+                        manualMonthlyAmount: goal.manualMonthlyAmount,
+                    });
                     
                     return (
                         <GlassCard
@@ -320,6 +331,59 @@ export default function SavingsClientPage({ totalSavingsPool, unallocatedSavings
                                         />
                                     </div>
                                 </div>
+
+                                {monthlyPlan && (
+                                    <div className="p-3 rounded-2xl bg-[#F4F9F9] dark:bg-[#0D1A1C] border border-[#DCEAEA] dark:border-[#1B3134] space-y-1.5">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-[10px] font-extrabold text-[#5C7677] dark:text-[#86A4A5] uppercase tracking-wider">
+                                                {monthlyPlan.isNotStartedYet ? "Patokan Nabung" : "Patokan Bulan Ini"} ({monthlyPlan.mode === "DYNAMIC" ? "Dinamis" : "Tetap"})
+                                            </span>
+                                            <span
+                                                className={`text-[9.5px] font-black px-2 py-0.5 rounded-full ${
+                                                    monthlyPlan.isCompleted
+                                                        ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+                                                        : monthlyPlan.isMonthFulfilled
+                                                          ? "bg-[#E9F7F5] text-[#0B6A6D] dark:bg-[#143032] dark:text-[#55E3A8]"
+                                                          : monthlyPlan.isOverdue
+                                                            ? "bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300"
+                                                            : "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
+                                                }`}
+                                            >
+                                                {monthlyPlan.isCompleted
+                                                    ? "Target Tercapai ✓"
+                                                    : monthlyPlan.isNotStartedYet
+                                                      ? `Mulai ${monthlyPlan.startLabel}`
+                                                      : monthlyPlan.isMonthFulfilled
+                                                        ? "Terpenuhi ✓"
+                                                        : monthlyPlan.isOverdue
+                                                          ? "Lewat Target"
+                                                          : `Kurang ${renderBalance(monthlyPlan.shortfallThisMonth)}`}
+                                            </span>
+                                        </div>
+                                        <div className="flex items-baseline justify-between gap-2 text-xs font-black text-[#0F2324] dark:text-[#EAF3F3] tabular-nums">
+                                            {monthlyPlan.isNotStartedYet ? (
+                                                <span>
+                                                    {renderBalance(monthlyPlan.monthlyTarget)}{" "}
+                                                    <span className="text-[10px] font-bold text-[#7A9596]">/ bln</span>
+                                                </span>
+                                            ) : (
+                                                <span>
+                                                    {renderBalance(monthlyPlan.savedThisMonth)}{" "}
+                                                    <span className="text-[10px] font-bold text-[#7A9596]">
+                                                        / {renderBalance(monthlyPlan.monthlyTarget)}
+                                                    </span>
+                                                </span>
+                                            )}
+                                            {monthlyPlan.estimatedMonths !== null && !monthlyPlan.isCompleted && (
+                                                <span className="text-[10px] font-bold text-[#6B8586] dark:text-[#86A4A5]">
+                                                    {monthlyPlan.mode === "DYNAMIC"
+                                                        ? `Sisa ${monthlyPlan.estimatedMonths} bln`
+                                                        : `±${monthlyPlan.estimatedMonths} bln`}
+                                                </span>
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         </GlassCard>
                     );

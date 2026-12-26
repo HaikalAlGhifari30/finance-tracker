@@ -9,7 +9,19 @@ import { eq, and, sql } from "drizzle-orm";
 import crypto from "crypto";
 import { recordAuditLog } from "@/lib/audit-log";
 
-export async function addGoal(name: string, targetAmount: number) {
+export interface GoalMonthlyPlanInput {
+  isMonthlyPlanActive?: boolean;
+  planMode?: "DYNAMIC" | "FIXED";
+  planStartDate?: string | null;
+  targetDate?: string | null;
+  manualMonthlyAmount?: number | null;
+}
+
+export async function addGoal(
+  name: string,
+  targetAmount: number,
+  plan?: GoalMonthlyPlanInput
+) {
   const session = await auth.api.getSession({
     headers: await headers()
   });
@@ -29,13 +41,33 @@ export async function addGoal(name: string, targetAmount: number) {
       return { error: "Tujuan (goal) sudah ada" };
     }
 
+    const isMonthlyPlanActive = Boolean(plan?.isMonthlyPlanActive);
+    const planMode = plan?.planMode === "FIXED" ? "FIXED" : "DYNAMIC";
+    const parsedStartDate =
+      plan?.planStartDate && !Number.isNaN(new Date(plan.planStartDate).getTime())
+        ? new Date(plan.planStartDate)
+        : null;
+    const parsedTargetDate =
+      plan?.targetDate && !Number.isNaN(new Date(plan.targetDate).getTime())
+        ? new Date(plan.targetDate)
+        : null;
+    const manualMonthlyAmount =
+      plan?.manualMonthlyAmount && plan.manualMonthlyAmount > 0
+        ? plan.manualMonthlyAmount.toString()
+        : null;
+
     const goalId = crypto.randomUUID();
     await db.insert(goals).values({
       id: goalId,
       name,
       targetAmount: targetAmount.toString(),
       userId: session.user.id,
-      createdAt: new Date()
+      createdAt: new Date(),
+      isMonthlyPlanActive,
+      planMode,
+      planStartDate: parsedStartDate,
+      targetDate: parsedTargetDate,
+      manualMonthlyAmount,
     });
 
     await recordAuditLog({
@@ -57,7 +89,12 @@ export async function addGoal(name: string, targetAmount: number) {
   }
 }
 
-export async function updateGoal(id: string, name: string, targetAmount: number) {
+export async function updateGoal(
+  id: string,
+  name: string,
+  targetAmount: number,
+  plan?: GoalMonthlyPlanInput
+) {
   const session = await auth.api.getSession({
     headers: await headers()
   });
@@ -65,11 +102,38 @@ export async function updateGoal(id: string, name: string, targetAmount: number)
   if (!session?.user) return { error: "Unauthorized" };
 
   try {
+    const updatePayload: {
+      name: string;
+      targetAmount: string;
+      isMonthlyPlanActive?: boolean;
+      planMode?: string;
+      planStartDate?: Date | null;
+      targetDate?: Date | null;
+      manualMonthlyAmount?: string | null;
+    } = {
+      name,
+      targetAmount: targetAmount.toString(),
+    };
+
+    if (plan !== undefined) {
+      updatePayload.isMonthlyPlanActive = Boolean(plan.isMonthlyPlanActive);
+      updatePayload.planMode = plan.planMode === "FIXED" ? "FIXED" : "DYNAMIC";
+      updatePayload.planStartDate =
+        plan.planStartDate && !Number.isNaN(new Date(plan.planStartDate).getTime())
+          ? new Date(plan.planStartDate)
+          : null;
+      updatePayload.targetDate =
+        plan.targetDate && !Number.isNaN(new Date(plan.targetDate).getTime())
+          ? new Date(plan.targetDate)
+          : null;
+      updatePayload.manualMonthlyAmount =
+        plan.manualMonthlyAmount && plan.manualMonthlyAmount > 0
+          ? plan.manualMonthlyAmount.toString()
+          : null;
+    }
+
     await db.update(goals)
-      .set({
-        name,
-        targetAmount: targetAmount.toString()
-      })
+      .set(updatePayload)
       .where(
         and(
           eq(goals.id, id),
@@ -92,6 +156,37 @@ export async function updateGoal(id: string, name: string, targetAmount: number)
     return { success: true };
   } catch {
     return { error: "Failed to update goal" };
+  }
+}
+
+export async function toggleGoalMonthlyPlan(id: string, isActive: boolean) {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session?.user) return { error: "Unauthorized" };
+
+  try {
+    await db
+      .update(goals)
+      .set({ isMonthlyPlanActive: isActive })
+      .where(and(eq(goals.id, id), eq(goals.userId, session.user.id)));
+
+    await recordAuditLog({
+      userId: session.user.id,
+      actorName: session.user.name,
+      action: "UPDATE",
+      entityType: "GOAL",
+      entityId: id,
+      summary: `${isActive ? "Aktifkan" : "Matikan"} patokan nabung bulanan`,
+      metadata: { isMonthlyPlanActive: isActive },
+    });
+
+    revalidatePath("/dashboard/savings");
+    revalidatePath("/dashboard");
+    return { success: true };
+  } catch {
+    return { error: "Gagal mengubah status patokan bulanan" };
   }
 }
 

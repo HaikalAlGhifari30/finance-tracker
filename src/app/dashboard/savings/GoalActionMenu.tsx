@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { MoreVertical, Edit2, Trash2, Loader2 } from "lucide-react";
-import { deleteGoal } from "@/app/actions/goals";
+import { MoreVertical, Edit2, Trash2, Loader2, Power } from "lucide-react";
+import { deleteGoal, toggleGoalMonthlyPlan } from "@/app/actions/goals";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { toast } from "sonner";
 
@@ -64,6 +64,23 @@ export default function GoalActionMenu({ goal, onEdit }: GoalActionMenuProps) {
                             <Edit2 className="w-4 h-4" />
                             Edit Goal
                         </button>
+                        {(goal.isMonthlyPlanActive || goal.targetDate || goal.manualMonthlyAmount) && (
+                            <button
+                                onClick={() => {
+                                    setIsOpen(false);
+                                    const nextState = !Boolean(goal.isMonthlyPlanActive);
+                                    startTransition(async () => {
+                                        const res = await toggleGoalMonthlyPlan(goal.id, nextState);
+                                        if (res.error) toast.error(res.error);
+                                        else toast.success(nextState ? "Patokan bulanan diaktifkan" : "Patokan bulanan dimatikan");
+                                    });
+                                }}
+                                className="w-full flex items-center gap-3 px-5 py-3 text-sm font-bold text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/10 transition-colors text-left"
+                            >
+                                <Power className="w-4 h-4 shrink-0" />
+                                {goal.isMonthlyPlanActive ? "Matikan Patokan" : "Aktifkan Patokan"}
+                            </button>
+                        )}
                         <button
                             onClick={() => {
                                 setIsOpen(false);

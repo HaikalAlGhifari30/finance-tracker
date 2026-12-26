@@ -62,38 +62,45 @@ export default async function SavingsPage() {
     balance: accountBalanceMap.get(acc.id) || 0,
   }));
 
-  // 3. Map goals with their specific balances calculated in JS
-  const userGoals = goalsData.map(goal => {
-      const goalBalance = allUserTransactions
-        .filter(t => t.goalId === goal.id || t.destinationGoalId === goal.id)
-        .reduce((sum, t) => {
-            const amount = Number(t.amount);
-            
-            // 1. Handled by destinationGoalId (Always +)
-            if (t.destinationGoalId === goal.id) {
-                return sum + amount;
-            }
+  const now = new Date();
+  const currentMonth = now.getMonth();
+  const currentYear = now.getFullYear();
 
-            // 2. Handled by goalId (Source or direct saving)
-            if (t.goalId === goal.id) {
-                if (t.type === 'SAVING') return sum + amount;
-                if (t.type === 'WITHDRAWAL') return sum - amount;
-                if (t.type === 'EXPENSE' && !t.accountId) return sum - amount;
-                
-                if (t.type === 'ALLOCATION') {
-                    // New logic: if it has a destination, this goal is the source (-)
-                    // Old logic: if no destination, this goal was the destination (+)
-                    if (t.destinationGoalId) return sum - amount;
-                    return sum + amount; 
-                }
-            }
-            
-            return sum;
-        }, 0);
-      
+  // 3. Map goals with their specific balances & current-month savings calculated in JS
+  const userGoals = goalsData.map(goal => {
+      const goalTxs = allUserTransactions
+        .filter(t => t.goalId === goal.id || t.destinationGoalId === goal.id);
+
+      const calcDelta = (t: typeof allUserTransactions[number]) => {
+          const amount = Number(t.amount);
+          if (t.destinationGoalId === goal.id) return amount;
+          if (t.goalId === goal.id) {
+              if (t.type === 'SAVING') return amount;
+              if (t.type === 'WITHDRAWAL') return -amount;
+              if (t.type === 'EXPENSE' && !t.accountId) return -amount;
+              if (t.type === 'ALLOCATION') {
+                  if (t.destinationGoalId) return -amount;
+                  return amount;
+              }
+          }
+          return 0;
+      };
+
+      const goalBalance = goalTxs.reduce((sum, t) => sum + calcDelta(t), 0);
+      const savedThisMonth = Math.max(
+        0,
+        goalTxs
+          .filter(t => {
+            const d = new Date(t.date);
+            return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+          })
+          .reduce((sum, t) => sum + calcDelta(t), 0)
+      );
+
       return {
           ...goal,
-          balance: goalBalance
+          balance: goalBalance,
+          savedThisMonth,
       };
   });
 

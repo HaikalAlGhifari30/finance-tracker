@@ -17,6 +17,7 @@ import MenuOrderModal from "./MenuOrderModal";
 import DueRemindersModal, { UrgentRemindersBanner, type ReminderOriginRect } from "./DueRemindersModal";
 import type { DueReminderItem } from "@/lib/due-reminders";
 import type { BudgetAlertItem } from "@/lib/budget-alerts";
+import { computeGoalMonthlyPlan } from "@/lib/goal-plan";
 import RollingNumber from "@/components/motion/RollingNumber";
 import ScrollReveal from "@/components/motion/ScrollReveal";
 
@@ -659,6 +660,16 @@ export default function DashboardClientPage({
                 (Number(mainGoal.balance) / Number(mainGoal.targetAmount)) * 100,
                 100
               );
+              const mainGoalPlan = computeGoalMonthlyPlan({
+                targetAmount: Number(mainGoal.targetAmount),
+                currentBalance: Number(mainGoal.balance),
+                savedThisMonth: Number(mainGoal.savedThisMonth || 0),
+                isMonthlyPlanActive: Boolean(mainGoal.isMonthlyPlanActive),
+                planMode: mainGoal.planMode || "DYNAMIC",
+                planStartDate: mainGoal.planStartDate,
+                targetDate: mainGoal.targetDate,
+                manualMonthlyAmount: mainGoal.manualMonthlyAmount,
+              });
 
               return (
                 <Link href="/dashboard/savings" className="block h-full">
@@ -710,6 +721,26 @@ export default function DashboardClientPage({
                             style={{ width: `${progress}%` }}
                           />
                         </div>
+                        {mainGoalPlan && (
+                          <div className="mt-3 pt-2.5 border-t border-white/15 flex items-center justify-between gap-2 text-[10.5px] font-bold text-white/85">
+                            <span className="truncate">
+                              {mainGoalPlan.isNotStartedYet
+                                ? `Target: ${renderBalance(mainGoalPlan.monthlyTarget)} / bln`
+                                : `Bulan ini: ${renderBalance(mainGoalPlan.savedThisMonth)} / ${renderBalance(mainGoalPlan.monthlyTarget)}`}
+                            </span>
+                            <span className="shrink-0 px-2 py-0.5 rounded-full bg-white/15 text-[#CCF669] font-extrabold text-[9.5px]">
+                              {mainGoalPlan.isCompleted
+                                ? "Tercapai ✓"
+                                : mainGoalPlan.isNotStartedYet
+                                  ? `Mulai ${mainGoalPlan.startLabel}`
+                                  : mainGoalPlan.isMonthFulfilled
+                                    ? "Terpenuhi ✓"
+                                    : mainGoalPlan.isOverdue
+                                      ? "Lewat Target"
+                                      : `Kurang ${renderBalance(mainGoalPlan.shortfallThisMonth)}`}
+                            </span>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1247,6 +1278,39 @@ export default function DashboardClientPage({
                         %
                       </span>
                     </div>
+                    {(() => {
+                      const mobilePlan = computeGoalMonthlyPlan({
+                        targetAmount: Number(mainGoal.targetAmount),
+                        currentBalance: Number(mainGoal.balance),
+                        savedThisMonth: Number(mainGoal.savedThisMonth || 0),
+                        isMonthlyPlanActive: Boolean(mainGoal.isMonthlyPlanActive),
+                        planMode: mainGoal.planMode || "DYNAMIC",
+                        planStartDate: mainGoal.planStartDate,
+                        targetDate: mainGoal.targetDate,
+                        manualMonthlyAmount: mainGoal.manualMonthlyAmount,
+                      });
+                      if (!mobilePlan) return null;
+                      return (
+                        <div className="mt-2.5 pt-2 border-t border-white/15 flex items-center justify-between gap-2 text-[10px] font-bold text-white/85">
+                          <span className="truncate">
+                            {mobilePlan.isNotStartedYet
+                              ? `Target: ${renderBalance(mobilePlan.monthlyTarget)} / bln`
+                              : `Bulan ini: ${renderBalance(mobilePlan.savedThisMonth)} / ${renderBalance(mobilePlan.monthlyTarget)}`}
+                          </span>
+                          <span className="shrink-0 px-2 py-0.5 rounded-full bg-white/15 text-[#CCF669] font-extrabold text-[9px]">
+                            {mobilePlan.isCompleted
+                              ? "Tercapai ✓"
+                              : mobilePlan.isNotStartedYet
+                                ? `Mulai ${mobilePlan.startLabel}`
+                                : mobilePlan.isMonthFulfilled
+                                  ? "Terpenuhi ✓"
+                                  : mobilePlan.isOverdue
+                                    ? "Lewat Target"
+                                    : `Kurang ${renderBalance(mobilePlan.shortfallThisMonth)}`}
+                          </span>
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
               </Link>

@@ -34,6 +34,7 @@ export default async function DashboardPage() {
     db.select().from(accountsTable).where(eq(accountsTable.userId, userId)).execute(),
     db.select({
       amount: transactions.amount,
+      date: transactions.date,
       type: transactions.type,
       goalId: transactions.goalId,
       destinationGoalId: transactions.destinationGoalId,
@@ -131,28 +132,43 @@ export default async function DashboardPage() {
 
   let mainGoal = null;
   if (goalData) {
-    const goalBalance = allUserTransactions
-      .filter(t => t.goalId === goalData.id || t.destinationGoalId === goalData.id)
-      .reduce((sum, t) => {
-        const amount = Number(t.amount);
-        
-        if (t.destinationGoalId === goalData.id) return sum + amount;
-        
-        if (t.goalId === goalData.id) {
-          if (t.type === 'SAVING' || t.type === 'TRANSFER') return sum + amount;
-          if (t.type === 'WITHDRAWAL') return sum - amount;
-          if (t.type === 'EXPENSE' && !t.accountId) return sum - amount;
-          if (t.type === 'ALLOCATION') {
-            if (t.destinationGoalId) return sum - amount;
-            return sum + amount; 
-          }
+    const now = new Date();
+    const currentMonth = now.getMonth();
+    const currentYear = now.getFullYear();
+
+    const goalTxs = allUserTransactions
+      .filter(t => t.goalId === goalData.id || t.destinationGoalId === goalData.id);
+
+    const calcGoalDelta = (t: typeof allUserTransactions[number]) => {
+      const amount = Number(t.amount);
+      if (t.destinationGoalId === goalData.id) return amount;
+      if (t.goalId === goalData.id) {
+        if (t.type === 'SAVING' || t.type === 'TRANSFER') return amount;
+        if (t.type === 'WITHDRAWAL') return -amount;
+        if (t.type === 'EXPENSE' && !t.accountId) return -amount;
+        if (t.type === 'ALLOCATION') {
+          if (t.destinationGoalId) return -amount;
+          return amount;
         }
-        return sum;
-      }, 0);
+      }
+      return 0;
+    };
+
+    const goalBalance = goalTxs.reduce((sum, t) => sum + calcGoalDelta(t), 0);
+    const savedThisMonth = Math.max(
+      0,
+      goalTxs
+        .filter(t => {
+          const d = new Date(t.date);
+          return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+        })
+        .reduce((sum, t) => sum + calcGoalDelta(t), 0)
+    );
 
     mainGoal = {
       ...goalData,
-      balance: goalBalance
+      balance: goalBalance,
+      savedThisMonth,
     };
   }
 

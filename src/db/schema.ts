@@ -80,7 +80,12 @@ export const goals = pgTable("goals", {
 	targetAmount: decimal("targetAmount", { precision: 15, scale: 2 }).notNull(),
 	userId: text("userId").notNull().references(() => user.id, { onDelete: "cascade" }),
 	createdAt: timestamp("createdAt").notNull(),
-	isMain: boolean("isMain").default(false).notNull()
+	isMain: boolean("isMain").default(false).notNull(),
+	isMonthlyPlanActive: boolean("isMonthlyPlanActive").default(false).notNull(),
+	planMode: text("planMode").default("DYNAMIC").notNull(), // DYNAMIC | FIXED
+	planStartDate: timestamp("planStartDate"),
+	targetDate: timestamp("targetDate"),
+	manualMonthlyAmount: decimal("manualMonthlyAmount", { precision: 15, scale: 2 }),
 }, (t) => [
 	index("idx_goals_user").on(t.userId),
 ]);
